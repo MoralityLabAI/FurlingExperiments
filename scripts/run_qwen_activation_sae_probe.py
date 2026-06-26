@@ -4,8 +4,6 @@ import argparse
 import gc
 import json
 import re
-import sys
-import time
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -70,6 +68,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--max-length", type=int, default=192)
     parser.add_argument("--layers", type=str, default=",".join(str(v) for v in LAYERS))
     parser.add_argument("--checkpoint-interval", type=int, default=1)
+    parser.add_argument("--save-token-vectors", action="store_true")
+    parser.add_argument("--vector-layers", type=str, default="23")
+    parser.add_argument("--max-vector-tokens-per-slice", type=int, default=192)
     return parser.parse_args()
 
 
@@ -122,6 +123,7 @@ def main() -> int:
 
         torch = torch_module
         layers = [int(value) for value in args.layers.split(",") if value.strip()]
+        vector_layers = [int(value) for value in args.vector_layers.split(",") if value.strip()]
         rows = read_jsonl(args.context)[: max(1, args.sample_limit)]
         prompts = [prompt_for_slice(row) for row in rows]
         append_event(event_log, {"event": "imports_complete"})
@@ -141,6 +143,9 @@ def main() -> int:
 
         activation_rows = []
         feature_rows = []
+        vector_index_rows = []
+        vectors_by_layer: dict[int, list[Any]] = {layer: [] for layer in vector_layers}
+        vector_offsets: dict[int, int] = {layer: 0 for layer in vector_layers}
         for step, (source_row, prompt) in enumerate(zip(rows, prompts, strict=True), start=1):
             encoded = tokenizer(prompt, return_tensors="pt", truncation=True, max_length=args.max_length)
             with torch.no_grad():
@@ -190,9 +195,27 @@ def main() -> int:
                             "claim_boundary": "Activation feature proxy from real residual state; no SAE dictionary has been trained.",
                         }
                     )
+                if args.save_token_vectors and layer in vectors_by_layer:
+                    token_tensor = hidden_states[layer + 1][0, : args.max_vector_tokens_per_slice, :].detach().float().cpu()
+                    token_count = int(token_tensor.shape[0])
+                    vectors_by_layer[layer].append(token_tensor.numpy())
+                    vector_index_rows.append(
+                        {
+                            "row_id": step - 1,
+                            "slice_id": source_row["slice_id"],
+                            "segment_id": source_row["segment_id"],
+                            "layer": layer,
+                            "vector_start": vector_offsets[layer],
+                            "vector_count": token_count,
+                            "activation_site": "post_block_residual",
+                        }
+                    )
+                    vector_offsets[layer] += token_count
             if step % args.checkpoint_interval == 0:
                 write_jsonl(args.out_dir / "activation_rows.jsonl", activation_rows)
                 write_jsonl(args.out_dir / "activation_feature_proxy.jsonl", feature_rows)
+                if vector_index_rows:
+                    write_jsonl(args.out_dir / "activation_vector_index.jsonl", vector_index_rows)
                 append_event(event_log, {"event": "checkpoint", "step": step})
             del encoded, output, hidden_states
             gc.collect()
@@ -215,6 +238,29 @@ def main() -> int:
         write_jsonl(args.out_dir / "activation_rows.jsonl", activation_rows)
         write_jsonl(args.out_dir / "activation_feature_proxy.jsonl", feature_rows)
         write_jsonl(args.out_dir / "sae_readiness.jsonl", sae_readiness)
+        vector_outputs = {}
+        if args.save_token_vectors:
+            write_jsonl(args.out_dir / "activation_vector_index.jsonl", vector_index_rows)
+            for layer, parts in vectors_by_layer.items():
+                if not parts:
+                    continue
+                vector_path = args.out_dir / f"activation_vectors_layer_{layer:02d}.npy"
+                matrix = np.concatenate(parts, axis=0)
+                np.save(vector_path, matrix)
+                vector_outputs[str(layer)] = {
+                    "path": str(vector_path),
+                    "rows": int(matrix.shape[0]),
+                    "hidden_size": int(matrix.shape[1]),
+                }
+                append_event(
+                    event_log,
+                    {
+                        "event": "vector_shard_saved",
+                        "layer": layer,
+                        "rows": int(matrix.shape[0]),
+                        "path": str(vector_path),
+                    },
+                )
         summary = {
             "run_id": run_id,
             "status": "completed",
@@ -225,6 +271,9 @@ def main() -> int:
             "active_layers": active_layers if activation_rows else [],
             "activation_rows": len(activation_rows),
             "activation_feature_proxy_rows": len(feature_rows),
+            "activation_vector_rows": sum(int(item["rows"]) for item in vector_outputs.values()),
+            "vector_layers": vector_layers if args.save_token_vectors else [],
+            "vector_outputs": vector_outputs,
             "sae_trained": False,
             "vpd_ablation_scored": False,
             "claim_boundary": "Real Qwen residual activations captured; no SAE training or VPD ablation scoring.",
@@ -232,6 +281,7 @@ def main() -> int:
                 "events": str(event_log),
                 "activation_rows": str(args.out_dir / "activation_rows.jsonl"),
                 "activation_feature_proxy": str(args.out_dir / "activation_feature_proxy.jsonl"),
+                "activation_vector_index": str(args.out_dir / "activation_vector_index.jsonl"),
                 "sae_readiness": str(args.out_dir / "sae_readiness.jsonl"),
                 "summary": str(summary_path),
             },

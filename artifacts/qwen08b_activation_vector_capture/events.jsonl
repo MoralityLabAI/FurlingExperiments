@@ -1,0 +1,38 @@
+{"event": "start", "layers": "0,3,7,15,23,31", "max_length": 192, "model": "D:\\Research_Engine\\models\\Qwen3.5\\Qwen3.5-0.8B-Base-HF", "run_id": "qwen08b_activation_vector_capture_0001", "sample_limit": 15, "ts": "2026-06-26T21:47:46.194542+00:00"}
+{"event": "imports_complete", "ts": "2026-06-26T21:47:54.464115+00:00"}
+{"event": "tokenizer_loaded", "ts": "2026-06-26T21:47:55.963251+00:00"}
+{"event": "model_loaded", "parameter_device": "cpu", "ts": "2026-06-26T21:48:04.097077+00:00"}
+{"available_post_block_layers": 24, "event": "skipped_layers", "skipped_layers": [31], "step": 1, "ts": "2026-06-26T21:48:06.620780+00:00"}
+{"event": "checkpoint", "step": 1, "ts": "2026-06-26T21:48:06.679332+00:00"}
+{"available_post_block_layers": 24, "event": "skipped_layers", "skipped_layers": [31], "step": 2, "ts": "2026-06-26T21:48:09.202781+00:00"}
+{"event": "checkpoint", "step": 2, "ts": "2026-06-26T21:48:09.209390+00:00"}
+{"available_post_block_layers": 24, "event": "skipped_layers", "skipped_layers": [31], "step": 3, "ts": "2026-06-26T21:48:11.530783+00:00"}
+{"event": "checkpoint", "step": 3, "ts": "2026-06-26T21:48:11.537299+00:00"}
+{"available_post_block_layers": 24, "event": "skipped_layers", "skipped_layers": [31], "step": 4, "ts": "2026-06-26T21:48:14.128221+00:00"}
+{"event": "checkpoint", "step": 4, "ts": "2026-06-26T21:48:14.134726+00:00"}
+{"available_post_block_layers": 24, "event": "skipped_layers", "skipped_layers": [31], "step": 5, "ts": "2026-06-26T21:48:16.740199+00:00"}
+{"event": "checkpoint", "step": 5, "ts": "2026-06-26T21:48:16.748193+00:00"}
+{"available_post_block_layers": 24, "event": "skipped_layers", "skipped_layers": [31], "step": 6, "ts": "2026-06-26T21:48:19.277870+00:00"}
+{"event": "checkpoint", "step": 6, "ts": "2026-06-26T21:48:19.288870+00:00"}
+{"available_post_block_layers": 24, "event": "skipped_layers", "skipped_layers": [31], "step": 7, "ts": "2026-06-26T21:48:22.240132+00:00"}
+{"event": "checkpoint", "step": 7, "ts": "2026-06-26T21:48:22.252149+00:00"}
+{"available_post_block_layers": 24, "event": "skipped_layers", "skipped_layers": [31], "step": 8, "ts": "2026-06-26T21:48:24.838853+00:00"}
+{"event": "checkpoint", "step": 8, "ts": "2026-06-26T21:48:24.850853+00:00"}
+{"available_post_block_layers": 24, "event": "skipped_layers", "skipped_layers": [31], "step": 9, "ts": "2026-06-26T21:48:27.364513+00:00"}
+{"event": "checkpoint", "step": 9, "ts": "2026-06-26T21:48:27.375516+00:00"}
+{"available_post_block_layers": 24, "event": "skipped_layers", "skipped_layers": [31], "step": 10, "ts": "2026-06-26T21:48:29.822856+00:00"}
+{"event": "checkpoint", "step": 10, "ts": "2026-06-26T21:48:29.837064+00:00"}
+{"available_post_block_layers": 24, "event": "skipped_layers", "skipped_layers": [31], "step": 11, "ts": "2026-06-26T21:48:32.263586+00:00"}
+{"event": "checkpoint", "step": 11, "ts": "2026-06-26T21:48:32.280586+00:00"}
+{"available_post_block_layers": 24, "event": "skipped_layers", "skipped_layers": [31], "step": 12, "ts": "2026-06-26T21:48:34.777714+00:00"}
+{"event": "checkpoint", "step": 12, "ts": "2026-06-26T21:48:34.795752+00:00"}
+{"available_post_block_layers": 24, "event": "skipped_layers", "skipped_layers": [31], "step": 13, "ts": "2026-06-26T21:48:37.596644+00:00"}
+{"event": "checkpoint", "step": 13, "ts": "2026-06-26T21:48:37.616173+00:00"}
+{"available_post_block_layers": 24, "event": "skipped_layers", "skipped_layers": [31], "step": 14, "ts": "2026-06-26T21:48:40.373025+00:00"}
+{"event": "checkpoint", "step": 14, "ts": "2026-06-26T21:48:40.390546+00:00"}
+{"available_post_block_layers": 24, "event": "skipped_layers", "skipped_layers": [31], "step": 15, "ts": "2026-06-26T21:48:42.859241+00:00"}
+{"event": "checkpoint", "step": 15, "ts": "2026-06-26T21:48:42.878751+00:00"}
+{"event": "vector_shard_saved", "layer": 23, "path": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_activation_vector_capture\\activation_vectors_layer_23.npy", "rows": 1836, "ts": "2026-06-26T21:48:43.039994+00:00"}
+{"event": "complete", "summary": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_activation_vector_capture\\summary.json", "ts": "2026-06-26T21:48:43.040994+00:00"}
+{"event": "cleanup_start", "objects": ["model", "tokenizer", "torch_tensors"], "ts": "2026-06-26T21:48:43.289462+00:00"}
+{"event": "cleanup_complete", "ts": "2026-06-26T21:48:43.503743+00:00"}

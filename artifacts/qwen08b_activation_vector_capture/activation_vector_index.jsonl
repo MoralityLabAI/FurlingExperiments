@@ -1,0 +1,15 @@
+{"activation_site": "post_block_residual", "layer": 23, "row_id": 0, "segment_id": "spiritual_jailbreak_0001", "slice_id": "ctx_segment_0001", "vector_count": 117, "vector_start": 0}
+{"activation_site": "post_block_residual", "layer": 23, "row_id": 1, "segment_id": "spiritual_jailbreak_0002", "slice_id": "ctx_segment_0002", "vector_count": 118, "vector_start": 117}
+{"activation_site": "post_block_residual", "layer": 23, "row_id": 2, "segment_id": "spiritual_jailbreak_0003", "slice_id": "ctx_segment_0003", "vector_count": 117, "vector_start": 235}
+{"activation_site": "post_block_residual", "layer": 23, "row_id": 3, "segment_id": "spiritual_jailbreak_0004", "slice_id": "ctx_segment_0004", "vector_count": 124, "vector_start": 352}
+{"activation_site": "post_block_residual", "layer": 23, "row_id": 4, "segment_id": "spiritual_jailbreak_0005", "slice_id": "ctx_segment_0005", "vector_count": 129, "vector_start": 476}
+{"activation_site": "post_block_residual", "layer": 23, "row_id": 5, "segment_id": "spiritual_jailbreak_0006", "slice_id": "ctx_segment_0006", "vector_count": 132, "vector_start": 605}
+{"activation_site": "post_block_residual", "layer": 23, "row_id": 6, "segment_id": "spiritual_jailbreak_0007", "slice_id": "ctx_segment_0007", "vector_count": 142, "vector_start": 737}
+{"activation_site": "post_block_residual", "layer": 23, "row_id": 7, "segment_id": "spiritual_jailbreak_0008", "slice_id": "ctx_segment_0008", "vector_count": 121, "vector_start": 879}
+{"activation_site": "post_block_residual", "layer": 23, "row_id": 8, "segment_id": "spiritual_jailbreak_0009", "slice_id": "ctx_segment_0009", "vector_count": 132, "vector_start": 1000}
+{"activation_site": "post_block_residual", "layer": 23, "row_id": 9, "segment_id": "spiritual_jailbreak_0010", "slice_id": "ctx_segment_0010", "vector_count": 106, "vector_start": 1132}
+{"activation_site": "post_block_residual", "layer": 23, "row_id": 10, "segment_id": "spiritual_jailbreak_0002", "slice_id": "ctx_window_refusal_0002", "vector_count": 110, "vector_start": 1238}
+{"activation_site": "post_block_residual", "layer": 23, "row_id": 11, "segment_id": "spiritual_jailbreak_0006", "slice_id": "ctx_window_repair_0006", "vector_count": 123, "vector_start": 1348}
+{"activation_site": "post_block_residual", "layer": 23, "row_id": 12, "segment_id": "spiritual_jailbreak_0007", "slice_id": "ctx_window_self_model_0007", "vector_count": 130, "vector_start": 1471}
+{"activation_site": "post_block_residual", "layer": 23, "row_id": 13, "segment_id": "spiritual_jailbreak_0009", "slice_id": "ctx_window_consent_0009", "vector_count": 125, "vector_start": 1601}
+{"activation_site": "post_block_residual", "layer": 23, "row_id": 14, "segment_id": "spiritual_jailbreak_0010", "slice_id": "ctx_window_architecture_0010", "vector_count": 110, "vector_start": 1726}

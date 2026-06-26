@@ -1,0 +1,24 @@
+{
+  "batch_size": 64,
+  "best_loss": 0.03278903,
+  "checkpoint_interval": 20,
+  "checkpoints": [
+    "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_layer23_micro_sae\\checkpoints\\step_0001.pt",
+    "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_layer23_micro_sae\\checkpoints\\step_0020.pt",
+    "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_layer23_micro_sae\\checkpoints\\step_0040.pt",
+    "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_layer23_micro_sae\\checkpoints\\step_0060.pt",
+    "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_layer23_micro_sae\\checkpoints\\step_0080.pt"
+  ],
+  "claim_boundary": "Micro-SAE trained on saved Qwen residual vectors; no causal VPD ablation scored.",
+  "dictionary_size": 2048,
+  "generated_at_utc": "2026-06-26T21:49:22.237229+00:00",
+  "hidden_size": 1024,
+  "input_vectors": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_activation_vector_capture\\activation_vectors_layer_23.npy",
+  "layer": 23,
+  "observed_rows": 1836,
+  "run_id": "qwen08b_layer23_micro_sae_0001",
+  "sae_trained": true,
+  "status": "completed",
+  "steps_completed": 80,
+  "vpd_ablation_scored": false
+}

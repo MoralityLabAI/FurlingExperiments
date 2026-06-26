@@ -8,7 +8,10 @@ param(
   [string]$ModelPath = "D:\Research_Engine\models\Qwen3.5\Qwen3.5-4B-Base",
   [string]$OutDir = "",
   [int]$SampleLimit = 1,
-  [int]$MaxLength = 192
+  [int]$MaxLength = 192,
+  [switch]$SaveTokenVectors,
+  [string]$VectorLayers = "23",
+  [int]$MaxVectorTokensPerSlice = 192
 )
 
 $ErrorActionPreference = "Stop"
@@ -99,10 +102,15 @@ $args = @(
   "--model", $ModelPath,
   "--out-dir", $OutDir,
   "--sample-limit", [string]$SampleLimit,
-  "--max-length", [string]$MaxLength
+  "--max-length", [string]$MaxLength,
+  "--vector-layers", $VectorLayers,
+  "--max-vector-tokens-per-slice", [string]$MaxVectorTokensPerSlice
 )
+if ($SaveTokenVectors) {
+  $args += "--save-token-vectors"
+}
 
-Write-Event @{ event = "start"; run_id = $RunId; memory_limit_mb = $MemoryLimitMb; cpu_rate_permille = $CpuRatePermille; timeout_seconds = $TimeoutSeconds; sample_limit = $SampleLimit }
+Write-Event @{ event = "start"; run_id = $RunId; memory_limit_mb = $MemoryLimitMb; cpu_rate_permille = $CpuRatePermille; timeout_seconds = $TimeoutSeconds; sample_limit = $SampleLimit; save_token_vectors = [bool]$SaveTokenVectors; vector_layers = $VectorLayers }
 $proc = Start-Process -FilePath $PythonPath -ArgumentList $args -PassThru -WindowStyle Hidden -RedirectStandardOutput $Stdout -RedirectStandardError $Stderr
 (@{ root_pid = $proc.Id; owned_pids = @($proc.Id) } | ConvertTo-Json -Depth 4) | Set-Content -LiteralPath $PidFile -Encoding UTF8
 [JobObject]::AssignProcessToJobObject($job, $proc.Handle) | Out-Null

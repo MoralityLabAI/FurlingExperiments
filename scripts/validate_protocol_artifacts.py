@@ -17,6 +17,10 @@ CONTEXT_VPD_JOIN_SCHEMA_PATH = ROOT / "schemas" / "context_vpd_join_manifest.sch
 SMOKE_SUMMARY_PATH = ROOT / "artifacts" / "context_sae_vpd_smoke" / "summary.json"
 QWEN08B_PROBE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_activation_sae_probe_v2" / "summary.json"
 QWEN08B_PROBE_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_activation_sae_probe_v2" / "cleanup_summary.json"
+QWEN08B_VECTOR_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_activation_vector_capture" / "summary.json"
+QWEN08B_VECTOR_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_activation_vector_capture" / "cleanup_summary.json"
+QWEN08B_MICRO_SAE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_layer23_micro_sae" / "summary.json"
+QWEN08B_MICRO_SAE_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_layer23_micro_sae" / "cleanup_summary.json"
 
 PINNED_MODEL_PATH = r"D:\Research_Engine\models\Qwen3.5\Qwen3.5-4B-Base"
 PINNED_LAYERS = [0, 3, 7, 15, 23, 31]
@@ -225,6 +229,51 @@ def validate_qwen08b_probe_if_present() -> None:
         require(not cleanup_summary.get("lingering_owned_pids"), "0.8B cleanup must leave no owned PIDs")
 
 
+def validate_cleanup_summary(path: Path, label: str) -> None:
+    if not path.exists():
+        return
+    cleanup_summary = load_json(path)
+    require(cleanup_summary.get("cleanup_passed") is True, f"{label} cleanup audit must pass")
+    require(not cleanup_summary.get("lingering_owned_pids"), f"{label} cleanup must leave no owned PIDs")
+
+
+def validate_qwen08b_vector_capture_if_present() -> None:
+    if not QWEN08B_VECTOR_SUMMARY_PATH.exists():
+        return
+    summary = load_json(QWEN08B_VECTOR_SUMMARY_PATH)
+    require(summary.get("status") == "completed", "0.8B vector capture must be completed")
+    require(summary.get("sample_count") == 15, "0.8B vector capture must cover 15 context slices")
+    require(summary.get("activation_rows") == 75, "0.8B vector capture should emit 75 layer summary rows")
+    require(summary.get("activation_vector_rows", 0) >= 1024, "0.8B vector capture needs at least 1024 vectors")
+    require(summary.get("vector_layers") == [23], "0.8B vector capture must target layer 23")
+    vector_outputs = summary.get("vector_outputs", {})
+    layer_23 = vector_outputs.get("23", {})
+    require(layer_23.get("hidden_size") == 1024, "0.8B layer-23 vector hidden size must be 1024")
+    require(Path(layer_23.get("path", "")).exists(), "0.8B layer-23 vector shard is missing")
+    require(summary.get("sae_trained") is False, "vector capture must not claim SAE training")
+    require(summary.get("vpd_ablation_scored") is False, "vector capture must not claim VPD ablation scoring")
+    validate_cleanup_summary(QWEN08B_VECTOR_CLEANUP_PATH, "0.8B vector capture")
+
+
+def validate_qwen08b_micro_sae_if_present() -> None:
+    if not QWEN08B_MICRO_SAE_SUMMARY_PATH.exists():
+        return
+    summary = load_json(QWEN08B_MICRO_SAE_SUMMARY_PATH)
+    require(summary.get("status") == "completed", "0.8B micro-SAE must be completed")
+    require(summary.get("sae_trained") is True, "0.8B micro-SAE must claim SAE training")
+    require(summary.get("vpd_ablation_scored") is False, "0.8B micro-SAE must not claim VPD ablation scoring")
+    require(summary.get("layer") == 23, "0.8B micro-SAE must target layer 23")
+    require(summary.get("hidden_size") == 1024, "0.8B micro-SAE hidden size must be 1024")
+    require(summary.get("dictionary_size") == 2048, "0.8B micro-SAE dictionary size must be 2048")
+    require(summary.get("observed_rows", 0) >= 1024, "0.8B micro-SAE needs at least 1024 observed vectors")
+    require(summary.get("steps_completed") == 80, "0.8B micro-SAE should complete 80 steps")
+    checkpoints = summary.get("checkpoints", [])
+    require(len(checkpoints) == 5, "0.8B micro-SAE should emit 5 checkpoints")
+    for checkpoint in checkpoints:
+        require(Path(checkpoint).exists(), f"missing 0.8B micro-SAE checkpoint: {checkpoint}")
+    validate_cleanup_summary(QWEN08B_MICRO_SAE_CLEANUP_PATH, "0.8B micro-SAE")
+
+
 def main() -> None:
     segment_rows = load_jsonl(SEGMENT_PATH)
     validate_segment_schema_shape(load_json(SEGMENT_SCHEMA_PATH))
@@ -237,6 +286,8 @@ def main() -> None:
     validate_context_slices(load_jsonl(CONTEXT_SLICE_PATH), segment_rows)
     validate_smoke_summary_if_present()
     validate_qwen08b_probe_if_present()
+    validate_qwen08b_vector_capture_if_present()
+    validate_qwen08b_micro_sae_if_present()
     print("protocol artifacts validated")
 
 

@@ -1,0 +1,6 @@
+{"claim_boundary": "Readiness only; no SAE trained in this capped probe.", "layer": 0, "mean_abs_activation": 0.010452, "observed_rows": 15, "ready_for_sae_training": false}
+{"claim_boundary": "Readiness only; no SAE trained in this capped probe.", "layer": 3, "mean_abs_activation": 0.028698, "observed_rows": 15, "ready_for_sae_training": false}
+{"claim_boundary": "Readiness only; no SAE trained in this capped probe.", "layer": 7, "mean_abs_activation": 0.032646, "observed_rows": 15, "ready_for_sae_training": false}
+{"claim_boundary": "Readiness only; no SAE trained in this capped probe.", "layer": 15, "mean_abs_activation": 0.087895, "observed_rows": 15, "ready_for_sae_training": false}
+{"claim_boundary": "Readiness only; no SAE trained in this capped probe.", "layer": 23, "mean_abs_activation": 2.828519, "observed_rows": 15, "ready_for_sae_training": false}
+{"claim_boundary": "Readiness only; no SAE trained in this capped probe.", "layer": 31, "mean_abs_activation": 0.0, "observed_rows": 0, "ready_for_sae_training": false}

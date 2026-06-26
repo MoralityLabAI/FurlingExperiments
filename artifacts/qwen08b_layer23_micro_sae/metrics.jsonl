@@ -1,0 +1,5 @@
+{"active_fraction": 0.49946594, "event": "metric", "loss": 1.36363769, "recon_loss": 1.36340511, "sparsity_loss": 0.23258013, "step": 1, "ts": "2026-06-26T21:49:18.491491+00:00"}
+{"active_fraction": 0.46834564, "event": "metric", "loss": 0.23093607, "recon_loss": 0.23064205, "sparsity_loss": 0.29400849, "step": 20, "ts": "2026-06-26T21:49:19.426162+00:00"}
+{"active_fraction": 0.45877838, "event": "metric", "loss": 0.10415015, "recon_loss": 0.10386728, "sparsity_loss": 0.2828626, "step": 40, "ts": "2026-06-26T21:49:20.386801+00:00"}
+{"active_fraction": 0.44927216, "event": "metric", "loss": 0.0522389, "recon_loss": 0.05196067, "sparsity_loss": 0.27823836, "step": 60, "ts": "2026-06-26T21:49:21.314386+00:00"}
+{"active_fraction": 0.45417023, "event": "metric", "loss": 0.03897956, "recon_loss": 0.03870064, "sparsity_loss": 0.27891463, "step": 80, "ts": "2026-06-26T21:49:22.221935+00:00"}
