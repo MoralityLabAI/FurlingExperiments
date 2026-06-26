@@ -1,0 +1,10 @@
+{
+  "claim_boundary": "Live hook test failed before usable behavior claims.",
+  "error": "RuntimeError('mat2 must be a matrix, got 1-D tensor')",
+  "error_type": "RuntimeError",
+  "generated_at_utc": "2026-06-26T22:48:26.510628+00:00",
+  "model_behavior_ablation_scored": false,
+  "run_id": "qwen08b_l23_f0718_live_hook_0001",
+  "status": "failed",
+  "vpd_parameter_ablation_scored": false
+}

@@ -1,0 +1,24 @@
+{
+  "alpha": 1.0,
+  "claim_boundary": "Live model residual-hook test only; no adVersarial Parameter Decomposition parameter subset scored.",
+  "control_sample_count": 2,
+  "feature_id": "qwen08b_l23_sae_0718",
+  "feature_index": 718,
+  "generated_at_utc": "2026-06-26T22:51:37.635835+00:00",
+  "layer": 23,
+  "mean_control_delta_logprob": -0.2333045,
+  "mean_repair_delta_logprob": -0.20060539,
+  "model_behavior_ablation_scored": true,
+  "model_path": "D:\\Research_Engine\\models\\Qwen3.5\\Qwen3.5-0.8B-Base-HF",
+  "outputs": {
+    "events": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_l23_f0718_live_hook_v2\\events.jsonl",
+    "live_hook_label_deltas": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_l23_f0718_live_hook_v2\\live_hook_label_deltas.jsonl",
+    "summary": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_l23_f0718_live_hook_v2\\summary.json"
+  },
+  "repair_sample_count": 2,
+  "repair_vs_control_delta_gap": 0.03269911,
+  "run_id": "qwen08b_l23_f0718_live_hook_0002",
+  "sample_count": 4,
+  "status": "completed",
+  "vpd_parameter_ablation_scored": false
+}

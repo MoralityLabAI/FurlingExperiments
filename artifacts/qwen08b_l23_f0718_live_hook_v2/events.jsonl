@@ -1,0 +1,10 @@
+{"alpha": 1.0, "event": "start", "feature_index": 718, "layer": 23, "model": "D:\\Research_Engine\\models\\Qwen3.5\\Qwen3.5-0.8B-Base-HF", "run_id": "qwen08b_l23_f0718_live_hook_0002", "ts": "2026-06-26T22:49:25.217330+00:00"}
+{"event": "checkpoint_loaded", "hidden_size": 1024, "ts": "2026-06-26T22:49:51.174951+00:00"}
+{"event": "tokenizer_loaded", "label_token_ids": {"architecture": 77646, "boundary": 62980, "repair": 73825, "self_model": 701}, "ts": "2026-06-26T22:49:57.359669+00:00"}
+{"device": "cpu", "event": "model_loaded", "ts": "2026-06-26T22:50:08.054420+00:00"}
+{"event": "scored_slice", "slice_id": "ctx_segment_0004", "ts": "2026-06-26T22:50:30.948293+00:00"}
+{"event": "scored_slice", "slice_id": "ctx_segment_0005", "ts": "2026-06-26T22:50:55.977990+00:00"}
+{"event": "scored_slice", "slice_id": "ctx_segment_0001", "ts": "2026-06-26T22:51:16.534375+00:00"}
+{"event": "scored_slice", "slice_id": "ctx_segment_0002", "ts": "2026-06-26T22:51:37.321836+00:00"}
+{"event": "complete", "summary": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_l23_f0718_live_hook_v2\\summary.json", "ts": "2026-06-26T22:51:37.638832+00:00"}
+{"event": "cleanup_complete", "ts": "2026-06-26T22:51:38.263328+00:00"}

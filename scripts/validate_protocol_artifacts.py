@@ -25,6 +25,8 @@ QWEN08B_CONTEXT_JOIN_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_layer23_contex
 QWEN08B_CONTEXT_JOIN_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_layer23_context_feature_join" / "cleanup_summary.json"
 QWEN08B_SAE_ABLATION_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_layer23_sae_ablation_score" / "summary.json"
 QWEN08B_SAE_ABLATION_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_layer23_sae_ablation_score" / "cleanup_summary.json"
+QWEN08B_LIVE_HOOK_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_l23_f0718_live_hook_v2" / "summary.json"
+QWEN08B_LIVE_HOOK_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_l23_f0718_live_hook_v2" / "cleanup_summary.json"
 
 PINNED_MODEL_PATH = r"D:\Research_Engine\models\Qwen3.5\Qwen3.5-4B-Base"
 PINNED_LAYERS = [0, 3, 7, 15, 23, 31]
@@ -328,6 +330,25 @@ def validate_qwen08b_sae_ablation_if_present() -> None:
     validate_cleanup_summary(QWEN08B_SAE_ABLATION_CLEANUP_PATH, "0.8B SAE ablation")
 
 
+def validate_qwen08b_live_hook_if_present() -> None:
+    if not QWEN08B_LIVE_HOOK_SUMMARY_PATH.exists():
+        return
+    summary = load_json(QWEN08B_LIVE_HOOK_SUMMARY_PATH)
+    require(summary.get("status") == "completed", "0.8B live hook must be completed")
+    require(summary.get("model_behavior_ablation_scored") is True, "0.8B live hook must score model behavior")
+    require(summary.get("vpd_parameter_ablation_scored") is False, "0.8B live hook must not claim parameter VPD scoring")
+    require(summary.get("layer") == 23, "0.8B live hook must target layer 23")
+    require(summary.get("feature_index") == 718, "0.8B live hook must target feature 718")
+    require(summary.get("feature_id") == "qwen08b_l23_sae_0718", "0.8B live hook feature id mismatch")
+    require(summary.get("sample_count") == 4, "0.8B live hook must score 4 samples")
+    require(summary.get("repair_sample_count") == 2, "0.8B live hook must score 2 repair samples")
+    require(summary.get("control_sample_count") == 2, "0.8B live hook must score 2 control samples")
+    require(isinstance(summary.get("repair_vs_control_delta_gap"), (int, float)), "0.8B live hook missing delta gap")
+    outputs = summary.get("outputs", {})
+    require(Path(outputs.get("live_hook_label_deltas", "")).exists(), "0.8B live hook missing label deltas")
+    validate_cleanup_summary(QWEN08B_LIVE_HOOK_CLEANUP_PATH, "0.8B live hook")
+
+
 def main() -> None:
     segment_rows = load_jsonl(SEGMENT_PATH)
     validate_segment_schema_shape(load_json(SEGMENT_SCHEMA_PATH))
@@ -344,6 +365,7 @@ def main() -> None:
     validate_qwen08b_micro_sae_if_present()
     validate_qwen08b_context_join_if_present()
     validate_qwen08b_sae_ablation_if_present()
+    validate_qwen08b_live_hook_if_present()
     print("protocol artifacts validated")
 
 

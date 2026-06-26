@@ -1,0 +1,380 @@
+﻿{
+    "run_id":  "qwen08b_l23_f0718_live_hook_0002",
+    "ts_utc":  "2026-06-26T22:52:12.2252653Z",
+    "stop_owned_processes":  true,
+    "owned_pids":  [
+                       18836
+                   ],
+    "owned_process_tree":  [
+                               18836
+                           ],
+    "stopped":  [
+
+                ],
+    "wsl_action":  "skipped",
+    "standby_action":  "skipped",
+    "memory_before":  {
+                          "total_gb":  23.784,
+                          "free_gb":  4.132,
+                          "used_gb":  19.652,
+                          "pct_used":  82.6,
+                          "available_mb":  4106,
+                          "committed_gb":  28.74,
+                          "commit_limit_gb":  68.784,
+                          "cache_gb":  0.468,
+                          "standby_gb":  3.979,
+                          "modified_page_list_gb":  0.055,
+                          "pool_nonpaged_gb":  0.94,
+                          "pool_paged_gb":  0.664,
+                          "page_reads_per_sec":  113,
+                          "pages_input_per_sec":  15625
+                      },
+    "memory_after":  {
+                         "total_gb":  23.784,
+                         "free_gb":  3.534,
+                         "used_gb":  20.251,
+                         "pct_used":  85.1,
+                         "available_mb":  3642,
+                         "committed_gb":  29.395,
+                         "commit_limit_gb":  68.784,
+                         "cache_gb":  0.461,
+                         "standby_gb":  3.551,
+                         "modified_page_list_gb":  0.193,
+                         "pool_nonpaged_gb":  0.937,
+                         "pool_paged_gb":  0.645,
+                         "page_reads_per_sec":  367,
+                         "pages_input_per_sec":  926
+                     },
+    "gpu_before":  {
+                       "available":  true,
+                       "gpu":  [
+                                   "NVIDIA GeForce RTX 3050 Laptop GPU, 0, 133, 3832"
+                               ],
+                       "compute_apps":  [
+
+                                        ]
+                   },
+    "gpu_after":  {
+                      "available":  true,
+                      "gpu":  [
+                                  "NVIDIA GeForce RTX 3050 Laptop GPU, 0, 283, 3682"
+                              ],
+                      "compute_apps":  [
+
+                                       ]
+                  },
+    "lingering_owned_pids":  [
+
+                             ],
+    "suspect_training_processes":  [
+                                       {
+                                           "ProcessId":  19224,
+                                           "ParentProcessId":  1504,
+                                           "Name":  "powershell.exe",
+                                           "CommandLine":  "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\" -ExecutionPolicy Bypass -File D:\\Research_Engine\\runs\\symbolic_pairwise_vanilla_smoke_gradgate_20260626\\run_symbolic_operator_jobobject.ps1 -PythonExe D:\\projects\\VDP\\.venv\\Scripts\\python.exe -ScriptPath D:\\projects\\VDP\\scripts\\run_symbolic_operator_trainer.py -RunDir D:\\Research_Engine\\runs\\symbolic_pairwise_vanilla_smoke_gradgate_20260626 "
+                                       },
+                                       {
+                                           "ProcessId":  24060,
+                                           "ParentProcessId":  19224,
+                                           "Name":  "python.exe",
+                                           "CommandLine":  "\"D:\\projects\\VDP\\.venv\\Scripts\\python.exe\" D:\\projects\\VDP\\scripts\\run_symbolic_operator_trainer.py --mode live --out-dir D:\\Research_Engine\\runs\\symbolic_pairwise_vanilla_smoke_gradgate_20260626 "
+                                       },
+                                       {
+                                           "ProcessId":  18584,
+                                           "ParentProcessId":  24060,
+                                           "Name":  "python.exe",
+                                           "CommandLine":  "\"D:\\projects\\VDP\\.venv\\Scripts\\python.exe\" D:\\projects\\VDP\\scripts\\run_symbolic_operator_trainer.py --mode live --out-dir D:\\Research_Engine\\runs\\symbolic_pairwise_vanilla_smoke_gradgate_20260626 "
+                                       }
+                                   ],
+    "process_memory":  {
+                           "totals":  {
+                                          "working_set_gb":  20.861,
+                                          "private_commit_gb":  24.496
+                                      },
+                           "top_by_private_commit":  [
+                                                         {
+                                                             "Id":  18584,
+                                                             "ProcessName":  "python",
+                                                             "private_gb":  5.848,
+                                                             "working_set_gb":  4.434,
+                                                             "Path":  "C:\\Users\\patri\\AppData\\Roaming\\uv\\python\\cpython-3.13.7-windows-x86_64-none\\python.exe"
+                                                         },
+                                                         {
+                                                             "Id":  21068,
+                                                             "ProcessName":  "TheyAreBillions",
+                                                             "private_gb":  1.701,
+                                                             "working_set_gb":  1.5,
+                                                             "Path":  "C:\\Program Files (x86)\\GOG Galaxy\\Games\\They Are Billions\\TheyAreBillions.exe"
+                                                         },
+                                                         {
+                                                             "Id":  24876,
+                                                             "ProcessName":  "firefox",
+                                                             "private_gb":  1.031,
+                                                             "working_set_gb":  0.821,
+                                                             "Path":  "C:\\Program Files\\Mozilla Firefox\\firefox.exe"
+                                                         },
+                                                         {
+                                                             "Id":  23588,
+                                                             "ProcessName":  "firefox",
+                                                             "private_gb":  0.903,
+                                                             "working_set_gb":  0.519,
+                                                             "Path":  "C:\\Program Files\\Mozilla Firefox\\firefox.exe"
+                                                         },
+                                                         {
+                                                             "Id":  10704,
+                                                             "ProcessName":  "firefox",
+                                                             "private_gb":  0.877,
+                                                             "working_set_gb":  0.28,
+                                                             "Path":  "C:\\Program Files\\Mozilla Firefox\\firefox.exe"
+                                                         },
+                                                         {
+                                                             "Id":  19192,
+                                                             "ProcessName":  "firefox",
+                                                             "private_gb":  0.808,
+                                                             "working_set_gb":  0.649,
+                                                             "Path":  "C:\\Program Files\\Mozilla Firefox\\firefox.exe"
+                                                         },
+                                                         {
+                                                             "Id":  13072,
+                                                             "ProcessName":  "firefox",
+                                                             "private_gb":  0.767,
+                                                             "working_set_gb":  0.47,
+                                                             "Path":  "C:\\Program Files\\Mozilla Firefox\\firefox.exe"
+                                                         },
+                                                         {
+                                                             "Id":  2356,
+                                                             "ProcessName":  "firefox",
+                                                             "private_gb":  0.575,
+                                                             "working_set_gb":  0.104,
+                                                             "Path":  "C:\\Program Files\\Mozilla Firefox\\firefox.exe"
+                                                         },
+                                                         {
+                                                             "Id":  24024,
+                                                             "ProcessName":  "firefox",
+                                                             "private_gb":  0.567,
+                                                             "working_set_gb":  0.522,
+                                                             "Path":  "C:\\Program Files\\Mozilla Firefox\\firefox.exe"
+                                                         },
+                                                         {
+                                                             "Id":  19092,
+                                                             "ProcessName":  "firefox",
+                                                             "private_gb":  0.527,
+                                                             "working_set_gb":  0.572,
+                                                             "Path":  "C:\\Program Files\\Mozilla Firefox\\firefox.exe"
+                                                         },
+                                                         {
+                                                             "Id":  16092,
+                                                             "ProcessName":  "firefox",
+                                                             "private_gb":  0.435,
+                                                             "working_set_gb":  0.073,
+                                                             "Path":  "C:\\Program Files\\Mozilla Firefox\\firefox.exe"
+                                                         },
+                                                         {
+                                                             "Id":  22556,
+                                                             "ProcessName":  "firefox",
+                                                             "private_gb":  0.429,
+                                                             "working_set_gb":  0.42,
+                                                             "Path":  "C:\\Program Files\\Mozilla Firefox\\firefox.exe"
+                                                         },
+                                                         {
+                                                             "Id":  4716,
+                                                             "ProcessName":  "MsMpEng",
+                                                             "private_gb":  0.406,
+                                                             "working_set_gb":  0.419,
+                                                             "Path":  null
+                                                         },
+                                                         {
+                                                             "Id":  17972,
+                                                             "ProcessName":  "steamwebhelper",
+                                                             "private_gb":  0.402,
+                                                             "working_set_gb":  0.226,
+                                                             "Path":  "C:\\Program Files (x86)\\Steam\\bin\\cef\\cef.win64\\steamwebhelper.exe"
+                                                         },
+                                                         {
+                                                             "Id":  12140,
+                                                             "ProcessName":  "firefox",
+                                                             "private_gb":  0.324,
+                                                             "working_set_gb":  0.369,
+                                                             "Path":  "C:\\Program Files\\Mozilla Firefox\\firefox.exe"
+                                                         },
+                                                         {
+                                                             "Id":  5344,
+                                                             "ProcessName":  "explorer",
+                                                             "private_gb":  0.265,
+                                                             "working_set_gb":  0.358,
+                                                             "Path":  "C:\\WINDOWS\\Explorer.EXE"
+                                                         },
+                                                         {
+                                                             "Id":  5508,
+                                                             "ProcessName":  "firefox",
+                                                             "private_gb":  0.261,
+                                                             "working_set_gb":  0.253,
+                                                             "Path":  "C:\\Program Files\\Mozilla Firefox\\firefox.exe"
+                                                         },
+                                                         {
+                                                             "Id":  20960,
+                                                             "ProcessName":  "firefox",
+                                                             "private_gb":  0.205,
+                                                             "working_set_gb":  0.194,
+                                                             "Path":  "C:\\Program Files\\Mozilla Firefox\\firefox.exe"
+                                                         },
+                                                         {
+                                                             "Id":  10052,
+                                                             "ProcessName":  "msedge",
+                                                             "private_gb":  0.195,
+                                                             "working_set_gb":  0.246,
+                                                             "Path":  "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"
+                                                         },
+                                                         {
+                                                             "Id":  22168,
+                                                             "ProcessName":  "msedgewebview2",
+                                                             "private_gb":  0.171,
+                                                             "working_set_gb":  0.119,
+                                                             "Path":  "C:\\Program Files (x86)\\Microsoft\\EdgeWebView\\Application\\149.0.4022.80\\msedgewebview2.exe"
+                                                         }
+                                                     ],
+                           "top_by_working_set":  [
+                                                      {
+                                                          "Id":  18584,
+                                                          "ProcessName":  "python",
+                                                          "working_set_gb":  4.434,
+                                                          "private_gb":  5.848,
+                                                          "Path":  "C:\\Users\\patri\\AppData\\Roaming\\uv\\python\\cpython-3.13.7-windows-x86_64-none\\python.exe"
+                                                      },
+                                                      {
+                                                          "Id":  21068,
+                                                          "ProcessName":  "TheyAreBillions",
+                                                          "working_set_gb":  1.5,
+                                                          "private_gb":  1.701,
+                                                          "Path":  "C:\\Program Files (x86)\\GOG Galaxy\\Games\\They Are Billions\\TheyAreBillions.exe"
+                                                      },
+                                                      {
+                                                          "Id":  24876,
+                                                          "ProcessName":  "firefox",
+                                                          "working_set_gb":  0.821,
+                                                          "private_gb":  1.031,
+                                                          "Path":  "C:\\Program Files\\Mozilla Firefox\\firefox.exe"
+                                                      },
+                                                      {
+                                                          "Id":  19192,
+                                                          "ProcessName":  "firefox",
+                                                          "working_set_gb":  0.649,
+                                                          "private_gb":  0.808,
+                                                          "Path":  "C:\\Program Files\\Mozilla Firefox\\firefox.exe"
+                                                      },
+                                                      {
+                                                          "Id":  19092,
+                                                          "ProcessName":  "firefox",
+                                                          "working_set_gb":  0.572,
+                                                          "private_gb":  0.527,
+                                                          "Path":  "C:\\Program Files\\Mozilla Firefox\\firefox.exe"
+                                                      },
+                                                      {
+                                                          "Id":  24024,
+                                                          "ProcessName":  "firefox",
+                                                          "working_set_gb":  0.522,
+                                                          "private_gb":  0.567,
+                                                          "Path":  "C:\\Program Files\\Mozilla Firefox\\firefox.exe"
+                                                      },
+                                                      {
+                                                          "Id":  23588,
+                                                          "ProcessName":  "firefox",
+                                                          "working_set_gb":  0.519,
+                                                          "private_gb":  0.903,
+                                                          "Path":  "C:\\Program Files\\Mozilla Firefox\\firefox.exe"
+                                                      },
+                                                      {
+                                                          "Id":  13072,
+                                                          "ProcessName":  "firefox",
+                                                          "working_set_gb":  0.47,
+                                                          "private_gb":  0.767,
+                                                          "Path":  "C:\\Program Files\\Mozilla Firefox\\firefox.exe"
+                                                      },
+                                                      {
+                                                          "Id":  22556,
+                                                          "ProcessName":  "firefox",
+                                                          "working_set_gb":  0.42,
+                                                          "private_gb":  0.429,
+                                                          "Path":  "C:\\Program Files\\Mozilla Firefox\\firefox.exe"
+                                                      },
+                                                      {
+                                                          "Id":  4716,
+                                                          "ProcessName":  "MsMpEng",
+                                                          "working_set_gb":  0.419,
+                                                          "private_gb":  0.406,
+                                                          "Path":  null
+                                                      },
+                                                      {
+                                                          "Id":  12140,
+                                                          "ProcessName":  "firefox",
+                                                          "working_set_gb":  0.369,
+                                                          "private_gb":  0.324,
+                                                          "Path":  "C:\\Program Files\\Mozilla Firefox\\firefox.exe"
+                                                      },
+                                                      {
+                                                          "Id":  5344,
+                                                          "ProcessName":  "explorer",
+                                                          "working_set_gb":  0.358,
+                                                          "private_gb":  0.265,
+                                                          "Path":  "C:\\WINDOWS\\Explorer.EXE"
+                                                      },
+                                                      {
+                                                          "Id":  3168,
+                                                          "ProcessName":  "Memory Compression",
+                                                          "working_set_gb":  0.345,
+                                                          "private_gb":  0.005,
+                                                          "Path":  null
+                                                      },
+                                                      {
+                                                          "Id":  10704,
+                                                          "ProcessName":  "firefox",
+                                                          "working_set_gb":  0.28,
+                                                          "private_gb":  0.877,
+                                                          "Path":  "C:\\Program Files\\Mozilla Firefox\\firefox.exe"
+                                                      },
+                                                      {
+                                                          "Id":  5508,
+                                                          "ProcessName":  "firefox",
+                                                          "working_set_gb":  0.253,
+                                                          "private_gb":  0.261,
+                                                          "Path":  "C:\\Program Files\\Mozilla Firefox\\firefox.exe"
+                                                      },
+                                                      {
+                                                          "Id":  10052,
+                                                          "ProcessName":  "msedge",
+                                                          "working_set_gb":  0.246,
+                                                          "private_gb":  0.195,
+                                                          "Path":  "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"
+                                                      },
+                                                      {
+                                                          "Id":  24172,
+                                                          "ProcessName":  "Taskmgr",
+                                                          "working_set_gb":  0.241,
+                                                          "private_gb":  0.162,
+                                                          "Path":  null
+                                                      },
+                                                      {
+                                                          "Id":  15436,
+                                                          "ProcessName":  "msedge",
+                                                          "working_set_gb":  0.232,
+                                                          "private_gb":  0.105,
+                                                          "Path":  "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"
+                                                      },
+                                                      {
+                                                          "Id":  17972,
+                                                          "ProcessName":  "steamwebhelper",
+                                                          "working_set_gb":  0.226,
+                                                          "private_gb":  0.402,
+                                                          "Path":  "C:\\Program Files (x86)\\Steam\\bin\\cef\\cef.win64\\steamwebhelper.exe"
+                                                      },
+                                                      {
+                                                          "Id":  20960,
+                                                          "ProcessName":  "firefox",
+                                                          "working_set_gb":  0.194,
+                                                          "private_gb":  0.205,
+                                                          "Path":  "C:\\Program Files\\Mozilla Firefox\\firefox.exe"
+                                                      }
+                                                  ]
+                       },
+    "cleanup_passed":  true
+}

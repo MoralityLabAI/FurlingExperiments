@@ -1,0 +1,6 @@
+{"alpha": 1.0, "event": "start", "feature_index": 718, "layer": 23, "model": "D:\\Research_Engine\\models\\Qwen3.5\\Qwen3.5-0.8B-Base-HF", "run_id": "qwen08b_l23_f0718_live_hook_0001", "ts": "2026-06-26T22:46:00.661798+00:00"}
+{"event": "checkpoint_loaded", "hidden_size": 1024, "ts": "2026-06-26T22:46:45.340525+00:00"}
+{"event": "tokenizer_loaded", "label_token_ids": {"architecture": 77646, "boundary": 62980, "repair": 73825, "self_model": 701}, "ts": "2026-06-26T22:46:48.727093+00:00"}
+{"device": "cpu", "event": "model_loaded", "ts": "2026-06-26T22:47:02.079101+00:00"}
+{"error": "RuntimeError('mat2 must be a matrix, got 1-D tensor')", "error_type": "RuntimeError", "event": "failed", "ts": "2026-06-26T22:48:26.515145+00:00"}
+{"event": "cleanup_complete", "ts": "2026-06-26T22:48:28.382547+00:00"}

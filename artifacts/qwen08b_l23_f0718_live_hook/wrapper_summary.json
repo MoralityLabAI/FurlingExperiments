@@ -1,0 +1,21 @@
+﻿{
+    "stderr":  "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_l23_f0718_live_hook\\worker.stderr.log",
+    "worker_summary":  "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_l23_f0718_live_hook\\summary.json",
+    "steps_completed":  null,
+    "generated_at_utc":  "2026-06-26T22:48:35.4688940Z",
+    "elapsed_seconds":  154.898,
+    "pid_file":  "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_l23_f0718_live_hook\\owned_pids.json",
+    "memory_limit_mb":  2048,
+    "io_limit_note":  "Windows Job Object wrapper hard-enforces memory and CPU; IO is recorded as a declared cap but not hard-enforced in this v1 wrapper.",
+    "avg_ram_mb":  null,
+    "peak_ram_mb":  4.031,
+    "cpu_pct":  null,
+    "run_id":  "qwen08b_l23_f0718_live_hook_0001",
+    "io_limit_enforced":  false,
+    "io_limit_mb_s":  50,
+    "stdout":  "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_l23_f0718_live_hook\\worker.stdout.log",
+    "peak_io_mb_s":  null,
+    "status":  "aborted",
+    "abort_reason":  "nonzero_exit_or_cap_termination",
+    "cpu_rate_permille":  5000
+}
