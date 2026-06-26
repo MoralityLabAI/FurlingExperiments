@@ -1,0 +1,21 @@
+{
+  "claim_boundary": "Data-path smoke only; no activation or causal component claims.",
+  "context_row_count": 15,
+  "csr_slice_count": 36,
+  "feature_enrichment_rows": 610,
+  "generated_at_utc": "2026-06-26T15:58:21.329951+00:00",
+  "joined_rows": 36,
+  "model_loaded": false,
+  "outputs": {
+    "context_rows": "C:\\projects\\FurlingExperiments\\artifacts\\context_sae_vpd_smoke\\context_rows.jsonl",
+    "csr_slices": "C:\\projects\\FurlingExperiments\\artifacts\\context_sae_vpd_smoke\\csr_slices.json",
+    "feature_enrichment": "C:\\projects\\FurlingExperiments\\artifacts\\context_sae_vpd_smoke\\sae_feature_enrichment_proxy.jsonl",
+    "joined_scores": "C:\\projects\\FurlingExperiments\\artifacts\\context_sae_vpd_smoke\\joined_context_vpd_proxy_scores.jsonl",
+    "report": "C:\\projects\\FurlingExperiments\\reports\\context_sae_vpd_smoke.md",
+    "vpd_component_scores": "C:\\projects\\FurlingExperiments\\artifacts\\context_sae_vpd_smoke\\vpd_component_slice_scores_proxy.jsonl"
+  },
+  "run_id": "context_sae_vpd_smoke_0001",
+  "sae_trained": false,
+  "vpd_ablation_scored": false,
+  "vpd_component_rows": 104
+}

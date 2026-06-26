@@ -14,6 +14,7 @@ CONTEXT_SLICE_SCHEMA_PATH = ROOT / "schemas" / "context_slice.schema.json"
 ACTIVATION_CAPTURE_SCHEMA_PATH = ROOT / "schemas" / "activation_capture_manifest.schema.json"
 SAE_RUN_SCHEMA_PATH = ROOT / "schemas" / "sae_run_manifest.schema.json"
 CONTEXT_VPD_JOIN_SCHEMA_PATH = ROOT / "schemas" / "context_vpd_join_manifest.schema.json"
+SMOKE_SUMMARY_PATH = ROOT / "artifacts" / "context_sae_vpd_smoke" / "summary.json"
 
 PINNED_MODEL_PATH = r"D:\Research_Engine\models\Qwen3.5\Qwen3.5-4B-Base"
 PINNED_LAYERS = [0, 3, 7, 15, 23, 31]
@@ -193,6 +194,18 @@ def validate_context_slices(rows: list[dict[str, Any]], segment_rows: list[dict[
     require(segment_tier_ids == segment_ids, "segment-tier context slices must cover every seed segment")
 
 
+def validate_smoke_summary_if_present() -> None:
+    if not SMOKE_SUMMARY_PATH.exists():
+        return
+    summary = load_json(SMOKE_SUMMARY_PATH)
+    require(summary.get("model_loaded") is False, "smoke experiment must not claim model loading")
+    require(summary.get("sae_trained") is False, "smoke experiment must not claim SAE training")
+    require(summary.get("vpd_ablation_scored") is False, "smoke experiment must not claim VPD ablation scoring")
+    require(summary.get("context_row_count") == 15, "unexpected smoke context row count")
+    require(summary.get("csr_slice_count", 0) >= 20, "smoke run should emit rich CSR slices")
+    require(summary.get("joined_rows", 0) > 0, "smoke run should emit joined proxy rows")
+
+
 def main() -> None:
     segment_rows = load_jsonl(SEGMENT_PATH)
     validate_segment_schema_shape(load_json(SEGMENT_SCHEMA_PATH))
@@ -203,6 +216,7 @@ def main() -> None:
     validate_context_join_schema_shape(load_json(CONTEXT_VPD_JOIN_SCHEMA_PATH))
     validate_segments(segment_rows)
     validate_context_slices(load_jsonl(CONTEXT_SLICE_PATH), segment_rows)
+    validate_smoke_summary_if_present()
     print("protocol artifacts validated")
 
 
