@@ -1,0 +1,4 @@
+﻿{"ts":"2026-06-26T19:24:47.8090847Z","event":"start","cpu_rate_permille":5000,"memory_limit_mb":2048,"sample_limit":1,"timeout_seconds":240,"run_id":"qwen4b_activation_sae_probe_0001"}
+{"ts":"2026-06-26T19:24:47.8770770Z","event":"process_started","pid":12260}
+{"ts":"2026-06-26T19:28:49.4451597Z","elapsed_seconds":241.566,"reason":"timeout","event":"abort"}
+{"ts":"2026-06-26T19:28:49.4796811Z","abort_reason":"timeout","status":"aborted","elapsed_seconds":241.586,"event":"wrapper_complete"}

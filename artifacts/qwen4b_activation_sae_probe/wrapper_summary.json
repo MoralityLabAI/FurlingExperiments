@@ -1,0 +1,21 @@
+﻿{
+    "stderr":  "C:\\projects\\FurlingExperiments\\artifacts\\qwen4b_activation_sae_probe\\worker.stderr.log",
+    "worker_summary":  "C:\\projects\\FurlingExperiments\\artifacts\\qwen4b_activation_sae_probe\\summary.json",
+    "steps_completed":  null,
+    "generated_at_utc":  "2026-06-26T19:28:49.4661608Z",
+    "elapsed_seconds":  241.586,
+    "pid_file":  "C:\\projects\\FurlingExperiments\\artifacts\\qwen4b_activation_sae_probe\\owned_pids.json",
+    "memory_limit_mb":  2048,
+    "io_limit_note":  "Windows Job Object wrapper hard-enforces memory and CPU; IO is recorded as a declared cap but not hard-enforced in this v1 wrapper.",
+    "avg_ram_mb":  null,
+    "peak_ram_mb":  3.988,
+    "cpu_pct":  null,
+    "run_id":  "qwen4b_activation_sae_probe_0001",
+    "io_limit_enforced":  false,
+    "io_limit_mb_s":  50,
+    "stdout":  "C:\\projects\\FurlingExperiments\\artifacts\\qwen4b_activation_sae_probe\\worker.stdout.log",
+    "peak_io_mb_s":  null,
+    "status":  "aborted",
+    "abort_reason":  "timeout",
+    "cpu_rate_permille":  5000
+}

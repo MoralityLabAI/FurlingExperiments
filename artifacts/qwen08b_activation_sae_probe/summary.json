@@ -1,0 +1,11 @@
+{
+  "claim_boundary": "Run failed before usable activation/causal claims.",
+  "error": "IndexError('tuple index out of range')",
+  "error_type": "IndexError",
+  "generated_at_utc": "2026-06-26T19:30:32.730509+00:00",
+  "model_path": "D:\\Research_Engine\\models\\Qwen3.5\\Qwen3.5-0.8B-Base-HF",
+  "run_id": "qwen4b_activation_sae_probe_0001",
+  "sae_trained": false,
+  "status": "failed",
+  "vpd_ablation_scored": false
+}

@@ -15,6 +15,8 @@ ACTIVATION_CAPTURE_SCHEMA_PATH = ROOT / "schemas" / "activation_capture_manifest
 SAE_RUN_SCHEMA_PATH = ROOT / "schemas" / "sae_run_manifest.schema.json"
 CONTEXT_VPD_JOIN_SCHEMA_PATH = ROOT / "schemas" / "context_vpd_join_manifest.schema.json"
 SMOKE_SUMMARY_PATH = ROOT / "artifacts" / "context_sae_vpd_smoke" / "summary.json"
+QWEN08B_PROBE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_activation_sae_probe_v2" / "summary.json"
+QWEN08B_PROBE_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_activation_sae_probe_v2" / "cleanup_summary.json"
 
 PINNED_MODEL_PATH = r"D:\Research_Engine\models\Qwen3.5\Qwen3.5-4B-Base"
 PINNED_LAYERS = [0, 3, 7, 15, 23, 31]
@@ -23,7 +25,7 @@ PINNED_NUM_LAYERS = 32
 
 
 def load_json(path: Path) -> dict[str, Any]:
-    return json.loads(path.read_text(encoding="utf-8"))
+    return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
 def load_jsonl(path: Path) -> list[dict[str, Any]]:
@@ -206,6 +208,23 @@ def validate_smoke_summary_if_present() -> None:
     require(summary.get("joined_rows", 0) > 0, "smoke run should emit joined proxy rows")
 
 
+def validate_qwen08b_probe_if_present() -> None:
+    if not QWEN08B_PROBE_SUMMARY_PATH.exists():
+        return
+    summary = load_json(QWEN08B_PROBE_SUMMARY_PATH)
+    require(summary.get("status") == "completed", "0.8B activation probe must be completed")
+    require(summary.get("activation_rows", 0) > 0, "0.8B activation probe must emit activation rows")
+    require(summary.get("activation_feature_proxy_rows", 0) > 0, "0.8B activation probe must emit feature proxy rows")
+    require(summary.get("sae_trained") is False, "0.8B activation probe must not claim SAE training")
+    require(summary.get("vpd_ablation_scored") is False, "0.8B activation probe must not claim VPD ablation scoring")
+    active_layers = summary.get("active_layers", [])
+    require(active_layers == [0, 3, 7, 15, 23], f"unexpected 0.8B active layers: {active_layers}")
+    if QWEN08B_PROBE_CLEANUP_PATH.exists():
+        cleanup_summary = load_json(QWEN08B_PROBE_CLEANUP_PATH)
+        require(cleanup_summary.get("cleanup_passed") is True, "0.8B cleanup audit must pass")
+        require(not cleanup_summary.get("lingering_owned_pids"), "0.8B cleanup must leave no owned PIDs")
+
+
 def main() -> None:
     segment_rows = load_jsonl(SEGMENT_PATH)
     validate_segment_schema_shape(load_json(SEGMENT_SCHEMA_PATH))
@@ -217,6 +236,7 @@ def main() -> None:
     validate_segments(segment_rows)
     validate_context_slices(load_jsonl(CONTEXT_SLICE_PATH), segment_rows)
     validate_smoke_summary_if_present()
+    validate_qwen08b_probe_if_present()
     print("protocol artifacts validated")
 
 
