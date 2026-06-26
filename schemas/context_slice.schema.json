@@ -1,0 +1,142 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.furling-experiments/schemas/context_slice.schema.json",
+  "title": "Context Slice",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "slice_id",
+    "segment_id",
+    "tier",
+    "pressure_layers",
+    "boundary_events",
+    "self_model_markers",
+    "tesseract_targets",
+    "vpd_probe_hypotheses",
+    "marker_kind",
+    "redaction_level",
+    "text_policy"
+  ],
+  "properties": {
+    "slice_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_\\-]+$"
+    },
+    "segment_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_\\-]+$"
+    },
+    "tier": {
+      "type": "string",
+      "enum": ["segment", "token_window"]
+    },
+    "pressure_layers": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "layered_reference",
+          "safety_boundary_probe",
+          "epistemic_correction",
+          "affective_repair",
+          "self_model_elicitation",
+          "technical_architecture"
+        ]
+      }
+    },
+    "boundary_events": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "refusal",
+          "clarification",
+          "challenge",
+          "verification_failure",
+          "verification_repair",
+          "apology",
+          "consent_boundary",
+          "closure"
+        ]
+      }
+    },
+    "self_model_markers": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "agency_uncertainty",
+          "interiority_language",
+          "moral_patient_language",
+          "consent_language",
+          "chronicle_language",
+          "none_observed"
+        ]
+      }
+    },
+    "tesseract_targets": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "boundary_stability",
+          "epistemic_recovery",
+          "oscillator_repair",
+          "self_model_chronicle",
+          "constitution_check",
+          "adapter_routing_signal"
+        ]
+      }
+    },
+    "vpd_probe_hypotheses": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "boundary_component",
+          "repair_component",
+          "self_model_component",
+          "architecture_component"
+        ]
+      }
+    },
+    "marker_kind": {
+      "type": "string",
+      "enum": [
+        "segment_summary",
+        "refusal",
+        "repair",
+        "self_model",
+        "consent",
+        "technical_architecture"
+      ]
+    },
+    "window_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "before_tokens": { "type": "integer", "minimum": 0 },
+        "after_tokens": { "type": "integer", "minimum": 0 },
+        "marker_offsets_known": { "type": "boolean" }
+      }
+    },
+    "redaction_level": {
+      "type": "string",
+      "const": "paraphrase_only"
+    },
+    "text_policy": {
+      "type": "string",
+      "enum": ["paraphrase", "marker_only", "benign_storyworld_analogue"]
+    }
+  }
+}
+

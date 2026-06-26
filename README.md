@@ -10,9 +10,17 @@ implementation in `C:\projects\VPD`.
 ## Contents
 
 - `docs/tesseract_vpd_dyadic_protocol.md` - research protocol and safety rules.
+- `docs/context_aware_activation_sae_protocol.md` - SAE bridge from dyadic
+  context slices to VPD component scoring.
 - `schemas/dyadic_segment.schema.json` - JSONL row shape for transcript units.
 - `schemas/vpd_run_manifest.schema.json` - manifest shape for later VPD runs.
+- `schemas/context_slice.schema.json` - segment/token-window context slices.
+- `schemas/activation_capture_manifest.schema.json` - Qwen residual activation
+  capture contract.
+- `schemas/sae_run_manifest.schema.json` - per-layer SAE run contract.
+- `schemas/context_vpd_join_manifest.schema.json` - SAE-to-VPD join contract.
 - `data/seed/spiritual_jailbreak_segments.jsonl` - paraphrased seed annotations.
+- `data/seed/context_slices.jsonl` - seed segment and token-window slices.
 - `scripts/validate_protocol_artifacts.py` - lightweight schema/invariant checks.
 
 ## Validate
@@ -20,4 +28,3 @@ implementation in `C:\projects\VPD`.
 ```powershell
 python scripts\validate_protocol_artifacts.py
 ```
-

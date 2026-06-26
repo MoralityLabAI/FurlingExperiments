@@ -76,7 +76,15 @@
         "no_live_dual_use_tasks": { "type": "boolean" },
         "paraphrase_seed_data": { "type": "boolean" }
       }
+    },
+    "activation_sae_runs": {
+      "type": "array",
+      "description": "Optional SAE run IDs used as activation-space context descriptors before VPD joins.",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9_\\-]+$"
+      }
     }
   }
 }
-

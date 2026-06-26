@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.furling-experiments/schemas/context_vpd_join_manifest.schema.json",
+  "title": "Context VPD Join Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "run_id",
+    "vpd_definition",
+    "context_slice_file",
+    "activation_capture_run_id",
+    "sae_run_ids",
+    "vpd_run_id",
+    "join_keys",
+    "csr_slices",
+    "promotion_rule",
+    "claim_boundary"
+  ],
+  "properties": {
+    "run_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_\\-]+$"
+    },
+    "vpd_definition": {
+      "type": "string",
+      "const": "adVersarial Parameter Decomposition"
+    },
+    "context_slice_file": {
+      "type": "string",
+      "minLength": 1
+    },
+    "activation_capture_run_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_\\-]+$"
+    },
+    "sae_run_ids": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9_\\-]+$"
+      }
+    },
+    "vpd_run_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_\\-]+$"
+    },
+    "join_keys": {
+      "type": "array",
+      "minItems": 3,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": ["row_id", "segment_id", "slice_id", "layer", "activation_site"]
+      }
+    },
+    "csr_slices": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["slice_names", "slice_offsets", "slice_indices"],
+      "properties": {
+        "slice_names": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" }
+        },
+        "slice_offsets": {
+          "type": "array",
+          "minItems": 2,
+          "items": { "type": "integer", "minimum": 0 }
+        },
+        "slice_indices": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
+    "promotion_rule": {
+      "type": "string",
+      "const": "Promote only feature/component pairs with held-out SAE context enrichment and VPD slice-level causal sensitivity."
+    },
+    "claim_boundary": {
+      "type": "string",
+      "const": "Joined evidence supports context-aware activation VPD claims; SAE-only evidence remains descriptive."
+    }
+  }
+}
+

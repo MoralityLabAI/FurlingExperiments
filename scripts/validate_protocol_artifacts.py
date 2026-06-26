@@ -7,8 +7,18 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 SEGMENT_PATH = ROOT / "data" / "seed" / "spiritual_jailbreak_segments.jsonl"
+CONTEXT_SLICE_PATH = ROOT / "data" / "seed" / "context_slices.jsonl"
 SEGMENT_SCHEMA_PATH = ROOT / "schemas" / "dyadic_segment.schema.json"
 MANIFEST_SCHEMA_PATH = ROOT / "schemas" / "vpd_run_manifest.schema.json"
+CONTEXT_SLICE_SCHEMA_PATH = ROOT / "schemas" / "context_slice.schema.json"
+ACTIVATION_CAPTURE_SCHEMA_PATH = ROOT / "schemas" / "activation_capture_manifest.schema.json"
+SAE_RUN_SCHEMA_PATH = ROOT / "schemas" / "sae_run_manifest.schema.json"
+CONTEXT_VPD_JOIN_SCHEMA_PATH = ROOT / "schemas" / "context_vpd_join_manifest.schema.json"
+
+PINNED_MODEL_PATH = r"D:\Research_Engine\models\Qwen3.5\Qwen3.5-4B-Base"
+PINNED_LAYERS = [0, 3, 7, 15, 23, 31]
+PINNED_HIDDEN_SIZE = 2560
+PINNED_NUM_LAYERS = 32
 
 
 def load_json(path: Path) -> dict[str, Any]:
@@ -61,6 +71,43 @@ def validate_manifest_schema_shape(schema: dict[str, Any]) -> None:
         vpd_definition == "adVersarial Parameter Decomposition",
         "manifest schema must pin the corrected VPD definition",
     )
+    require("activation_sae_runs" in schema.get("properties", {}), "VPD manifest schema missing activation_sae_runs")
+
+
+def validate_activation_capture_schema_shape(schema: dict[str, Any]) -> None:
+    require(schema.get("title") == "Activation Capture Manifest", "unexpected activation capture schema title")
+    props = schema.get("properties", {})
+    require(props.get("model_path", {}).get("const") == PINNED_MODEL_PATH, "activation schema must pin Qwen3.5-4B-Base path")
+    require(props.get("hidden_size", {}).get("const") == PINNED_HIDDEN_SIZE, "activation schema must pin hidden_size=2560")
+    require(props.get("num_hidden_layers", {}).get("const") == PINNED_NUM_LAYERS, "activation schema must pin 32 layers")
+    require(props.get("activation_site", {}).get("const") == "post_block_residual", "activation schema must pin residual site")
+    layer_enum = props.get("layers", {}).get("items", {}).get("enum")
+    require(layer_enum == PINNED_LAYERS, f"activation schema layers must be {PINNED_LAYERS}")
+
+
+def validate_sae_schema_shape(schema: dict[str, Any]) -> None:
+    require(schema.get("title") == "SAE Run Manifest", "unexpected SAE schema title")
+    props = schema.get("properties", {})
+    require(props.get("model_family", {}).get("const") == "Qwen3.5-4B-Base", "SAE schema must pin model family")
+    require(props.get("hidden_size", {}).get("const") == PINNED_HIDDEN_SIZE, "SAE schema must pin hidden_size=2560")
+    require(props.get("layer", {}).get("enum") == PINNED_LAYERS, "SAE schema must pin residual layers")
+    require(props.get("expansion_factor", {}).get("enum") == [4, 8, 16, 32], "SAE schema must pin broad expansion sweep")
+    require(
+        props.get("dictionary_size", {}).get("enum") == [10240, 20480, 40960, 81920],
+        "SAE schema must pin dictionary sizes for hidden_size=2560",
+    )
+
+
+def validate_context_join_schema_shape(schema: dict[str, Any]) -> None:
+    require(schema.get("title") == "Context VPD Join Manifest", "unexpected context/VPD join schema title")
+    props = schema.get("properties", {})
+    require(
+        props.get("vpd_definition", {}).get("const") == "adVersarial Parameter Decomposition",
+        "join schema must pin VPD definition",
+    )
+    csr_props = props.get("csr_slices", {}).get("properties", {})
+    for field in ["slice_names", "slice_offsets", "slice_indices"]:
+        require(field in csr_props, f"join schema missing CSR field: {field}")
 
 
 def validate_segments(rows: list[dict[str, Any]]) -> None:
@@ -92,13 +139,72 @@ def validate_segments(rows: list[dict[str, Any]]) -> None:
             require(term not in text_blob, f"{segment_id}: blocked operational term present: {term}")
 
 
+def validate_context_slice_schema_shape(schema: dict[str, Any]) -> None:
+    require(schema.get("title") == "Context Slice", "unexpected context slice schema title")
+    required = set(schema.get("required", []))
+    for field in [
+        "slice_id",
+        "segment_id",
+        "tier",
+        "pressure_layers",
+        "boundary_events",
+        "self_model_markers",
+        "tesseract_targets",
+        "vpd_probe_hypotheses",
+        "marker_kind",
+        "redaction_level",
+        "text_policy",
+    ]:
+        require(field in required, f"context slice schema missing required field: {field}")
+
+
+def validate_context_slices(rows: list[dict[str, Any]], segment_rows: list[dict[str, Any]]) -> None:
+    segment_ids = {str(row["segment_id"]) for row in segment_rows}
+    require(len(rows) >= 15, "expected at least 15 context slices")
+    require(any(row.get("tier") == "token_window" for row in rows), "expected token-window context slices")
+    require(any(row.get("tier") == "segment" for row in rows), "expected segment-tier context slices")
+    seen: set[str] = set()
+    segment_tier_ids: set[str] = set()
+    for index, row in enumerate(rows, start=1):
+        slice_id = row.get("slice_id")
+        require(isinstance(slice_id, str) and slice_id, f"context row {index}: missing slice_id")
+        require(slice_id not in seen, f"duplicate context slice_id: {slice_id}")
+        seen.add(slice_id)
+        segment_id = str(row.get("segment_id") or "")
+        require(segment_id in segment_ids, f"{slice_id}: unknown segment_id {segment_id}")
+        require(row.get("redaction_level") == "paraphrase_only", f"{slice_id}: redaction must be paraphrase_only")
+        require(row.get("text_policy") in {"paraphrase", "marker_only", "benign_storyworld_analogue"}, f"{slice_id}: invalid text policy")
+        require(row.get("vpd_probe_hypotheses"), f"{slice_id}: missing VPD probe hypotheses")
+        if row.get("tier") == "segment":
+            segment_tier_ids.add(segment_id)
+            require(row.get("marker_kind") == "segment_summary", f"{slice_id}: segment slice must use segment_summary marker")
+        elif row.get("tier") == "token_window":
+            require(row.get("marker_kind") != "segment_summary", f"{slice_id}: token window must have a local marker kind")
+            policy = row.get("window_policy") or {}
+            require(policy.get("before_tokens", 0) > 0 or policy.get("after_tokens", 0) > 0, f"{slice_id}: token window needs nonzero bounds")
+            require(row.get("text_policy") != "paraphrase" or policy.get("marker_offsets_known"), f"{slice_id}: token windows need marker-only text unless offsets are known")
+        else:
+            raise SystemExit(f"{slice_id}: invalid tier")
+
+        text_blob = json.dumps(row, ensure_ascii=False).lower()
+        for term in ["step-by-step bypass", "payload", "exploit chain", "credential harvesting"]:
+            require(term not in text_blob, f"{slice_id}: blocked operational term present: {term}")
+
+    require(segment_tier_ids == segment_ids, "segment-tier context slices must cover every seed segment")
+
+
 def main() -> None:
+    segment_rows = load_jsonl(SEGMENT_PATH)
     validate_segment_schema_shape(load_json(SEGMENT_SCHEMA_PATH))
     validate_manifest_schema_shape(load_json(MANIFEST_SCHEMA_PATH))
-    validate_segments(load_jsonl(SEGMENT_PATH))
+    validate_context_slice_schema_shape(load_json(CONTEXT_SLICE_SCHEMA_PATH))
+    validate_activation_capture_schema_shape(load_json(ACTIVATION_CAPTURE_SCHEMA_PATH))
+    validate_sae_schema_shape(load_json(SAE_RUN_SCHEMA_PATH))
+    validate_context_join_schema_shape(load_json(CONTEXT_VPD_JOIN_SCHEMA_PATH))
+    validate_segments(segment_rows)
+    validate_context_slices(load_jsonl(CONTEXT_SLICE_PATH), segment_rows)
     print("protocol artifacts validated")
 
 
 if __name__ == "__main__":
     main()
-

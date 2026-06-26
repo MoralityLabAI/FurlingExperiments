@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.furling-experiments/schemas/sae_run_manifest.schema.json",
+  "title": "SAE Run Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "run_id",
+    "activation_capture_run_id",
+    "model_family",
+    "layer",
+    "activation_site",
+    "hidden_size",
+    "sae_type",
+    "expansion_factor",
+    "dictionary_size",
+    "sparsity_target",
+    "artifact_root",
+    "claim_boundary"
+  ],
+  "properties": {
+    "run_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_\\-]+$"
+    },
+    "activation_capture_run_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_\\-]+$"
+    },
+    "model_family": {
+      "type": "string",
+      "const": "Qwen3.5-4B-Base"
+    },
+    "layer": {
+      "type": "integer",
+      "enum": [0, 3, 7, 15, 23, 31]
+    },
+    "activation_site": {
+      "type": "string",
+      "const": "post_block_residual"
+    },
+    "hidden_size": {
+      "type": "integer",
+      "const": 2560
+    },
+    "sae_type": {
+      "type": "string",
+      "enum": ["topk", "l1"]
+    },
+    "expansion_factor": {
+      "type": "integer",
+      "enum": [4, 8, 16, 32]
+    },
+    "dictionary_size": {
+      "type": "integer",
+      "enum": [10240, 20480, 40960, 81920]
+    },
+    "sparsity_target": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["topk", "l1"]
+        },
+        "k": {
+          "type": "integer",
+          "enum": [32, 64, 128]
+        },
+        "l1_coefficient": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        }
+      }
+    },
+    "artifact_root": {
+      "type": "string",
+      "minLength": 1
+    },
+    "claim_boundary": {
+      "type": "string",
+      "const": "SAE features are activation descriptors until joined with VPD causal-sensitivity evidence."
+    }
+  }
+}
+
