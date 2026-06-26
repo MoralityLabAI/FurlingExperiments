@@ -23,6 +23,8 @@ QWEN08B_MICRO_SAE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_layer23_micro_sae
 QWEN08B_MICRO_SAE_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_layer23_micro_sae" / "cleanup_summary.json"
 QWEN08B_CONTEXT_JOIN_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_layer23_context_feature_join" / "summary.json"
 QWEN08B_CONTEXT_JOIN_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_layer23_context_feature_join" / "cleanup_summary.json"
+QWEN08B_SAE_ABLATION_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_layer23_sae_ablation_score" / "summary.json"
+QWEN08B_SAE_ABLATION_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_layer23_sae_ablation_score" / "cleanup_summary.json"
 
 PINNED_MODEL_PATH = r"D:\Research_Engine\models\Qwen3.5\Qwen3.5-4B-Base"
 PINNED_LAYERS = [0, 3, 7, 15, 23, 31]
@@ -305,6 +307,27 @@ def validate_qwen08b_context_join_if_present() -> None:
     validate_cleanup_summary(QWEN08B_CONTEXT_JOIN_CLEANUP_PATH, "0.8B context-feature join")
 
 
+def validate_qwen08b_sae_ablation_if_present() -> None:
+    if not QWEN08B_SAE_ABLATION_SUMMARY_PATH.exists():
+        return
+    summary = load_json(QWEN08B_SAE_ABLATION_SUMMARY_PATH)
+    require(summary.get("status") == "completed", "0.8B SAE ablation score must be completed")
+    require(summary.get("activation_ablation_scored") is True, "0.8B SAE ablation must score activation suppression")
+    require(summary.get("model_behavior_ablation_scored") is False, "0.8B SAE ablation must not claim model behavior scoring")
+    require(summary.get("vpd_parameter_ablation_scored") is False, "0.8B SAE ablation must not claim parameter VPD scoring")
+    require(summary.get("layer") == 23, "0.8B SAE ablation must target layer 23")
+    require(summary.get("hidden_size") == 1024, "0.8B SAE ablation hidden size must be 1024")
+    require(summary.get("dictionary_size") == 2048, "0.8B SAE ablation dictionary size must be 2048")
+    require(summary.get("vector_rows") == 1836, "0.8B SAE ablation must consume 1836 vectors")
+    require(summary.get("context_slice_count") == 15, "0.8B SAE ablation must cover 15 context slices")
+    require(summary.get("candidate_features_scored") == 12, "0.8B SAE ablation must score 12 candidate features")
+    require(summary.get("slice_ablation_rows") == 180, "0.8B SAE ablation must emit 180 slice rows")
+    outputs = summary.get("outputs", {})
+    for key in ["sae_feature_ablation_scores", "sae_feature_ablation_by_slice"]:
+        require(Path(outputs.get(key, "")).exists(), f"0.8B SAE ablation missing output: {key}")
+    validate_cleanup_summary(QWEN08B_SAE_ABLATION_CLEANUP_PATH, "0.8B SAE ablation")
+
+
 def main() -> None:
     segment_rows = load_jsonl(SEGMENT_PATH)
     validate_segment_schema_shape(load_json(SEGMENT_SCHEMA_PATH))
@@ -320,6 +343,7 @@ def main() -> None:
     validate_qwen08b_vector_capture_if_present()
     validate_qwen08b_micro_sae_if_present()
     validate_qwen08b_context_join_if_present()
+    validate_qwen08b_sae_ablation_if_present()
     print("protocol artifacts validated")
 
 

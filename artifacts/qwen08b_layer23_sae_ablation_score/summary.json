@@ -1,0 +1,23 @@
+{
+  "activation_ablation_scored": true,
+  "candidate_features_scored": 12,
+  "claim_boundary": "SAE feature suppression scored in activation space; no model-behavior or parameter VPD ablation.",
+  "context_slice_count": 15,
+  "dictionary_size": 2048,
+  "generated_at_utc": "2026-06-26T22:18:16.151552+00:00",
+  "hidden_size": 1024,
+  "layer": 23,
+  "model_behavior_ablation_scored": false,
+  "outputs": {
+    "events": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_layer23_sae_ablation_score\\events.jsonl",
+    "sae_feature_ablation_by_slice": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_layer23_sae_ablation_score\\sae_feature_ablation_by_slice.jsonl",
+    "sae_feature_ablation_scores": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_layer23_sae_ablation_score\\sae_feature_ablation_scores.jsonl",
+    "summary": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_layer23_sae_ablation_score\\summary.json"
+  },
+  "run_id": "qwen08b_layer23_sae_ablation_score_0001",
+  "slice_ablation_rows": 180,
+  "status": "completed",
+  "top_per_hypothesis": 3,
+  "vector_rows": 1836,
+  "vpd_parameter_ablation_scored": false
+}
