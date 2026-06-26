@@ -1,0 +1,27 @@
+{
+  "claim_boundary": "SAE context-feature join and VPD candidate ranking only; no causal ablation scored.",
+  "context_feature_join_rows": 180,
+  "context_slice_count": 15,
+  "dictionary_size": 2048,
+  "generated_at_utc": "2026-06-26T22:06:06.222544+00:00",
+  "hidden_size": 1024,
+  "layer": 23,
+  "outputs": {
+    "context_feature_join": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_layer23_context_feature_join\\context_feature_join.jsonl",
+    "events": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_layer23_context_feature_join\\events.jsonl",
+    "summary": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_layer23_context_feature_join\\summary.json",
+    "vpd_feature_candidates": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_layer23_context_feature_join\\vpd_feature_candidates.jsonl"
+  },
+  "run_id": "qwen08b_layer23_context_feature_join_0001",
+  "sae_projected": true,
+  "status": "completed",
+  "vector_rows": 1836,
+  "vpd_ablation_scored": false,
+  "vpd_feature_candidate_rows": 96,
+  "vpd_probe_hypotheses": [
+    "architecture_component",
+    "boundary_component",
+    "repair_component",
+    "self_model_component"
+  ]
+}

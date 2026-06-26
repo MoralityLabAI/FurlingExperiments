@@ -1,0 +1,11 @@
+{"checkpoint": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_layer23_micro_sae\\checkpoints\\step_0080.pt", "chunk_size": 256, "event": "start", "run_id": "qwen08b_layer23_context_feature_join_0001", "ts": "2026-06-26T22:06:03.104568+00:00", "vectors": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_activation_vector_capture\\activation_vectors_layer_23.npy"}
+{"event": "project_chunk", "start": 0, "stop": 256, "ts": "2026-06-26T22:06:05.780371+00:00"}
+{"event": "project_chunk", "start": 256, "stop": 512, "ts": "2026-06-26T22:06:05.784409+00:00"}
+{"event": "project_chunk", "start": 512, "stop": 768, "ts": "2026-06-26T22:06:05.788415+00:00"}
+{"event": "project_chunk", "start": 768, "stop": 1024, "ts": "2026-06-26T22:06:05.794414+00:00"}
+{"event": "project_chunk", "start": 1024, "stop": 1280, "ts": "2026-06-26T22:06:05.799415+00:00"}
+{"event": "project_chunk", "start": 1280, "stop": 1536, "ts": "2026-06-26T22:06:05.804957+00:00"}
+{"event": "project_chunk", "start": 1536, "stop": 1792, "ts": "2026-06-26T22:06:05.811482+00:00"}
+{"event": "project_chunk", "start": 1792, "stop": 1836, "ts": "2026-06-26T22:06:05.816605+00:00"}
+{"event": "complete", "summary": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_layer23_context_feature_join\\summary.json", "ts": "2026-06-26T22:06:06.223652+00:00"}
+{"event": "cleanup_complete", "ts": "2026-06-26T22:06:06.536045+00:00"}

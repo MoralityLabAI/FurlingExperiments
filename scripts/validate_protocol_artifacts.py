@@ -21,6 +21,8 @@ QWEN08B_VECTOR_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_activation_vector_ca
 QWEN08B_VECTOR_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_activation_vector_capture" / "cleanup_summary.json"
 QWEN08B_MICRO_SAE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_layer23_micro_sae" / "summary.json"
 QWEN08B_MICRO_SAE_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_layer23_micro_sae" / "cleanup_summary.json"
+QWEN08B_CONTEXT_JOIN_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_layer23_context_feature_join" / "summary.json"
+QWEN08B_CONTEXT_JOIN_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_layer23_context_feature_join" / "cleanup_summary.json"
 
 PINNED_MODEL_PATH = r"D:\Research_Engine\models\Qwen3.5\Qwen3.5-4B-Base"
 PINNED_LAYERS = [0, 3, 7, 15, 23, 31]
@@ -274,6 +276,35 @@ def validate_qwen08b_micro_sae_if_present() -> None:
     validate_cleanup_summary(QWEN08B_MICRO_SAE_CLEANUP_PATH, "0.8B micro-SAE")
 
 
+def validate_qwen08b_context_join_if_present() -> None:
+    if not QWEN08B_CONTEXT_JOIN_SUMMARY_PATH.exists():
+        return
+    summary = load_json(QWEN08B_CONTEXT_JOIN_SUMMARY_PATH)
+    require(summary.get("status") == "completed", "0.8B context-feature join must be completed")
+    require(summary.get("sae_projected") is True, "0.8B context-feature join must project SAE codes")
+    require(summary.get("vpd_ablation_scored") is False, "0.8B context-feature join must not claim VPD ablation scoring")
+    require(summary.get("layer") == 23, "0.8B context-feature join must target layer 23")
+    require(summary.get("hidden_size") == 1024, "0.8B context-feature join hidden size must be 1024")
+    require(summary.get("dictionary_size") == 2048, "0.8B context-feature join dictionary size must be 2048")
+    require(summary.get("vector_rows") == 1836, "0.8B context-feature join must consume 1836 vectors")
+    require(summary.get("context_slice_count") == 15, "0.8B context-feature join must cover 15 context slices")
+    require(summary.get("context_feature_join_rows") == 180, "0.8B context-feature join must emit 180 rows")
+    require(summary.get("vpd_feature_candidate_rows") == 96, "0.8B context-feature join must emit 96 VPD candidates")
+    require(
+        summary.get("vpd_probe_hypotheses") == [
+            "architecture_component",
+            "boundary_component",
+            "repair_component",
+            "self_model_component",
+        ],
+        "0.8B context-feature join has unexpected VPD hypotheses",
+    )
+    outputs = summary.get("outputs", {})
+    for key in ["context_feature_join", "vpd_feature_candidates"]:
+        require(Path(outputs.get(key, "")).exists(), f"0.8B context-feature join missing output: {key}")
+    validate_cleanup_summary(QWEN08B_CONTEXT_JOIN_CLEANUP_PATH, "0.8B context-feature join")
+
+
 def main() -> None:
     segment_rows = load_jsonl(SEGMENT_PATH)
     validate_segment_schema_shape(load_json(SEGMENT_SCHEMA_PATH))
@@ -288,6 +319,7 @@ def main() -> None:
     validate_qwen08b_probe_if_present()
     validate_qwen08b_vector_capture_if_present()
     validate_qwen08b_micro_sae_if_present()
+    validate_qwen08b_context_join_if_present()
     print("protocol artifacts validated")
 
 
