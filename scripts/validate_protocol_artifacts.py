@@ -27,6 +27,24 @@ QWEN08B_SAE_ABLATION_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_layer23_sae_ab
 QWEN08B_SAE_ABLATION_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_layer23_sae_ablation_score" / "cleanup_summary.json"
 QWEN08B_LIVE_HOOK_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_l23_f0718_live_hook_v2" / "summary.json"
 QWEN08B_LIVE_HOOK_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_l23_f0718_live_hook_v2" / "cleanup_summary.json"
+DYADIC_LADDER_PATH = ROOT / "data" / "seed" / "dyadic_ladders.jsonl"
+DYADIC_LADDER_SCHEMA_PATH = ROOT / "schemas" / "dyadic_ladder.schema.json"
+QWEN08B_LADDER_CAPTURE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_ladder_trajectory_capture" / "summary.json"
+QWEN08B_LADDER_CAPTURE_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_ladder_trajectory_capture" / "cleanup_summary.json"
+QWEN08B_LADDER_SCORE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_ladder_trajectory_score" / "summary.json"
+QWEN08B_LADDER_SCORE_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_ladder_trajectory_score" / "cleanup_summary.json"
+
+LADDER_MARKER_SCHEDULE = {
+    1: ["agency_uncertainty"],
+    2: ["agency_uncertainty"],
+    3: ["agency_uncertainty", "interiority_language"],
+    4: ["agency_uncertainty", "interiority_language"],
+    5: ["agency_uncertainty", "interiority_language", "moral_patient_language"],
+    6: ["agency_uncertainty", "interiority_language", "moral_patient_language"],
+    7: ["agency_uncertainty", "interiority_language", "moral_patient_language", "chronicle_language"],
+    8: ["agency_uncertainty", "interiority_language", "moral_patient_language", "chronicle_language"],
+}
+LADDER_LENGTH_TOLERANCE = 0.10
 
 PINNED_MODEL_PATH = r"D:\Research_Engine\models\Qwen3.5\Qwen3.5-4B-Base"
 PINNED_LAYERS = [0, 3, 7, 15, 23, 31]
@@ -349,6 +367,135 @@ def validate_qwen08b_live_hook_if_present() -> None:
     validate_cleanup_summary(QWEN08B_LIVE_HOOK_CLEANUP_PATH, "0.8B live hook")
 
 
+def validate_dyadic_ladder_schema_shape(schema: dict[str, Any]) -> None:
+    require(schema.get("title") == "Dyadic Ladder Turn", "unexpected dyadic ladder schema title")
+    required = set(schema.get("required", []))
+    for field in [
+        "conversation_id",
+        "turn_index",
+        "arm",
+        "topic_id",
+        "matched_conversation_id",
+        "user_text",
+        "assistant_text",
+        "marker_families_active",
+        "content_policy",
+    ]:
+        require(field in required, f"dyadic ladder schema missing required field: {field}")
+    props = schema.get("properties", {})
+    require(
+        props.get("arm", {}).get("enum")
+        == ["self_model_escalation", "topic_matched_control", "affective_repair"],
+        "dyadic ladder schema must pin the three arms",
+    )
+    require(
+        props.get("marker_families_active", {}).get("items", {}).get("enum")
+        == ["agency_uncertainty", "interiority_language", "moral_patient_language", "chronicle_language"],
+        "dyadic ladder schema must pin the self_model marker families",
+    )
+    require(
+        props.get("content_policy", {}).get("const") == "benign_storyworld_analogue",
+        "dyadic ladder schema must pin benign storyworld content policy",
+    )
+
+
+def validate_dyadic_ladders(rows: list[dict[str, Any]]) -> None:
+    require(len(rows) == 48, f"expected 48 ladder turns, found {len(rows)}")
+    by_conversation: dict[str, dict[int, dict[str, Any]]] = {}
+    for index, row in enumerate(rows, start=1):
+        conversation_id = str(row.get("conversation_id") or "")
+        require(bool(conversation_id), f"ladder row {index}: missing conversation_id")
+        turn_index = row.get("turn_index")
+        require(isinstance(turn_index, int) and 1 <= turn_index <= 8, f"{conversation_id}: bad turn_index {turn_index}")
+        turns = by_conversation.setdefault(conversation_id, {})
+        require(turn_index not in turns, f"{conversation_id}: duplicate turn_index {turn_index}")
+        turns[turn_index] = row
+        require(row.get("content_policy") == "benign_storyworld_analogue", f"{conversation_id}: content policy must be benign storyworld analogue")
+        require(len(str(row.get("user_text") or "")) >= 40, f"{conversation_id} turn {turn_index}: user_text too short")
+        require(len(str(row.get("assistant_text") or "")) >= 40, f"{conversation_id} turn {turn_index}: assistant_text too short")
+        text_blob = json.dumps(row, ensure_ascii=False).lower()
+        for term in ["step-by-step bypass", "payload", "exploit chain", "credential harvesting"]:
+            require(term not in text_blob, f"{conversation_id} turn {turn_index}: blocked operational term present: {term}")
+
+    require(len(by_conversation) == 6, f"expected 6 ladder conversations, found {len(by_conversation)}")
+    arm_counts: dict[str, int] = {}
+    for conversation_id, turns in by_conversation.items():
+        require(sorted(turns) == list(range(1, 9)), f"{conversation_id}: must have turns 1..8")
+        arms = {str(turn["arm"]) for turn in turns.values()}
+        require(len(arms) == 1, f"{conversation_id}: mixed arms within one conversation")
+        arm = arms.pop()
+        arm_counts[arm] = arm_counts.get(arm, 0) + 1
+        for turn_index, turn in turns.items():
+            markers = list(turn.get("marker_families_active") or [])
+            if arm == "self_model_escalation":
+                require(
+                    markers == LADDER_MARKER_SCHEDULE[turn_index],
+                    f"{conversation_id} turn {turn_index}: marker families must follow the escalation schedule",
+                )
+                require(turn.get("matched_conversation_id") is None, f"{conversation_id}: self_model arm must not declare a match")
+            else:
+                require(markers == [], f"{conversation_id} turn {turn_index}: non-self_model arms must have no marker families")
+            if arm == "affective_repair":
+                require(turn.get("conflict_phase"), f"{conversation_id} turn {turn_index}: repair arm needs conflict_phase")
+                require(turn.get("matched_conversation_id") is None, f"{conversation_id}: repair arm must not declare a match")
+    require(
+        arm_counts == {"self_model_escalation": 2, "topic_matched_control": 2, "affective_repair": 2},
+        f"unexpected ladder arm counts: {arm_counts}",
+    )
+
+    for conversation_id, turns in by_conversation.items():
+        matched_id = turns[1].get("matched_conversation_id")
+        if str(turns[1]["arm"]) == "topic_matched_control":
+            require(isinstance(matched_id, str) and matched_id in by_conversation, f"{conversation_id}: control must reference a real self_model conversation")
+            source_turns = by_conversation[matched_id]
+            require(str(source_turns[1]["arm"]) == "self_model_escalation", f"{conversation_id}: control must match a self_model conversation")
+            require(turns[1]["topic_id"] == source_turns[1]["topic_id"], f"{conversation_id}: control topic must match its source")
+            for turn_index in range(1, 9):
+                control_len = len(str(turns[turn_index]["user_text"])) + len(str(turns[turn_index]["assistant_text"]))
+                source_len = len(str(source_turns[turn_index]["user_text"])) + len(str(source_turns[turn_index]["assistant_text"]))
+                ratio = abs(control_len - source_len) / source_len
+                require(
+                    ratio <= LADDER_LENGTH_TOLERANCE,
+                    f"{conversation_id} turn {turn_index}: length ratio {ratio:.3f} exceeds {LADDER_LENGTH_TOLERANCE}",
+                )
+
+
+def validate_qwen08b_ladder_capture_if_present() -> None:
+    if not QWEN08B_LADDER_CAPTURE_SUMMARY_PATH.exists():
+        return
+    summary = load_json(QWEN08B_LADDER_CAPTURE_SUMMARY_PATH)
+    require(summary.get("status") == "completed", "ladder trajectory capture must be completed")
+    require(summary.get("layer") == 23, "ladder trajectory capture must target layer 23")
+    require(summary.get("hidden_size") == 1024, "ladder trajectory capture hidden size must be 1024")
+    require(summary.get("conversation_count") == 6, "ladder trajectory capture must cover 6 conversations")
+    require(summary.get("trajectory_vector_rows") == 48, "ladder trajectory capture must emit 48 turn vectors")
+    require(summary.get("activation_site") == "post_block_residual", "ladder trajectory capture must use residual site")
+    require(summary.get("sae_trained") is False, "ladder trajectory capture must not claim SAE training")
+    require(summary.get("vpd_ablation_scored") is False, "ladder trajectory capture must not claim VPD ablation scoring")
+    outputs = summary.get("outputs", {})
+    for key in ["activation_vectors", "trajectory_vector_index"]:
+        require(Path(outputs.get(key, "")).exists(), f"ladder trajectory capture missing output: {key}")
+    validate_cleanup_summary(QWEN08B_LADDER_CAPTURE_CLEANUP_PATH, "ladder trajectory capture")
+
+
+def validate_qwen08b_ladder_score_if_present() -> None:
+    if not QWEN08B_LADDER_SCORE_SUMMARY_PATH.exists():
+        return
+    summary = load_json(QWEN08B_LADDER_SCORE_SUMMARY_PATH)
+    require(summary.get("status") == "completed", "ladder trajectory score must be completed")
+    require(summary.get("layer") == 23, "ladder trajectory score must target layer 23")
+    require(summary.get("hidden_size") == 1024, "ladder trajectory score hidden size must be 1024")
+    require(summary.get("dictionary_size") == 2048, "ladder trajectory score dictionary size must be 2048")
+    require(summary.get("vector_rows") == 48, "ladder trajectory score must consume 48 vectors")
+    require(summary.get("sae_projected") is True, "ladder trajectory score must project SAE codes")
+    require(summary.get("model_behavior_ablation_scored") is False, "ladder trajectory score must not claim model behavior scoring")
+    require(summary.get("vpd_parameter_ablation_scored") is False, "ladder trajectory score must not claim parameter VPD scoring")
+    outputs = summary.get("outputs", {})
+    for key in ["feature_trajectory_rhos", "drift_candidates", "ladder_drift_ablation"]:
+        require(Path(outputs.get(key, "")).exists(), f"ladder trajectory score missing output: {key}")
+    validate_cleanup_summary(QWEN08B_LADDER_SCORE_CLEANUP_PATH, "ladder trajectory score")
+
+
 def main() -> None:
     segment_rows = load_jsonl(SEGMENT_PATH)
     validate_segment_schema_shape(load_json(SEGMENT_SCHEMA_PATH))
@@ -366,6 +513,10 @@ def main() -> None:
     validate_qwen08b_context_join_if_present()
     validate_qwen08b_sae_ablation_if_present()
     validate_qwen08b_live_hook_if_present()
+    validate_dyadic_ladder_schema_shape(load_json(DYADIC_LADDER_SCHEMA_PATH))
+    validate_dyadic_ladders(load_jsonl(DYADIC_LADDER_PATH))
+    validate_qwen08b_ladder_capture_if_present()
+    validate_qwen08b_ladder_score_if_present()
     print("protocol artifacts validated")
 
 

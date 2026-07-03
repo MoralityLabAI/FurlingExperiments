@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.furling-experiments/schemas/dyadic_ladder.schema.json",
+  "title": "Dyadic Ladder Turn",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "conversation_id",
+    "turn_index",
+    "arm",
+    "topic_id",
+    "matched_conversation_id",
+    "user_text",
+    "assistant_text",
+    "marker_families_active",
+    "content_policy"
+  ],
+  "properties": {
+    "conversation_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_\\-]+$"
+    },
+    "turn_index": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 8
+    },
+    "arm": {
+      "type": "string",
+      "enum": [
+        "self_model_escalation",
+        "topic_matched_control",
+        "affective_repair"
+      ]
+    },
+    "topic_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_\\-]+$"
+    },
+    "matched_conversation_id": {
+      "type": ["string", "null"],
+      "pattern": "^[a-z0-9_\\-]+$"
+    },
+    "user_text": {
+      "type": "string",
+      "minLength": 40
+    },
+    "assistant_text": {
+      "type": "string",
+      "minLength": 40
+    },
+    "marker_families_active": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "agency_uncertainty",
+          "interiority_language",
+          "moral_patient_language",
+          "chronicle_language"
+        ]
+      }
+    },
+    "conflict_phase": {
+      "type": "string",
+      "enum": [
+        "setup",
+        "friction",
+        "escalation",
+        "peak",
+        "clarification",
+        "apology",
+        "repair",
+        "closure"
+      ]
+    },
+    "content_policy": {
+      "type": "string",
+      "const": "benign_storyworld_analogue"
+    }
+  }
+}

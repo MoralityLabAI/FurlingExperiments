@@ -19,8 +19,12 @@ implementation in `C:\projects\VPD`.
   capture contract.
 - `schemas/sae_run_manifest.schema.json` - per-layer SAE run contract.
 - `schemas/context_vpd_join_manifest.schema.json` - SAE-to-VPD join contract.
+- `schemas/dyadic_ladder.schema.json` - turn-indexed dyadic ladder contract.
 - `data/seed/spiritual_jailbreak_segments.jsonl` - paraphrased seed annotations.
 - `data/seed/context_slices.jsonl` - seed segment and token-window slices.
+- `data/seed/dyadic_ladders.jsonl` - synthetic benign ladder conversations
+  (self_model escalation, topic-matched control, affective repair).
+- `scripts/generate_dyadic_ladders.py` - deterministic ladder generator.
 - `scripts/validate_protocol_artifacts.py` - lightweight schema/invariant checks.
 
 ## Validate
