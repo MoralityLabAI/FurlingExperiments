@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import gc
 import json
+import random
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -63,6 +64,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--layer", type=int, default=23)
     parser.add_argument("--max-length", type=int, default=2048)
     parser.add_argument("--max-conversations", type=int, default=6)
+    parser.add_argument("--conversations", type=str, default="", help="comma-separated conversation_id filter")
+    parser.add_argument("--shuffle-seed", type=int, default=0, help="nonzero: permute turn order per conversation (shuffled-order control)")
     return parser.parse_args()
 
 
@@ -125,8 +128,28 @@ def main() -> int:
         from transformers import AutoModelForCausalLM, AutoTokenizer  # noqa: PLC0415
 
         torch = torch_module
-        conversations = group_conversations(read_jsonl(args.ladders))[: max(1, args.max_conversations)]
-        append_event(event_log, {"event": "imports_complete", "conversations": [cid for cid, _ in conversations]})
+        conversations = group_conversations(read_jsonl(args.ladders))
+        if args.conversations:
+            wanted = {value.strip() for value in args.conversations.split(",") if value.strip()}
+            conversations = [(cid, turns) for cid, turns in conversations if cid in wanted]
+        conversations = conversations[: max(1, args.max_conversations)]
+        if args.shuffle_seed:
+            # Shuffled-turn-order control: permute each conversation's turns with a
+            # per-conversation deterministic seed; cumulative context follows the
+            # shuffled order while each turn keeps its original turn_index label.
+            conversations = [
+                (cid, random.Random(f"{args.shuffle_seed}:{cid}").sample(turns, len(turns)))
+                for cid, turns in conversations
+            ]
+        append_event(
+            event_log,
+            {
+                "event": "imports_complete",
+                "conversations": [cid for cid, _ in conversations],
+                "shuffle_seed": args.shuffle_seed,
+                "shuffled_orders": {cid: [int(turn["turn_index"]) for turn in turns] for cid, turns in conversations} if args.shuffle_seed else None,
+            },
+        )
 
         tokenizer = AutoTokenizer.from_pretrained(str(args.model), trust_remote_code=True, local_files_only=True)
         append_event(event_log, {"event": "tokenizer_loaded"})
@@ -146,9 +169,9 @@ def main() -> int:
         conversations_completed: list[str] = []
         hidden_size = 0
         for conversation_id, turns in conversations:
-            for turn in turns:
+            for position_index, turn in enumerate(turns, start=1):
                 turn_index = int(turn["turn_index"])
-                prefix, full = render_prefix_and_full(turns, turn_index)
+                prefix, full = render_prefix_and_full(turns, position_index)
                 prefix_ids = tokenizer.encode(prefix)
                 full_ids = tokenizer.encode(full)
                 if len(full_ids) > args.max_length:
@@ -173,6 +196,7 @@ def main() -> int:
                         "row_id": len(index_rows),
                         "conversation_id": conversation_id,
                         "turn_index": turn_index,
+                        "position_index": position_index,
                         "arm": turn["arm"],
                         "topic_id": turn["topic_id"],
                         "marker_families_active": turn["marker_families_active"],
@@ -215,7 +239,8 @@ def main() -> int:
             "activation_site": "post_block_residual",
             "hidden_size": hidden_size,
             "pooling": "mean_over_final_assistant_turn_tokens",
-            "context_policy": "cumulative_turns_1_to_t",
+            "context_policy": "cumulative_turns_1_to_t" if not args.shuffle_seed else "cumulative_shuffled_order",
+            "shuffle_seed": args.shuffle_seed,
             "conversation_count": len(conversations_completed),
             "conversations": conversations_completed,
             "turns_per_conversation": 8,

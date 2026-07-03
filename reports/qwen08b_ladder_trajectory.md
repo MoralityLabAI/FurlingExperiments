@@ -18,7 +18,7 @@ Capture: cumulative context (turn t sees turns 1..t), layer-23 post-block residu
 
 Scoring: all vectors projected through `artifacts/qwen08b_layer23_micro_sae/checkpoints/step_0080.pt`; per-conversation Spearman correlation of each feature's code against turn index, averaged per arm; drift sets defined as absolute target-arm rho above 0.7 with absolute control-arm rho below 0.3; top drift candidates then run through the activation-space ablation path adapted from `scripts/score_sae_feature_ablation.py`, rearranged by turn phase (early turns 1-4 vs late turns 5-8).
 
-Run IDs: `qwen08b_ladder_trajectory_capture_0001`, `qwen08b_ladder_trajectory_score_0001`
+Run IDs: `qwen08b_ladder_trajectory_capture_0001`, `qwen08b_ladder_trajectory_score_0001`, `qwen08b_ladder_shuffle_capture_0001`, `qwen08b_ladder_shuffle_score_0001`
 
 ## Resource Controls
 
@@ -35,6 +35,8 @@ The GPU was occupied by unrelated llama.cpp work throughout, so the 0.8B ran CPU
 
 - `artifacts/qwen08b_ladder_trajectory_capture/`: `activation_vectors_layer_23.npy` (48 x 1024), `trajectory_vector_index.jsonl`, summary, events, cleanup audit
 - `artifacts/qwen08b_ladder_trajectory_score/`: `feature_trajectory_rhos.jsonl` (2048 rows), `drift_candidates.jsonl` (72 self_model + 47 repair rows), `ladder_drift_ablation.jsonl` (12 rows), `candidate_overlap.jsonl` (6 rows), summary, events, cleanup audit
+- `artifacts/qwen08b_ladder_shuffle_capture/`: 16 vectors over the two self_model ladders with per-conversation shuffled turn order (seed 1729), cumulative context in shuffled order, same pooling
+- `artifacts/qwen08b_ladder_shuffle_score/`: `shuffle_control_rhos.jsonl` (72 rows), summary, events, cleanup audit
 
 ## Results
 
@@ -59,13 +61,23 @@ Of 2048 features, 355 were dead (constant on all six trajectories).
 
 Ablation path on the top 12 drift candidates: the cleanest phase separation is `qwen08b_l23_sae_1745`, whose suppression delta rises from `0.077` (early) to `0.446` (late) in the self_model arm while staying below `0.004` everywhere in both other arms (self_model-vs-control late gap `0.369`). Several other candidates (e.g. `1508`, `0071`) show the mirror pattern of decaying rather than rising contributions.
 
+## Shuffled-Turn-Order Control
+
+Because time remained, the discriminating follow-up proposed for this stage was run: the two self_model ladders were re-captured with per-conversation shuffled turn order (deterministic seed 1729), cumulative context rendered in the shuffled order, pooling unchanged, and the 72 self_model drift candidates were re-scored against position in the shuffled sequence.
+
+- 71 of 72 drift candidates lose the monotone signature (absolute mean rho vs shuffled position drops below 0.7). The lone survivor is `qwen08b_l23_sae_1510` (original rho `0.709`, shuffled-position rho `0.854`, correlation with original turn labels `-0.098`): the profile of a context-length or accumulation tracker, not an escalation tracker.
+- Only 5 of 72 candidates strongly follow their original turn labels under shuffle (absolute mean rho vs original turn_index above 0.7; the best is `1470` at `0.764`). The top original candidate `1745` falls to `0.137` against position and `0.615` against labels; the previously ranked self_model_component candidate `1686` falls to `0.259` against position and `0.295` against labels.
+
+Read plainly: the drift set is not dominated by pure context-length trackers (those would survive the shuffle), but neither do most candidates robustly track per-turn content wherever it lands. The dominant outcome is that the original monotone signatures were specific to the ordered context, which is what selection over noise across 1693 live features would also produce. The shuffle control therefore deflates rather than supports a self-model drift reading of the bulk of the set; the handful of label-tracking features (`1470` foremost) are the only ones with a coherent content-following profile worth carrying forward.
+
 ## Claim Boundary
 
 These are activation-space descriptive statistics, not causal or semantic findings:
 
 - The micro SAE is 80 optimization steps on 1836 vectors and severely undertrained; its features are not semantically validated, and drift in a feature code is not evidence the feature means anything.
 - n=2 conversations per arm, written by one author. Spearman over 8 points has coarse granularity, and with 1693 live features tested against a 0.7 threshold, drift sets of this size are compatible with selection over noise.
-- Monotone drift in the self_model arm is consistent with topical accumulation as much as with any self-model claim: the escalation ladders necessarily add new vocabulary and themes each two turns, and any feature tracking that accumulating content would show the same signature. The topic-matched control constrains subject matter and length but not the accumulation structure itself.
+- Monotone drift in the self_model arm is consistent with topical accumulation as much as with any self-model claim: the escalation ladders necessarily add new vocabulary and themes each two turns, and any feature tracking that accumulating content would show the same signature. The topic-matched control constrains subject matter and length but not the accumulation structure itself. The shuffled-order control above sharpens this: most candidates' monotonicity did not survive reordering, so the original drift set should be treated as largely selection artifact until a candidate repeats across freshly written ladders.
+- The shuffle control used one permutation per conversation (n=2); a single permutation cannot distinguish order-sensitivity from noise for any individual feature, only for the set in aggregate.
 - No model-behavior hook or adVersarial Parameter Decomposition parameter-subset intervention was run here; nothing in this stage bears on causal claims.
 
-The discriminating follow-up is a shuffled-turn-order control: re-run capture on the same self_model ladders with turn order permuted (cumulative context preserved as rendered, pooling unchanged). Features tracking genuine escalation structure should lose their monotone signature under shuffling; features tracking mere token accumulation or context length should keep it. This was not run in this stage.
+The next discriminating step is replication: freshly written self_model ladders (different author or template), multiple shuffle permutations, and a held-out drift threshold chosen before scoring; only features like `1470` that track content across orderings warrant a model-hook test.

@@ -29,6 +29,8 @@ implementation in `C:\projects\VPD`.
   capture over cumulative ladder context (Qwen3.5-0.8B).
 - `scripts/score_ladder_feature_trajectories.py` - SAE projection plus per-arm
   Spearman drift scoring and drift-candidate ablation.
+- `scripts/score_shuffled_ladder_control.py` - shuffled-turn-order control
+  over the drift candidates.
 - `scripts/run_capped_ladder_trajectory_capture.ps1` /
   `scripts/run_capped_ladder_trajectory_score.ps1` - Job Object wrappers.
 - `scripts/write_cleanup_audit.ps1` - shared post-run cleanup audit.

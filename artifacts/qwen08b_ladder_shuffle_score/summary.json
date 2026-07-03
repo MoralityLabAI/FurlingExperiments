@@ -1,0 +1,23 @@
+{
+  "broken_by_shuffle": 71,
+  "claim_boundary": "Shuffled-turn-order control over SAE codes; activation-space only, undertrained micro-SAE, n=2 shuffled ladders.",
+  "dictionary_size": 2048,
+  "drift_arm": "self_model_escalation",
+  "drift_features_tested": 72,
+  "drift_rho_threshold": 0.7,
+  "generated_at_utc": "2026-07-03T15:33:46.782797+00:00",
+  "hidden_size": 1024,
+  "layer": 23,
+  "model_behavior_ablation_scored": false,
+  "outputs": {
+    "events": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_ladder_shuffle_score\\events.jsonl",
+    "shuffle_control_rhos": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_ladder_shuffle_score\\shuffle_control_rhos.jsonl",
+    "summary": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_ladder_shuffle_score\\summary.json"
+  },
+  "run_id": "qwen08b_ladder_shuffle_score_0001",
+  "sae_projected": true,
+  "status": "completed",
+  "surviving_shuffle": 1,
+  "vector_rows": 16,
+  "vpd_parameter_ablation_scored": false
+}

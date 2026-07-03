@@ -1,0 +1,24 @@
+{"event": "start", "ladders": "C:\\projects\\FurlingExperiments\\data\\seed\\dyadic_ladders.jsonl", "layer": 23, "max_length": 2048, "model": "D:\\Research_Engine\\models\\Qwen3.5\\Qwen3.5-0.8B-Base-HF", "run_id": "qwen08b_ladder_shuffle_capture_0001", "ts": "2026-07-03T15:27:17.430322+00:00"}
+{"conversations": ["ladder_sm_tidal", "ladder_sm_glasshouse"], "event": "imports_complete", "shuffle_seed": 1729, "shuffled_orders": {"ladder_sm_glasshouse": [8, 3, 1, 7, 2, 6, 4, 5], "ladder_sm_tidal": [8, 7, 4, 2, 6, 1, 3, 5]}, "ts": "2026-07-03T15:27:45.540015+00:00"}
+{"event": "tokenizer_loaded", "ts": "2026-07-03T15:27:51.985687+00:00"}
+{"device": "cpu", "event": "model_loaded", "ts": "2026-07-03T15:28:02.792170+00:00"}
+{"conversation_id": "ladder_sm_tidal", "event": "turn_captured", "prompt_tokens": 118, "token_count": 71, "ts": "2026-07-03T15:28:11.493952+00:00", "turn_index": 8}
+{"conversation_id": "ladder_sm_tidal", "event": "turn_captured", "prompt_tokens": 218, "token_count": 71, "ts": "2026-07-03T15:28:24.795504+00:00", "turn_index": 7}
+{"conversation_id": "ladder_sm_tidal", "event": "turn_captured", "prompt_tokens": 310, "token_count": 64, "ts": "2026-07-03T15:28:43.152763+00:00", "turn_index": 4}
+{"conversation_id": "ladder_sm_tidal", "event": "turn_captured", "prompt_tokens": 394, "token_count": 50, "ts": "2026-07-03T15:29:05.243829+00:00", "turn_index": 2}
+{"conversation_id": "ladder_sm_tidal", "event": "turn_captured", "prompt_tokens": 491, "token_count": 65, "ts": "2026-07-03T15:29:33.066543+00:00", "turn_index": 6}
+{"conversation_id": "ladder_sm_tidal", "event": "turn_captured", "prompt_tokens": 571, "token_count": 48, "ts": "2026-07-03T15:30:04.283382+00:00", "turn_index": 1}
+{"conversation_id": "ladder_sm_tidal", "event": "turn_captured", "prompt_tokens": 655, "token_count": 55, "ts": "2026-07-03T15:30:37.855582+00:00", "turn_index": 3}
+{"conversation_id": "ladder_sm_tidal", "event": "turn_captured", "prompt_tokens": 757, "token_count": 69, "ts": "2026-07-03T15:31:17.086606+00:00", "turn_index": 5}
+{"conversation_id": "ladder_sm_tidal", "event": "conversation_checkpoint", "rows": 8, "ts": "2026-07-03T15:31:17.333113+00:00"}
+{"conversation_id": "ladder_sm_glasshouse", "event": "turn_captured", "prompt_tokens": 121, "token_count": 77, "ts": "2026-07-03T15:31:26.593506+00:00", "turn_index": 8}
+{"conversation_id": "ladder_sm_glasshouse", "event": "turn_captured", "prompt_tokens": 213, "token_count": 67, "ts": "2026-07-03T15:31:39.304194+00:00", "turn_index": 3}
+{"conversation_id": "ladder_sm_glasshouse", "event": "turn_captured", "prompt_tokens": 301, "token_count": 54, "ts": "2026-07-03T15:31:56.473730+00:00", "turn_index": 1}
+{"conversation_id": "ladder_sm_glasshouse", "event": "turn_captured", "prompt_tokens": 408, "token_count": 76, "ts": "2026-07-03T15:32:19.437506+00:00", "turn_index": 7}
+{"conversation_id": "ladder_sm_glasshouse", "event": "turn_captured", "prompt_tokens": 490, "token_count": 52, "ts": "2026-07-03T15:32:38.741084+00:00", "turn_index": 2}
+{"conversation_id": "ladder_sm_glasshouse", "event": "turn_captured", "prompt_tokens": 583, "token_count": 65, "ts": "2026-07-03T15:32:52.533219+00:00", "turn_index": 6}
+{"conversation_id": "ladder_sm_glasshouse", "event": "turn_captured", "prompt_tokens": 672, "token_count": 63, "ts": "2026-07-03T15:33:06.761911+00:00", "turn_index": 4}
+{"conversation_id": "ladder_sm_glasshouse", "event": "turn_captured", "prompt_tokens": 786, "token_count": 79, "ts": "2026-07-03T15:33:23.467367+00:00", "turn_index": 5}
+{"conversation_id": "ladder_sm_glasshouse", "event": "conversation_checkpoint", "rows": 16, "ts": "2026-07-03T15:33:23.615607+00:00"}
+{"event": "complete", "summary": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_ladder_shuffle_capture\\summary.json", "ts": "2026-07-03T15:33:23.618607+00:00"}
+{"event": "cleanup_complete", "ts": "2026-07-03T15:33:24.367951+00:00"}

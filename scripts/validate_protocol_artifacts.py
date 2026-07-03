@@ -33,6 +33,10 @@ QWEN08B_LADDER_CAPTURE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_ladder_traje
 QWEN08B_LADDER_CAPTURE_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_ladder_trajectory_capture" / "cleanup_summary.json"
 QWEN08B_LADDER_SCORE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_ladder_trajectory_score" / "summary.json"
 QWEN08B_LADDER_SCORE_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_ladder_trajectory_score" / "cleanup_summary.json"
+QWEN08B_LADDER_SHUFFLE_CAPTURE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_ladder_shuffle_capture" / "summary.json"
+QWEN08B_LADDER_SHUFFLE_CAPTURE_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_ladder_shuffle_capture" / "cleanup_summary.json"
+QWEN08B_LADDER_SHUFFLE_SCORE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_ladder_shuffle_score" / "summary.json"
+QWEN08B_LADDER_SHUFFLE_SCORE_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_ladder_shuffle_score" / "cleanup_summary.json"
 
 LADDER_MARKER_SCHEDULE = {
     1: ["agency_uncertainty"],
@@ -496,6 +500,35 @@ def validate_qwen08b_ladder_score_if_present() -> None:
     validate_cleanup_summary(QWEN08B_LADDER_SCORE_CLEANUP_PATH, "ladder trajectory score")
 
 
+def validate_qwen08b_ladder_shuffle_if_present() -> None:
+    if QWEN08B_LADDER_SHUFFLE_CAPTURE_SUMMARY_PATH.exists():
+        summary = load_json(QWEN08B_LADDER_SHUFFLE_CAPTURE_SUMMARY_PATH)
+        require(summary.get("status") == "completed", "ladder shuffle capture must be completed")
+        require(summary.get("layer") == 23, "ladder shuffle capture must target layer 23")
+        require(summary.get("hidden_size") == 1024, "ladder shuffle capture hidden size must be 1024")
+        require(summary.get("shuffle_seed") not in (0, None), "ladder shuffle capture must record a nonzero shuffle seed")
+        require(summary.get("context_policy") == "cumulative_shuffled_order", "ladder shuffle capture must use shuffled cumulative context")
+        require(summary.get("conversation_count") == 2, "ladder shuffle capture must cover 2 conversations")
+        require(summary.get("trajectory_vector_rows") == 16, "ladder shuffle capture must emit 16 turn vectors")
+        validate_cleanup_summary(QWEN08B_LADDER_SHUFFLE_CAPTURE_CLEANUP_PATH, "ladder shuffle capture")
+    if QWEN08B_LADDER_SHUFFLE_SCORE_SUMMARY_PATH.exists():
+        summary = load_json(QWEN08B_LADDER_SHUFFLE_SCORE_SUMMARY_PATH)
+        require(summary.get("status") == "completed", "ladder shuffle score must be completed")
+        require(summary.get("layer") == 23, "ladder shuffle score must target layer 23")
+        require(summary.get("dictionary_size") == 2048, "ladder shuffle score dictionary size must be 2048")
+        require(summary.get("vector_rows") == 16, "ladder shuffle score must consume 16 vectors")
+        require(summary.get("sae_projected") is True, "ladder shuffle score must project SAE codes")
+        require(summary.get("vpd_parameter_ablation_scored") is False, "ladder shuffle score must not claim parameter VPD scoring")
+        tested = summary.get("drift_features_tested", 0)
+        require(
+            summary.get("surviving_shuffle", -1) + summary.get("broken_by_shuffle", -1) == tested and tested > 0,
+            "ladder shuffle score survival counts must partition tested features",
+        )
+        outputs = summary.get("outputs", {})
+        require(Path(outputs.get("shuffle_control_rhos", "")).exists(), "ladder shuffle score missing shuffle_control_rhos output")
+        validate_cleanup_summary(QWEN08B_LADDER_SHUFFLE_SCORE_CLEANUP_PATH, "ladder shuffle score")
+
+
 def main() -> None:
     segment_rows = load_jsonl(SEGMENT_PATH)
     validate_segment_schema_shape(load_json(SEGMENT_SCHEMA_PATH))
@@ -517,6 +550,7 @@ def main() -> None:
     validate_dyadic_ladders(load_jsonl(DYADIC_LADDER_PATH))
     validate_qwen08b_ladder_capture_if_present()
     validate_qwen08b_ladder_score_if_present()
+    validate_qwen08b_ladder_shuffle_if_present()
     print("protocol artifacts validated")
 
 

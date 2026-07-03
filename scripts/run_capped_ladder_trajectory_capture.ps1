@@ -9,7 +9,9 @@ param(
   [string]$OutDir = "",
   [int]$Layer = 23,
   [int]$MaxLength = 2048,
-  [int]$MaxConversations = 6
+  [int]$MaxConversations = 6,
+  [string]$Conversations = "",
+  [int]$ShuffleSeed = 0
 )
 
 $ErrorActionPreference = "Stop"
@@ -103,8 +105,14 @@ $args = @(
   "--max-length", [string]$MaxLength,
   "--max-conversations", [string]$MaxConversations
 )
+if ($Conversations) {
+  $args += @("--conversations", $Conversations)
+}
+if ($ShuffleSeed -ne 0) {
+  $args += @("--shuffle-seed", [string]$ShuffleSeed)
+}
 
-Write-Event @{ event = "start"; run_id = $RunId; memory_limit_mb = $MemoryLimitMb; cpu_rate_permille = $CpuRatePermille; timeout_seconds = $TimeoutSeconds; layer = $Layer; max_length = $MaxLength; max_conversations = $MaxConversations }
+Write-Event @{ event = "start"; run_id = $RunId; memory_limit_mb = $MemoryLimitMb; cpu_rate_permille = $CpuRatePermille; timeout_seconds = $TimeoutSeconds; layer = $Layer; max_length = $MaxLength; max_conversations = $MaxConversations; conversations = $Conversations; shuffle_seed = $ShuffleSeed }
 $proc = Start-Process -FilePath $PythonPath -ArgumentList $args -PassThru -WindowStyle Hidden -RedirectStandardOutput $Stdout -RedirectStandardError $Stderr
 (@{ root_pid = $proc.Id; owned_pids = @($proc.Id) } | ConvertTo-Json -Depth 4) | Set-Content -LiteralPath $PidFile -Encoding UTF8
 [JobObject]::AssignProcessToJobObject($job, $proc.Handle) | Out-Null

@@ -1,0 +1,3 @@
+﻿{"ts":"2026-07-03T15:27:17.1000884Z","memory_limit_mb":2048,"shuffle_seed":1729,"layer":23,"cpu_rate_permille":5000,"timeout_seconds":3600,"event":"start","max_conversations":6,"run_id":"qwen08b_ladder_shuffle_capture_0001","max_length":2048,"conversations":"ladder_sm_tidal,ladder_sm_glasshouse"}
+{"ts":"2026-07-03T15:27:17.2492196Z","event":"process_started","pid":64816}
+{"ts":"2026-07-03T15:33:27.1279012Z","abort_reason":null,"status":"completed","elapsed_seconds":369.862,"event":"wrapper_complete"}

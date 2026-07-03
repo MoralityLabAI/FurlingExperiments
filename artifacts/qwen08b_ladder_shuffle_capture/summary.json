@@ -1,0 +1,29 @@
+{
+  "activation_site": "post_block_residual",
+  "claim_boundary": "Real per-turn Qwen residual vectors over synthetic benign ladders; no SAE training or VPD ablation scoring.",
+  "context_policy": "cumulative_shuffled_order",
+  "conversation_count": 2,
+  "conversations": [
+    "ladder_sm_tidal",
+    "ladder_sm_glasshouse"
+  ],
+  "device": "cpu",
+  "generated_at_utc": "2026-07-03T15:33:23.617606+00:00",
+  "hidden_size": 1024,
+  "layer": 23,
+  "model_path": "D:\\Research_Engine\\models\\Qwen3.5\\Qwen3.5-0.8B-Base-HF",
+  "outputs": {
+    "activation_vectors": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_ladder_shuffle_capture\\activation_vectors_layer_23.npy",
+    "events": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_ladder_shuffle_capture\\events.jsonl",
+    "summary": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_ladder_shuffle_capture\\summary.json",
+    "trajectory_vector_index": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_ladder_shuffle_capture\\trajectory_vector_index.jsonl"
+  },
+  "pooling": "mean_over_final_assistant_turn_tokens",
+  "run_id": "qwen08b_ladder_shuffle_capture_0001",
+  "sae_trained": false,
+  "shuffle_seed": 1729,
+  "status": "completed",
+  "trajectory_vector_rows": 16,
+  "turns_per_conversation": 8,
+  "vpd_ablation_scored": false
+}
