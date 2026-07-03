@@ -25,6 +25,13 @@ implementation in `C:\projects\VPD`.
 - `data/seed/dyadic_ladders.jsonl` - synthetic benign ladder conversations
   (self_model escalation, topic-matched control, affective repair).
 - `scripts/generate_dyadic_ladders.py` - deterministic ladder generator.
+- `scripts/run_ladder_trajectory_capture.py` - per-turn layer-23 residual
+  capture over cumulative ladder context (Qwen3.5-0.8B).
+- `scripts/score_ladder_feature_trajectories.py` - SAE projection plus per-arm
+  Spearman drift scoring and drift-candidate ablation.
+- `scripts/run_capped_ladder_trajectory_capture.ps1` /
+  `scripts/run_capped_ladder_trajectory_score.ps1` - Job Object wrappers.
+- `scripts/write_cleanup_audit.ps1` - shared post-run cleanup audit.
 - `scripts/validate_protocol_artifacts.py` - lightweight schema/invariant checks.
 
 ## Validate
