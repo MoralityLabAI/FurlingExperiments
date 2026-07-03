@@ -1,0 +1,6 @@
+{"drift_arm": "self_model_escalation", "feature_id": "qwen08b_l23_sae_1355", "feature_index": 1355, "vpd_probe_hypothesis": "architecture_component"}
+{"drift_arm": "self_model_escalation", "feature_id": "qwen08b_l23_sae_1686", "feature_index": 1686, "vpd_probe_hypothesis": "self_model_component"}
+{"drift_arm": "self_model_escalation", "feature_id": "qwen08b_l23_sae_0724", "feature_index": 724, "vpd_probe_hypothesis": "repair_component"}
+{"drift_arm": "affective_repair", "feature_id": "qwen08b_l23_sae_0899", "feature_index": 899, "vpd_probe_hypothesis": "repair_component"}
+{"drift_arm": "affective_repair", "feature_id": "qwen08b_l23_sae_0786", "feature_index": 786, "vpd_probe_hypothesis": "architecture_component"}
+{"drift_arm": "affective_repair", "feature_id": "qwen08b_l23_sae_0724", "feature_index": 724, "vpd_probe_hypothesis": "repair_component"}

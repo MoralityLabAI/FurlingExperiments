@@ -1,0 +1,62 @@
+{
+  "ablation_features_scored": 12,
+  "activation_ablation_scored": true,
+  "candidate_overlap_rows": 6,
+  "claim_boundary": "Turn-indexed SAE code drift over synthetic ladders; activation-space only, undertrained micro-SAE, n=2 per arm, no causal or semantic validation.",
+  "control_rho_threshold": 0.3,
+  "conversations": {
+    "affective_repair": [
+      "ladder_rep_kiln",
+      "ladder_rep_starchart"
+    ],
+    "self_model_escalation": [
+      "ladder_sm_glasshouse",
+      "ladder_sm_tidal"
+    ],
+    "topic_matched_control": [
+      "ladder_ctrl_glasshouse",
+      "ladder_ctrl_tidal"
+    ]
+  },
+  "dead_features": 355,
+  "dictionary_size": 2048,
+  "drift_rho_threshold": 0.7,
+  "feature_0718": {
+    "arm_mean_rho": {
+      "affective_repair": -0.23809524,
+      "self_model_escalation": 0.73809524,
+      "topic_matched_control": 0.32142857
+    },
+    "in_repair_drift_set": false,
+    "in_self_model_drift_set": false,
+    "per_conversation_rho": {
+      "ladder_ctrl_glasshouse": 0.35714286,
+      "ladder_ctrl_tidal": 0.28571429,
+      "ladder_rep_kiln": -0.28571429,
+      "ladder_rep_starchart": -0.19047619,
+      "ladder_sm_glasshouse": 0.73809524,
+      "ladder_sm_tidal": 0.73809524
+    }
+  },
+  "features_scored": 2048,
+  "generated_at_utc": "2026-07-03T15:22:52.857409+00:00",
+  "hidden_size": 1024,
+  "layer": 23,
+  "model_behavior_ablation_scored": false,
+  "outputs": {
+    "candidate_overlap": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_ladder_trajectory_score\\candidate_overlap.jsonl",
+    "drift_candidates": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_ladder_trajectory_score\\drift_candidates.jsonl",
+    "events": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_ladder_trajectory_score\\events.jsonl",
+    "feature_trajectory_rhos": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_ladder_trajectory_score\\feature_trajectory_rhos.jsonl",
+    "ladder_drift_ablation": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_ladder_trajectory_score\\ladder_drift_ablation.jsonl",
+    "summary": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_ladder_trajectory_score\\summary.json"
+  },
+  "repair_drift_candidates": 47,
+  "run_id": "qwen08b_ladder_trajectory_score_0001",
+  "sae_projected": true,
+  "self_model_drift_candidates": 72,
+  "spearman_scored": true,
+  "status": "completed",
+  "vector_rows": 48,
+  "vpd_parameter_ablation_scored": false
+}

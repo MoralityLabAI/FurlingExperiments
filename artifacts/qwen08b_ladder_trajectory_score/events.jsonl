@@ -1,0 +1,7 @@
+{"control_rho_threshold": 0.3, "drift_rho_threshold": 0.7, "event": "start", "run_id": "qwen08b_ladder_trajectory_score_0001", "ts": "2026-07-03T15:22:43.852876+00:00"}
+{"event": "codes_projected", "features": 2048, "rows": 48, "ts": "2026-07-03T15:22:51.546994+00:00"}
+{"dead_features": 355, "event": "spearman_scored", "features": 2048, "ts": "2026-07-03T15:22:52.591109+00:00"}
+{"candidate_overlap": 6, "event": "drift_sets_built", "repair": 47, "self_model": 72, "ts": "2026-07-03T15:22:52.602102+00:00"}
+{"event": "ablation_scored", "features": 12, "ts": "2026-07-03T15:22:52.721681+00:00"}
+{"event": "complete", "summary": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_ladder_trajectory_score\\summary.json", "ts": "2026-07-03T15:22:52.860413+00:00"}
+{"event": "cleanup_complete", "ts": "2026-07-03T15:22:54.074340+00:00"}

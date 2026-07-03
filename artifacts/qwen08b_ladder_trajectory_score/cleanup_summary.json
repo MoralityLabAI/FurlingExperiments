@@ -1,0 +1,35 @@
+﻿{
+    "lingering_owned_pids":  [
+
+                             ],
+    "suspect_training_processes":  [
+                                       {
+                                           "ProcessId":  74320,
+                                           "ParentProcessId":  60372,
+                                           "Name":  "python.exe",
+                                           "CommandLine":  "\"C:\\Python311\\python.exe\" -m lighter_collector collect --symbol ETH-PERP --bar-ms 100 --output-root D:/tradingData/lighter_collector --ws-url wss://mainnet.zklighter.elliot.ai/stream?readonly=true --log-level INFO "
+                                       }
+                                   ],
+    "cleanup_passed":  true,
+    "ts_utc":  "2026-07-03T15:22:56.8625903Z",
+    "memory":  {
+                   "used_gb":  15.997,
+                   "total_gb":  23.784,
+                   "pct_used":  67.3,
+                   "free_gb":  7.787
+               },
+    "owned_pids":  [
+                       53404
+                   ],
+    "run_id":  "qwen08b_ladder_trajectory_score_0001",
+    "gpu":  {
+                "gpu":  [
+                            "NVIDIA GeForce RTX 3050 Laptop GPU, 0 %, 0 MiB, 4096 MiB"
+                        ],
+                "compute_apps":  [
+                                     "33048, C:\\Program Files\\Epic Games\\Launcher\\Portal\\Binaries\\Win64\\EpicGamesLauncher.exe, [N/A]"
+                                 ],
+                "available":  true
+            },
+    "suspect_policy":  "unrelated background jobs are recorded and left alone"
+}
