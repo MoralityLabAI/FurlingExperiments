@@ -1,0 +1,217 @@
+{
+  "assumptions": {
+    "capture_flops_per_activation_value": 20.0,
+    "cloud_usd_per_gpu_hour_high": 8.0,
+    "cloud_usd_per_gpu_hour_low": 2.0,
+    "dict_expansion": 8,
+    "effective_tflops_high": 500,
+    "effective_tflops_low": 120,
+    "full": {
+      "conditions": 15,
+      "control_multiplier": 2,
+      "tokens": 100000000.0,
+      "vpd_policy": "full_bank"
+    },
+    "pilot": {
+      "conditions": 15,
+      "sampled_layers": 6,
+      "tokens": 50000000.0,
+      "vpd_policy": "condition_routed_experts"
+    },
+    "sae_train_flop_multiplier": 6.0,
+    "vpd_flops_per_surface_param": 300.0
+  },
+  "claim_boundary": "Order-of-magnitude scaling manifest only; no 1T model run performed.",
+  "generated_at_utc": "2026-07-04T17:15:18.821997+00:00",
+  "models": [
+    {
+      "active_experts": 1,
+      "formulas": {
+        "capture_storage": "T * H * bytes * Ls",
+        "sae_params_per_layer": "2 * H * (e * H)",
+        "sae_training_flops": "6 * T * H * (e * H) * Ls",
+        "vpd_surface_always_on_path_only": "shared expert + router + attention path only",
+        "vpd_surface_condition_routed_experts": "dense_or_total_params * ((Ea + shared) / (E + shared)) * C; K2.6 pinned to ~32B per condition",
+        "vpd_surface_full_bank": "dense_or_total_params * C"
+      },
+      "full_envelope": {
+        "capture_storage_tb_fp16": 9.8304,
+        "capture_storage_tb_int8": 4.9152,
+        "cloud_usd_band": {
+          "high": 4.475878044444444,
+          "low": 0.26855268266666665
+        },
+        "conditions": 15,
+        "control_multiplier": 2,
+        "dict_expansion": 8,
+        "gpu_hours_band": {
+          "high": 0.5594847555555555,
+          "low": 0.13427634133333333
+        },
+        "name": "full",
+        "sae_params_per_layer": 16777216,
+        "sae_training_flops": 2.415919104e+17,
+        "sampled_layers": 24,
+        "tokens": 100000000.0,
+        "vpd_dense_equivalent_per_condition": 800000000.0,
+        "vpd_policy": "full_bank",
+        "vpd_surface_params": 24000000000.0
+      },
+      "hidden_width": 1024,
+      "model": "Qwen3.5-0.8B",
+      "n_experts": 1,
+      "n_layers": 24,
+      "notes": "dense local model",
+      "pilot_envelope": {
+        "capture_storage_tb_fp16": 0.6144,
+        "capture_storage_tb_int8": 0.3072,
+        "cloud_usd_band": {
+          "high": 0.2798007111111111,
+          "low": 0.016788042666666666
+        },
+        "conditions": 15,
+        "control_multiplier": 1,
+        "dict_expansion": 8,
+        "gpu_hours_band": {
+          "high": 0.03497508888888889,
+          "low": 0.008394021333333333
+        },
+        "name": "pilot",
+        "sae_params_per_layer": 16777216,
+        "sae_training_flops": 1.50994944e+16,
+        "sampled_layers": 6,
+        "tokens": 50000000.0,
+        "vpd_dense_equivalent_per_condition": 800000000.0,
+        "vpd_policy": "condition_routed_experts",
+        "vpd_surface_params": 12000000000.0
+      },
+      "shared_experts": 0
+    },
+    {
+      "active_experts": 1,
+      "formulas": {
+        "capture_storage": "T * H * bytes * Ls",
+        "sae_params_per_layer": "2 * H * (e * H)",
+        "sae_training_flops": "6 * T * H * (e * H) * Ls",
+        "vpd_surface_always_on_path_only": "shared expert + router + attention path only",
+        "vpd_surface_condition_routed_experts": "dense_or_total_params * ((Ea + shared) / (E + shared)) * C; K2.6 pinned to ~32B per condition",
+        "vpd_surface_full_bank": "dense_or_total_params * C"
+      },
+      "full_envelope": {
+        "capture_storage_tb_fp16": 32.768,
+        "capture_storage_tb_int8": 16.384,
+        "cloud_usd_band": {
+          "high": 37.28943703703704,
+          "low": 2.237366222222222
+        },
+        "conditions": 15,
+        "control_multiplier": 2,
+        "dict_expansion": 8,
+        "gpu_hours_band": {
+          "high": 4.66117962962963,
+          "low": 1.118683111111111
+        },
+        "name": "full",
+        "sae_params_per_layer": 104857600,
+        "sae_training_flops": 2.01326592e+18,
+        "sampled_layers": 32,
+        "tokens": 100000000.0,
+        "vpd_dense_equivalent_per_condition": 4000000000.0,
+        "vpd_policy": "full_bank",
+        "vpd_surface_params": 120000000000.0
+      },
+      "hidden_width": 2560,
+      "model": "Qwen3.5-4B",
+      "n_experts": 1,
+      "n_layers": 32,
+      "notes": "dense local model",
+      "pilot_envelope": {
+        "capture_storage_tb_fp16": 1.536,
+        "capture_storage_tb_int8": 0.768,
+        "cloud_usd_band": {
+          "high": 1.7482444444444445,
+          "low": 0.10489466666666666
+        },
+        "conditions": 15,
+        "control_multiplier": 1,
+        "dict_expansion": 8,
+        "gpu_hours_band": {
+          "high": 0.21853055555555556,
+          "low": 0.05244733333333333
+        },
+        "name": "pilot",
+        "sae_params_per_layer": 104857600,
+        "sae_training_flops": 9.437184e+16,
+        "sampled_layers": 6,
+        "tokens": 50000000.0,
+        "vpd_dense_equivalent_per_condition": 4000000000.0,
+        "vpd_policy": "condition_routed_experts",
+        "vpd_surface_params": 60000000000.0
+      },
+      "shared_experts": 0
+    },
+    {
+      "active_experts": 8,
+      "formulas": {
+        "capture_storage": "T * H * bytes * Ls",
+        "sae_params_per_layer": "2 * H * (e * H)",
+        "sae_training_flops": "6 * T * H * (e * H) * Ls",
+        "vpd_surface_always_on_path_only": "shared expert + router + attention path only",
+        "vpd_surface_condition_routed_experts": "dense_or_total_params * ((Ea + shared) / (E + shared)) * C; K2.6 pinned to ~32B per condition",
+        "vpd_surface_full_bank": "dense_or_total_params * C"
+      },
+      "full_envelope": {
+        "capture_storage_tb_fp16": 174.8992,
+        "capture_storage_tb_int8": 87.4496,
+        "cloud_usd_band": {
+          "high": 557.3890401185186,
+          "low": 33.44334240711111
+        },
+        "conditions": 15,
+        "control_multiplier": 2,
+        "dict_expansion": 8,
+        "gpu_hours_band": {
+          "high": 69.67363001481482,
+          "low": 16.721671203555555
+        },
+        "name": "full",
+        "sae_params_per_layer": 822083584,
+        "sae_training_flops": 3.00882591744e+19,
+        "sampled_layers": 61,
+        "tokens": 100000000.0,
+        "vpd_dense_equivalent_per_condition": 1000000000000.0,
+        "vpd_policy": "full_bank",
+        "vpd_surface_params": 30000000000000.0
+      },
+      "hidden_width": 7168,
+      "model": "Kimi K2.6 1T MoE",
+      "n_experts": 384,
+      "n_layers": 61,
+      "notes": "proposal-only; MLA, 384 experts, 8 routed plus 1 shared; not run locally",
+      "pilot_envelope": {
+        "capture_storage_tb_fp16": 4.3008,
+        "capture_storage_tb_int8": 2.1504,
+        "cloud_usd_band": {
+          "high": 13.704856177777778,
+          "low": 0.8222913706666667
+        },
+        "conditions": 15,
+        "control_multiplier": 1,
+        "dict_expansion": 8,
+        "gpu_hours_band": {
+          "high": 1.7131070222222222,
+          "low": 0.41114568533333334
+        },
+        "name": "pilot",
+        "sae_params_per_layer": 822083584,
+        "sae_training_flops": 7.398752256e+17,
+        "sampled_layers": 6,
+        "tokens": 50000000.0,
+        "vpd_dense_equivalent_per_condition": 32000000000.0,
+        "vpd_policy": "condition_routed_experts",
+        "vpd_surface_params": 480000000000.0
+      },
+      "shared_experts": 1
+    }
+  ]
+}

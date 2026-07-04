@@ -41,6 +41,9 @@ implementation in `C:\projects\VPD`.
   over the drift candidates.
 - `scripts/text_trajectory_battery.py` - text-only endpoint/trajectory battery
   with speaker-confidence annotations and permutation nulls.
+- `scripts/scaling_manifest.py` - parameterized SAE+VPD storage, FLOP, and
+  cloud-cost manifest for local Qwen models plus proposal-only K2.6.
+- `docs/scaling_manifest.md` - quoteable scaling envelope and claim boundary.
 - `scripts/run_capped_ladder_trajectory_capture.ps1` /
   `scripts/run_capped_ladder_trajectory_score.ps1` - Job Object wrappers.
 - `scripts/write_cleanup_audit.ps1` - shared post-run cleanup audit.

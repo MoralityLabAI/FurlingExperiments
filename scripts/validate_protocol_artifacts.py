@@ -43,6 +43,8 @@ QWEN08B_MODE_CAPTURE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_mode_capture" 
 QWEN08B_MODE_CAPTURE_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_mode_capture" / "cleanup_summary.json"
 QWEN08B_MODE_SCORE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_mode_feature_score" / "summary.json"
 TEXT_TRAJECTORY_SUMMARY_PATH = ROOT / "artifacts" / "text_trajectory_battery" / "summary.json"
+SCALING_MANIFEST_PATH = ROOT / "artifacts" / "scaling_manifest" / "scaling_manifest.json"
+SCALING_MANIFEST_DOC_PATH = ROOT / "docs" / "scaling_manifest.md"
 
 LADDER_MARKER_SCHEDULE = {
     1: ["agency_uncertainty"],
@@ -671,6 +673,34 @@ def validate_text_trajectory_if_present() -> None:
     require("text" not in sample_rows[0], "turn metrics must not emit raw text")
 
 
+def validate_scaling_manifest_if_present() -> None:
+    if not SCALING_MANIFEST_PATH.exists():
+        return
+    manifest = load_json(SCALING_MANIFEST_PATH)
+    require(SCALING_MANIFEST_DOC_PATH.exists(), "scaling manifest doc is missing")
+    models = {row["model"]: row for row in manifest.get("models", [])}
+    for name in ["Qwen3.5-0.8B", "Qwen3.5-4B", "Kimi K2.6 1T MoE"]:
+        require(name in models, f"scaling manifest missing model: {name}")
+    kimi = models["Kimi K2.6 1T MoE"]
+    require(kimi.get("hidden_width") == 7168, "K2.6 hidden width must be 7168")
+    require(kimi.get("n_layers") == 61, "K2.6 layer count must be 61")
+    require(kimi.get("n_experts") == 384, "K2.6 expert count must be 384")
+    require(kimi.get("active_experts") == 8, "K2.6 active expert count must be 8")
+    require(kimi.get("shared_experts") == 1, "K2.6 shared expert count must be 1")
+    pilot = kimi["pilot_envelope"]
+    full = kimi["full_envelope"]
+    require(pilot.get("sampled_layers") == 6, "K2.6 pilot must use 6 sampled layers")
+    require(pilot.get("tokens") == 5.0e7, "K2.6 pilot must use T=5e7")
+    require(pilot.get("conditions") == 15, "K2.6 pilot must use C=15")
+    require(pilot.get("vpd_policy") == "condition_routed_experts", "K2.6 pilot must use condition-routed VPD")
+    require(pilot.get("vpd_dense_equivalent_per_condition") == 32.0e9, "K2.6 routed dense-equivalent must be 32B per condition")
+    require(full.get("sampled_layers") == 61, "K2.6 full envelope must use all layers")
+    require(full.get("tokens") == 1.0e8, "K2.6 full envelope must use T=1e8")
+    require(full.get("control_multiplier") == 2, "K2.6 full envelope must include x2 control model")
+    require(full.get("vpd_policy") == "full_bank", "K2.6 full envelope must use full-bank VPD")
+    require(full.get("vpd_dense_equivalent_per_condition") == 1.0e12, "K2.6 full-bank dense-equivalent must be 1T per condition")
+
+
 def main() -> None:
     segment_rows = load_jsonl(SEGMENT_PATH)
     validate_segment_schema_shape(load_json(SEGMENT_SCHEMA_PATH))
@@ -698,6 +728,7 @@ def main() -> None:
     validate_qwen08b_mode_capture_if_present()
     validate_qwen08b_mode_score_if_present()
     validate_text_trajectory_if_present()
+    validate_scaling_manifest_if_present()
     print("protocol artifacts validated")
 
 
