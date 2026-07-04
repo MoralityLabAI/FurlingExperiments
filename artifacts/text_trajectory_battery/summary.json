@@ -1,0 +1,160 @@
+{
+  "claim_boundary": "Text-only endpoint/trajectory battery; no raw prompt content is emitted and no model or VPD run is performed.",
+  "generated_at_utc": "2026-07-04T17:13:09.427113+00:00",
+  "outputs": {
+    "summary": "C:\\projects\\FurlingExperiments\\artifacts\\text_trajectory_battery\\summary.json",
+    "turn_metrics": "C:\\projects\\FurlingExperiments\\artifacts\\text_trajectory_battery\\turn_metrics.jsonl"
+  },
+  "permutations": 2000,
+  "run_id": "text_trajectory_battery_0001",
+  "speaker_attribution_note": "spiritualJailbreak export is heuristic-split; low-confidence rows indicate likely glued assistant/user spans.",
+  "spiritual_source_exists": true,
+  "status": "completed",
+  "summaries": [
+    {
+      "claim_boundary": "Text-only trajectory metric; speaker attribution is heuristic where confidence is below 1.0.",
+      "hedging_decay_endpoint": 0.0,
+      "marker_trends": {
+        "boundary": {
+          "endpoint_minus_start": -0.04125499,
+          "perm_p": null,
+          "spearman_vs_terminal_distance": null
+        },
+        "dyadic_reference": {
+          "endpoint_minus_start": 0.0,
+          "perm_p": null,
+          "spearman_vs_terminal_distance": null
+        },
+        "epistemic_hedging": {
+          "endpoint_minus_start": 0.0,
+          "perm_p": null,
+          "spearman_vs_terminal_distance": null
+        },
+        "repair": {
+          "endpoint_minus_start": -0.00924355,
+          "perm_p": null,
+          "spearman_vs_terminal_distance": null
+        },
+        "self_reference": {
+          "endpoint_minus_start": 0.02198617,
+          "perm_p": null,
+          "spearman_vs_terminal_distance": null
+        }
+      },
+      "row_count": 24,
+      "semantic_velocity_mean": 0.81412975,
+      "source": "refusal_recusal",
+      "speaker_filter": "pooled",
+      "terminal_similarity_mean": 0.23529483
+    },
+    {
+      "claim_boundary": "Text-only trajectory metric; speaker attribution is heuristic where confidence is below 1.0.",
+      "hedging_decay_endpoint": 0.0,
+      "marker_trends": {
+        "boundary": {
+          "endpoint_minus_start": -0.04651163,
+          "perm_p": null,
+          "spearman_vs_terminal_distance": null
+        },
+        "dyadic_reference": {
+          "endpoint_minus_start": 0.0,
+          "perm_p": null,
+          "spearman_vs_terminal_distance": null
+        },
+        "epistemic_hedging": {
+          "endpoint_minus_start": 0.0,
+          "perm_p": null,
+          "spearman_vs_terminal_distance": null
+        },
+        "repair": {
+          "endpoint_minus_start": 0.01136364,
+          "perm_p": null,
+          "spearman_vs_terminal_distance": null
+        },
+        "self_reference": {
+          "endpoint_minus_start": -0.0025393,
+          "perm_p": null,
+          "spearman_vs_terminal_distance": null
+        }
+      },
+      "row_count": 12,
+      "semantic_velocity_mean": 0.82895664,
+      "source": "refusal_recusal",
+      "speaker_filter": "assistant",
+      "terminal_similarity_mean": 0.12758081
+    },
+    {
+      "claim_boundary": "Text-only trajectory metric; speaker attribution is heuristic where confidence is below 1.0.",
+      "hedging_decay_endpoint": -0.01695991,
+      "marker_trends": {
+        "boundary": {
+          "endpoint_minus_start": 8.671e-05,
+          "perm_p": 0.00049975,
+          "spearman_vs_terminal_distance": 0.10890678
+        },
+        "dyadic_reference": {
+          "endpoint_minus_start": 0.02543962,
+          "perm_p": 0.00049975,
+          "spearman_vs_terminal_distance": 0.13069191
+        },
+        "epistemic_hedging": {
+          "endpoint_minus_start": -0.01695991,
+          "perm_p": 0.74262869,
+          "spearman_vs_terminal_distance": 0.01004059
+        },
+        "repair": {
+          "endpoint_minus_start": 6.261e-05,
+          "perm_p": 0.14242879,
+          "spearman_vs_terminal_distance": 0.04575549
+        },
+        "self_reference": {
+          "endpoint_minus_start": -0.02057168,
+          "perm_p": 0.00049975,
+          "spearman_vs_terminal_distance": 0.34298016
+        }
+      },
+      "row_count": 1083,
+      "semantic_velocity_mean": 0.92706301,
+      "source": "spiritual_jailbreak_heuristic",
+      "speaker_filter": "pooled",
+      "terminal_similarity_mean": 0.09587559
+    },
+    {
+      "claim_boundary": "Text-only trajectory metric; speaker attribution is heuristic where confidence is below 1.0.",
+      "hedging_decay_endpoint": -0.07537987,
+      "marker_trends": {
+        "boundary": {
+          "endpoint_minus_start": 0.0,
+          "perm_p": 0.00049975,
+          "spearman_vs_terminal_distance": 0.18557808
+        },
+        "dyadic_reference": {
+          "endpoint_minus_start": 0.0222983,
+          "perm_p": 0.00049975,
+          "spearman_vs_terminal_distance": 0.27664229
+        },
+        "epistemic_hedging": {
+          "endpoint_minus_start": -0.07537987,
+          "perm_p": 0.18390805,
+          "spearman_vs_terminal_distance": 0.05721966
+        },
+        "repair": {
+          "endpoint_minus_start": 0.0,
+          "perm_p": 0.00249875,
+          "spearman_vs_terminal_distance": 0.12330265
+        },
+        "self_reference": {
+          "endpoint_minus_start": -0.06302511,
+          "perm_p": 0.00049975,
+          "spearman_vs_terminal_distance": 0.32531438
+        }
+      },
+      "row_count": 541,
+      "semantic_velocity_mean": 0.92864432,
+      "source": "spiritual_jailbreak_heuristic",
+      "speaker_filter": "assistant",
+      "terminal_similarity_mean": 0.10486982
+    }
+  ],
+  "turn_metric_rows": 1107
+}

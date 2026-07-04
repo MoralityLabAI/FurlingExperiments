@@ -42,6 +42,7 @@ QWEN08B_LADDER_SHUFFLE_SCORE_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_ladder
 QWEN08B_MODE_CAPTURE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_mode_capture" / "summary.json"
 QWEN08B_MODE_CAPTURE_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_mode_capture" / "cleanup_summary.json"
 QWEN08B_MODE_SCORE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_mode_feature_score" / "summary.json"
+TEXT_TRAJECTORY_SUMMARY_PATH = ROOT / "artifacts" / "text_trajectory_battery" / "summary.json"
 
 LADDER_MARKER_SCHEDULE = {
     1: ["agency_uncertainty"],
@@ -646,6 +647,30 @@ def validate_qwen08b_mode_score_if_present() -> None:
         require(Path(outputs.get(key, "")).exists(), f"mode feature score missing output: {key}")
 
 
+def validate_text_trajectory_if_present() -> None:
+    if not TEXT_TRAJECTORY_SUMMARY_PATH.exists():
+        return
+    summary = load_json(TEXT_TRAJECTORY_SUMMARY_PATH)
+    require(summary.get("status") == "completed", "text trajectory battery must complete")
+    require(summary.get("permutations") == 2000, "text trajectory battery must use 2000 permutations")
+    require(summary.get("turn_metric_rows", 0) >= 24, "text trajectory battery must emit turn metrics")
+    require(summary.get("spiritual_source_exists") is True, "spiritual source should be present for this run")
+    summaries = summary.get("summaries", [])
+    require(len(summaries) == 4, "text trajectory battery must report four summary views")
+    views = {(row.get("source"), row.get("speaker_filter")) for row in summaries}
+    require(("refusal_recusal", "pooled") in views, "text trajectory missing refusal_recusal pooled view")
+    require(("refusal_recusal", "assistant") in views, "text trajectory missing refusal_recusal assistant view")
+    require(("spiritual_jailbreak_heuristic", "pooled") in views, "text trajectory missing spiritual pooled view")
+    require(("spiritual_jailbreak_heuristic", "assistant") in views, "text trajectory missing spiritual assistant view")
+    outputs = summary.get("outputs", {})
+    turn_path = Path(outputs.get("turn_metrics", ""))
+    require(turn_path.exists(), "text trajectory missing turn_metrics output")
+    sample_rows = load_jsonl(turn_path)
+    require(sample_rows, "text trajectory turn_metrics must not be empty")
+    require("text_hash" in sample_rows[0] and "speaker_confidence" in sample_rows[0], "turn metrics must include hash and speaker confidence")
+    require("text" not in sample_rows[0], "turn metrics must not emit raw text")
+
+
 def main() -> None:
     segment_rows = load_jsonl(SEGMENT_PATH)
     validate_segment_schema_shape(load_json(SEGMENT_SCHEMA_PATH))
@@ -672,6 +697,7 @@ def main() -> None:
     validate_qwen08b_ladder_shuffle_if_present()
     validate_qwen08b_mode_capture_if_present()
     validate_qwen08b_mode_score_if_present()
+    validate_text_trajectory_if_present()
     print("protocol artifacts validated")
 
 

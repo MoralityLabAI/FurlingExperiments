@@ -39,6 +39,8 @@ implementation in `C:\projects\VPD`.
   Spearman drift scoring and drift-candidate ablation.
 - `scripts/score_shuffled_ladder_control.py` - shuffled-turn-order control
   over the drift candidates.
+- `scripts/text_trajectory_battery.py` - text-only endpoint/trajectory battery
+  with speaker-confidence annotations and permutation nulls.
 - `scripts/run_capped_ladder_trajectory_capture.ps1` /
   `scripts/run_capped_ladder_trajectory_score.ps1` - Job Object wrappers.
 - `scripts/write_cleanup_audit.ps1` - shared post-run cleanup audit.
