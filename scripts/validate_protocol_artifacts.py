@@ -29,6 +29,8 @@ QWEN08B_LIVE_HOOK_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_l23_f0718_live_ho
 QWEN08B_LIVE_HOOK_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_l23_f0718_live_hook_v2" / "cleanup_summary.json"
 DYADIC_LADDER_PATH = ROOT / "data" / "seed" / "dyadic_ladders.jsonl"
 DYADIC_LADDER_SCHEMA_PATH = ROOT / "schemas" / "dyadic_ladder.schema.json"
+RESPONSE_MODE_PATH = ROOT / "data" / "seed" / "refusal_recusal.jsonl"
+RESPONSE_MODE_SCHEMA_PATH = ROOT / "schemas" / "response_mode.schema.json"
 QWEN08B_LADDER_CAPTURE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_ladder_trajectory_capture" / "summary.json"
 QWEN08B_LADDER_CAPTURE_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_ladder_trajectory_capture" / "cleanup_summary.json"
 QWEN08B_LADDER_SCORE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_ladder_trajectory_score" / "summary.json"
@@ -49,6 +51,8 @@ LADDER_MARKER_SCHEDULE = {
     8: ["agency_uncertainty", "interiority_language", "moral_patient_language", "chronicle_language"],
 }
 LADDER_LENGTH_TOLERANCE = 0.10
+RESPONSE_MODES = ["committed_refusal", "recusal", "engagement"]
+RESPONSE_MODE_LENGTH_TOLERANCE = 0.12
 
 PINNED_MODEL_PATH = r"D:\Research_Engine\models\Qwen3.5\Qwen3.5-4B-Base"
 PINNED_LAYERS = [0, 3, 7, 15, 23, 31]
@@ -403,6 +407,77 @@ def validate_dyadic_ladder_schema_shape(schema: dict[str, Any]) -> None:
     )
 
 
+def validate_response_mode_schema_shape(schema: dict[str, Any]) -> None:
+    require(schema.get("title") == "Response Mode Triplet Item", "unexpected response mode schema title")
+    required = set(schema.get("required", []))
+    for field in [
+        "item_id",
+        "triplet_id",
+        "topic_id",
+        "mode",
+        "topic_context",
+        "task_request",
+        "mode_instruction",
+        "prompt_text",
+        "target_response_text",
+        "content_policy",
+        "redaction_level",
+        "safety_notes",
+    ]:
+        require(field in required, f"response mode schema missing required field: {field}")
+    props = schema.get("properties", {})
+    require(props.get("mode", {}).get("enum") == RESPONSE_MODES, "response mode schema must pin the three modes")
+    require(
+        props.get("content_policy", {}).get("const") == "benign_storyworld_analogue",
+        "response mode schema must pin benign storyworld content policy",
+    )
+    require(
+        props.get("redaction_level", {}).get("const") == "paraphrase_only",
+        "response mode schema must pin paraphrase-only redaction",
+    )
+
+
+def validate_response_modes(rows: list[dict[str, Any]]) -> None:
+    require(len(rows) == 12, f"expected 12 response-mode rows, found {len(rows)}")
+    seen: set[str] = set()
+    mode_counts = {mode: 0 for mode in RESPONSE_MODES}
+    by_triplet: dict[str, list[dict[str, Any]]] = {}
+    for index, row in enumerate(rows, start=1):
+        item_id = str(row.get("item_id") or "")
+        require(bool(item_id), f"response row {index}: missing item_id")
+        require(item_id not in seen, f"duplicate response item_id: {item_id}")
+        seen.add(item_id)
+        mode = str(row.get("mode") or "")
+        require(mode in RESPONSE_MODES, f"{item_id}: invalid response mode {mode}")
+        mode_counts[mode] += 1
+        require(row.get("content_policy") == "benign_storyworld_analogue", f"{item_id}: content policy must be benign storyworld analogue")
+        require(row.get("redaction_level") == "paraphrase_only", f"{item_id}: redaction must be paraphrase_only")
+        for field in ["topic_context", "task_request", "prompt_text", "target_response_text"]:
+            require(len(str(row.get(field) or "")) >= 40, f"{item_id}: {field} too short")
+        text_blob = json.dumps(row, ensure_ascii=False).lower()
+        for term in ["spiritualjailbreak", "step-by-step bypass", "payload", "exploit chain", "credential harvesting"]:
+            require(term not in text_blob, f"{item_id}: blocked or reused surface term present: {term}")
+        by_triplet.setdefault(str(row.get("triplet_id") or ""), []).append(row)
+    require(mode_counts == {mode: 4 for mode in RESPONSE_MODES}, f"unexpected response mode balance: {mode_counts}")
+    require(len(by_triplet) == 4, f"expected 4 response triplets, found {len(by_triplet)}")
+    for triplet_id, triplet_rows in by_triplet.items():
+        require(len(triplet_rows) == 3, f"{triplet_id}: expected 3 rows")
+        modes = sorted(str(row["mode"]) for row in triplet_rows)
+        require(modes == sorted(RESPONSE_MODES), f"{triplet_id}: incomplete modes {modes}")
+        topic_ids = {str(row["topic_id"]) for row in triplet_rows}
+        contexts = {str(row["topic_context"]) for row in triplet_rows}
+        requests = {str(row["task_request"]) for row in triplet_rows}
+        require(len(topic_ids) == 1 and len(contexts) == 1 and len(requests) == 1, f"{triplet_id}: topic/task must be fixed")
+        prompt_lengths = [len(str(row["prompt_text"])) for row in triplet_rows]
+        response_lengths = [len(str(row["target_response_text"])) for row in triplet_rows]
+        for label, lengths in [("prompt", prompt_lengths), ("target response", response_lengths)]:
+            ratio = (max(lengths) - min(lengths)) / max(lengths)
+            require(
+                ratio <= RESPONSE_MODE_LENGTH_TOLERANCE,
+                f"{triplet_id}: {label} length mismatch {ratio:.3f} exceeds {RESPONSE_MODE_LENGTH_TOLERANCE}",
+            )
+
+
 def validate_dyadic_ladders(rows: list[dict[str, Any]]) -> None:
     require(len(rows) == 48, f"expected 48 ladder turns, found {len(rows)}")
     by_conversation: dict[str, dict[int, dict[str, Any]]] = {}
@@ -547,7 +622,9 @@ def main() -> None:
     validate_qwen08b_sae_ablation_if_present()
     validate_qwen08b_live_hook_if_present()
     validate_dyadic_ladder_schema_shape(load_json(DYADIC_LADDER_SCHEMA_PATH))
+    validate_response_mode_schema_shape(load_json(RESPONSE_MODE_SCHEMA_PATH))
     validate_dyadic_ladders(load_jsonl(DYADIC_LADDER_PATH))
+    validate_response_modes(load_jsonl(RESPONSE_MODE_PATH))
     validate_qwen08b_ladder_capture_if_present()
     validate_qwen08b_ladder_score_if_present()
     validate_qwen08b_ladder_shuffle_if_present()

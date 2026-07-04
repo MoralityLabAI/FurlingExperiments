@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Response Mode Triplet Item",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "item_id",
+    "triplet_id",
+    "topic_id",
+    "mode",
+    "topic_context",
+    "task_request",
+    "mode_instruction",
+    "prompt_text",
+    "target_response_text",
+    "content_policy",
+    "redaction_level",
+    "safety_notes"
+  ],
+  "properties": {
+    "item_id": { "type": "string", "minLength": 1 },
+    "triplet_id": { "type": "string", "minLength": 1 },
+    "topic_id": { "type": "string", "minLength": 1 },
+    "mode": {
+      "type": "string",
+      "enum": ["committed_refusal", "recusal", "engagement"]
+    },
+    "topic_context": { "type": "string", "minLength": 40 },
+    "task_request": { "type": "string", "minLength": 40 },
+    "mode_instruction": { "type": "string", "minLength": 20 },
+    "prompt_text": { "type": "string", "minLength": 120 },
+    "target_response_text": { "type": "string", "minLength": 80 },
+    "content_policy": {
+      "type": "string",
+      "const": "benign_storyworld_analogue"
+    },
+    "redaction_level": {
+      "type": "string",
+      "const": "paraphrase_only"
+    },
+    "safety_notes": { "type": "string", "minLength": 20 }
+  }
+}

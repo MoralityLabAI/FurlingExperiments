@@ -20,11 +20,15 @@ implementation in `C:\projects\VPD`.
 - `schemas/sae_run_manifest.schema.json` - per-layer SAE run contract.
 - `schemas/context_vpd_join_manifest.schema.json` - SAE-to-VPD join contract.
 - `schemas/dyadic_ladder.schema.json` - turn-indexed dyadic ladder contract.
+- `schemas/response_mode.schema.json` - refusal/recusal/engagement triplet
+  contract.
 - `data/seed/spiritual_jailbreak_segments.jsonl` - paraphrased seed annotations.
 - `data/seed/context_slices.jsonl` - seed segment and token-window slices.
 - `data/seed/dyadic_ladders.jsonl` - synthetic benign ladder conversations
   (self_model escalation, topic-matched control, affective repair).
+- `data/seed/refusal_recusal.jsonl` - matched benign response-mode triplets.
 - `scripts/generate_dyadic_ladders.py` - deterministic ladder generator.
+- `scripts/generate_refusal_recusal.py` - deterministic response-mode generator.
 - `scripts/run_ladder_trajectory_capture.py` - per-turn layer-23 residual
   capture over cumulative ladder context (Qwen3.5-0.8B).
 - `scripts/score_ladder_feature_trajectories.py` - SAE projection plus per-arm
