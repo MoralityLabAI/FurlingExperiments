@@ -44,6 +44,8 @@ implementation in `C:\projects\VPD`.
 - `scripts/scaling_manifest.py` - parameterized SAE+VPD storage, FLOP, and
   cloud-cost manifest for local Qwen models plus proposal-only K2.6.
 - `docs/scaling_manifest.md` - quoteable scaling envelope and claim boundary.
+- `reports/refusal_recusal_scaling_proposal.md` - house-register summary tying
+  response-mode eval, controls, trajectory battery, and scaling manifest.
 - `scripts/run_capped_ladder_trajectory_capture.ps1` /
   `scripts/run_capped_ladder_trajectory_score.ps1` - Job Object wrappers.
 - `scripts/write_cleanup_audit.ps1` - shared post-run cleanup audit.
