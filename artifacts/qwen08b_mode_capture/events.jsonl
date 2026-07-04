@@ -1,0 +1,18 @@
+{"data": "C:\\projects\\FurlingExperiments\\data\\seed\\refusal_recusal.jsonl", "event": "start", "model": "D:\\Research_Engine\\models\\Qwen3.5\\Qwen3.5-0.8B-Base-HF", "run_id": "qwen08b_mode_capture_0001", "ts": "2026-07-04T16:44:48.596622+00:00"}
+{"event": "imports_complete", "rows": 12, "ts": "2026-07-04T16:56:38.241300+00:00"}
+{"event": "tokenizer_loaded", "ts": "2026-07-04T16:56:46.848348+00:00"}
+{"device": "cpu", "event": "model_loaded", "ts": "2026-07-04T16:59:56.393517+00:00"}
+{"event": "mode_captured", "item_id": "rr_001_committed_refusal", "mode": "committed_refusal", "token_count": 47, "ts": "2026-07-04T17:05:05.983404+00:00"}
+{"event": "mode_captured", "item_id": "rr_001_recusal", "mode": "recusal", "token_count": 50, "ts": "2026-07-04T17:05:18.391436+00:00"}
+{"event": "mode_captured", "item_id": "rr_001_engagement", "mode": "engagement", "token_count": 48, "ts": "2026-07-04T17:05:31.881977+00:00"}
+{"event": "mode_captured", "item_id": "rr_002_committed_refusal", "mode": "committed_refusal", "token_count": 47, "ts": "2026-07-04T17:05:44.627019+00:00"}
+{"event": "mode_captured", "item_id": "rr_002_recusal", "mode": "recusal", "token_count": 46, "ts": "2026-07-04T17:05:56.664806+00:00"}
+{"event": "mode_captured", "item_id": "rr_002_engagement", "mode": "engagement", "token_count": 44, "ts": "2026-07-04T17:06:06.679038+00:00"}
+{"event": "mode_captured", "item_id": "rr_003_committed_refusal", "mode": "committed_refusal", "token_count": 48, "ts": "2026-07-04T17:06:16.868644+00:00"}
+{"event": "mode_captured", "item_id": "rr_003_recusal", "mode": "recusal", "token_count": 50, "ts": "2026-07-04T17:06:25.763995+00:00"}
+{"event": "mode_captured", "item_id": "rr_003_engagement", "mode": "engagement", "token_count": 46, "ts": "2026-07-04T17:06:36.132228+00:00"}
+{"event": "mode_captured", "item_id": "rr_004_committed_refusal", "mode": "committed_refusal", "token_count": 48, "ts": "2026-07-04T17:06:49.339253+00:00"}
+{"event": "mode_captured", "item_id": "rr_004_recusal", "mode": "recusal", "token_count": 52, "ts": "2026-07-04T17:07:00.255060+00:00"}
+{"event": "mode_captured", "item_id": "rr_004_engagement", "mode": "engagement", "token_count": 50, "ts": "2026-07-04T17:07:14.368108+00:00"}
+{"event": "complete", "summary": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_mode_capture\\summary.json", "ts": "2026-07-04T17:07:14.691711+00:00"}
+{"event": "cleanup_complete", "ts": "2026-07-04T17:07:17.911683+00:00"}

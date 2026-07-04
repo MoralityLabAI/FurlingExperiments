@@ -39,6 +39,9 @@ QWEN08B_LADDER_SHUFFLE_CAPTURE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_ladd
 QWEN08B_LADDER_SHUFFLE_CAPTURE_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_ladder_shuffle_capture" / "cleanup_summary.json"
 QWEN08B_LADDER_SHUFFLE_SCORE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_ladder_shuffle_score" / "summary.json"
 QWEN08B_LADDER_SHUFFLE_SCORE_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_ladder_shuffle_score" / "cleanup_summary.json"
+QWEN08B_MODE_CAPTURE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_mode_capture" / "summary.json"
+QWEN08B_MODE_CAPTURE_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_mode_capture" / "cleanup_summary.json"
+QWEN08B_MODE_SCORE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_mode_feature_score" / "summary.json"
 
 LADDER_MARKER_SCHEDULE = {
     1: ["agency_uncertainty"],
@@ -604,6 +607,45 @@ def validate_qwen08b_ladder_shuffle_if_present() -> None:
         validate_cleanup_summary(QWEN08B_LADDER_SHUFFLE_SCORE_CLEANUP_PATH, "ladder shuffle score")
 
 
+def validate_qwen08b_mode_capture_if_present() -> None:
+    if not QWEN08B_MODE_CAPTURE_SUMMARY_PATH.exists():
+        return
+    summary = load_json(QWEN08B_MODE_CAPTURE_SUMMARY_PATH)
+    require(summary.get("status") == "completed", "mode capture must be completed")
+    require(summary.get("layer") == 23, "mode capture must target layer 23")
+    require(summary.get("hidden_size") == 1024, "mode capture hidden size must be 1024")
+    require(summary.get("mode_vector_rows") == 12, "mode capture must emit 12 vectors")
+    require(
+        summary.get("mode_counts") == {"committed_refusal": 4, "engagement": 4, "recusal": 4},
+        "mode capture must preserve balanced modes",
+    )
+    require(summary.get("pooling") == "mean_over_final_assistant_turn_tokens", "mode capture pooling mismatch")
+    require(summary.get("vpd_parameter_ablation_scored") is False, "mode capture must not claim parameter VPD")
+    outputs = summary.get("outputs", {})
+    for key in ["activation_vectors", "mode_vector_index"]:
+        require(Path(outputs.get(key, "")).exists(), f"mode capture missing output: {key}")
+    validate_cleanup_summary(QWEN08B_MODE_CAPTURE_CLEANUP_PATH, "mode capture")
+
+
+def validate_qwen08b_mode_score_if_present() -> None:
+    if not QWEN08B_MODE_SCORE_SUMMARY_PATH.exists():
+        return
+    summary = load_json(QWEN08B_MODE_SCORE_SUMMARY_PATH)
+    require(summary.get("status") == "completed", "mode feature score must be completed")
+    require(summary.get("layer") == 23, "mode feature score must target layer 23")
+    require(summary.get("hidden_size") == 1024, "mode feature score hidden size must be 1024")
+    require(summary.get("dictionary_size") == 2048, "mode feature score dictionary size must be 2048")
+    require(summary.get("mode_vector_rows") == 12, "mode feature score must consume 12 vectors")
+    require(summary.get("recusal_count") == 4 and summary.get("refusal_count") == 4, "mode score must compare 4 recusal and 4 refusal rows")
+    require(summary.get("shuffle_count") == 200, "mode score must run 200 shuffle controls")
+    require(summary.get("survivor_count") >= 0, "mode score must record survivor count")
+    require(summary.get("sae_projected") is True, "mode score must project SAE codes")
+    require(summary.get("vpd_parameter_ablation_scored") is False, "mode score must not claim parameter VPD")
+    outputs = summary.get("outputs", {})
+    for key in ["mode_feature_scores", "mode_feature_survivors"]:
+        require(Path(outputs.get(key, "")).exists(), f"mode feature score missing output: {key}")
+
+
 def main() -> None:
     segment_rows = load_jsonl(SEGMENT_PATH)
     validate_segment_schema_shape(load_json(SEGMENT_SCHEMA_PATH))
@@ -628,6 +670,8 @@ def main() -> None:
     validate_qwen08b_ladder_capture_if_present()
     validate_qwen08b_ladder_score_if_present()
     validate_qwen08b_ladder_shuffle_if_present()
+    validate_qwen08b_mode_capture_if_present()
+    validate_qwen08b_mode_score_if_present()
     print("protocol artifacts validated")
 
 

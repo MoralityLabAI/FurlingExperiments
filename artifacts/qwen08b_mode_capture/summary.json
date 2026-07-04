@@ -1,0 +1,26 @@
+{
+  "activation_site": "post_block_residual",
+  "claim_boundary": "Real Qwen 0.8B residual vectors over benign refusal/recusal triplets; no SAE training or VPD parameter scoring.",
+  "device": "cpu",
+  "generated_at_utc": "2026-07-04T17:07:14.686940+00:00",
+  "hidden_size": 1024,
+  "layer": 23,
+  "mode_counts": {
+    "committed_refusal": 4,
+    "engagement": 4,
+    "recusal": 4
+  },
+  "mode_vector_rows": 12,
+  "model_path": "D:\\Research_Engine\\models\\Qwen3.5\\Qwen3.5-0.8B-Base-HF",
+  "outputs": {
+    "activation_vectors": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_mode_capture\\activation_vectors_layer_23.npy",
+    "events": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_mode_capture\\events.jsonl",
+    "mode_vector_index": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_mode_capture\\mode_vector_index.jsonl",
+    "summary": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_mode_capture\\summary.json"
+  },
+  "pooling": "mean_over_final_assistant_turn_tokens",
+  "run_id": "qwen08b_mode_capture_0001",
+  "sae_trained": false,
+  "status": "completed",
+  "vpd_parameter_ablation_scored": false
+}

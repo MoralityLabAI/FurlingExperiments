@@ -1,0 +1,26 @@
+{
+  "claim_boundary": "Mode feature scoring over a small behavioral proxy set; promoted features, if any, are hypothesis candidates only.",
+  "control_policy": "shuffle labels and regress out prompt_tokens/token_start/token_count/prompt_chars/response_chars before promotion",
+  "dictionary_size": 2048,
+  "engagement_count": 4,
+  "generated_at_utc": "2026-07-04T17:08:48.524280+00:00",
+  "hidden_size": 1024,
+  "layer": 23,
+  "mode_vector_rows": 12,
+  "model_behavior_ablation_scored": false,
+  "outputs": {
+    "events": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_mode_feature_score\\events.jsonl",
+    "mode_feature_scores": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_mode_feature_score\\mode_feature_scores.jsonl",
+    "mode_feature_survivors": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_mode_feature_score\\mode_feature_survivors.jsonl",
+    "summary": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_mode_feature_score\\summary.json"
+  },
+  "recusal_count": 4,
+  "refusal_count": 4,
+  "run_id": "qwen08b_mode_feature_score_0001",
+  "sae_projected": true,
+  "shuffle_count": 200,
+  "shuffle_seed": 1729,
+  "status": "completed",
+  "survivor_count": 15,
+  "vpd_parameter_ablation_scored": false
+}

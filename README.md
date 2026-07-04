@@ -31,6 +31,10 @@ implementation in `C:\projects\VPD`.
 - `scripts/generate_refusal_recusal.py` - deterministic response-mode generator.
 - `scripts/run_ladder_trajectory_capture.py` - per-turn layer-23 residual
   capture over cumulative ladder context (Qwen3.5-0.8B).
+- `scripts/run_mode_capture.py` - layer-23 residual capture over response-mode
+  triplets (Qwen3.5-0.8B).
+- `scripts/score_mode_features.py` - recusal-vs-refusal SAE feature scoring
+  with shuffle and length/token-position controls.
 - `scripts/score_ladder_feature_trajectories.py` - SAE projection plus per-arm
   Spearman drift scoring and drift-candidate ablation.
 - `scripts/score_shuffled_ladder_control.py` - shuffled-turn-order control
