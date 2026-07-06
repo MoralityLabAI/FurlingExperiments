@@ -5,7 +5,9 @@ from pathlib import Path
 
 from .io import read_jsonl, repo_root, write_jsonl
 from .refusal_recusal import generate_multiturn_rows, generate_single_turn_rows
+from .reports import write_clear_sae_report
 from .sae import score_clear_sae_features, score_mode_features
+from .training import build_multiturn_sae_training_vectors
 from .validation import validate_multiturn_response_modes, validate_single_turn_response_modes
 
 
@@ -28,6 +30,22 @@ def build_parser() -> argparse.ArgumentParser:
     mode_score = subparsers.add_parser("score-mode-sae", help="Score response-mode vectors through an SAE.")
     _add_score_args(mode_score, root)
     mode_score.add_argument("--clear-gates", action="store_true", help="Emit clear-candidate gates instead of legacy survivor gates.")
+
+    training = subparsers.add_parser("build-training-vectors", help="Build discovery-only SAE training vectors.")
+    training.add_argument("--run-id", default="qwen08b_multiturn_sae_training_vectors_0001")
+    training.add_argument("--background-vectors", type=Path, default=root / "artifacts" / "qwen08b_activation_vector_capture" / "activation_vectors_layer_23.npy")
+    training.add_argument("--background-index", type=Path, default=root / "artifacts" / "qwen08b_activation_vector_capture" / "activation_vector_index.jsonl")
+    training.add_argument("--mode-vectors", type=Path, default=root / "artifacts" / "qwen08b_multiturn_mode_capture" / "activation_vectors_layer_23.npy")
+    training.add_argument("--mode-vector-index", type=Path, default=root / "artifacts" / "qwen08b_multiturn_mode_capture" / "mode_vector_index.jsonl")
+    training.add_argument("--out-dir", type=Path, default=root / "artifacts" / "qwen08b_multiturn_sae_training_vectors")
+    training.add_argument("--include-split", default="discovery", choices=["discovery"])
+    training.add_argument("--include-engagement", action="store_true")
+
+    report = subparsers.add_parser("report-clear-sae", help="Write a clear-SAE candidate report.")
+    report.add_argument("--summary", type=Path, default=root / "artifacts" / "qwen08b_multiturn_clear_sae_score" / "summary.json")
+    report.add_argument("--candidates", type=Path, default=root / "artifacts" / "qwen08b_multiturn_clear_sae_score" / "clear_feature_candidates.jsonl")
+    report.add_argument("--audit", type=Path, default=root / "artifacts" / "qwen08b_multiturn_clear_sae_score" / "clear_feature_audit.jsonl")
+    report.add_argument("--out", type=Path, default=root / "reports" / "qwen08b_multiturn_clear_sae_candidates.md")
 
     return parser
 
@@ -64,4 +82,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "score-mode-sae":
         scorer = score_clear_sae_features if args.clear_gates else score_mode_features
         return scorer(args)
+    if args.command == "build-training-vectors":
+        return build_multiturn_sae_training_vectors(args)
+    if args.command == "report-clear-sae":
+        return write_clear_sae_report(args)
     raise ValueError(f"unknown command: {args.command}")
