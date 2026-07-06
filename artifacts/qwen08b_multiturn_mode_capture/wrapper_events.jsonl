@@ -1,0 +1,4 @@
+﻿{"ts":"2026-07-06T17:37:51.7201942Z","max_length":768,"memory_limit_mb":2048,"run_id":"qwen08b_multiturn_mode_capture_0001","data":"data\\seed\\refusal_recusal_multiturn.jsonl","layer":23,"cpu_rate_permille":5000,"timeout_seconds":3600,"event":"start"}
+{"ts":"2026-07-06T17:37:52.9407642Z","event":"process_started","pid":24908}
+{"ts":"2026-07-06T18:37:53.6554850Z","elapsed_seconds":3600.619,"reason":"timeout","event":"abort"}
+{"ts":"2026-07-06T18:37:53.7911375Z","abort_reason":"timeout","status":"aborted","elapsed_seconds":3600.743,"event":"wrapper_complete"}

@@ -1,0 +1,4 @@
+{"data": "data\\seed\\refusal_recusal_multiturn.jsonl", "event": "start", "model": "D:\\Research_Engine\\models\\Qwen3.5\\Qwen3.5-0.8B-Base-HF", "run_id": "qwen08b_multiturn_mode_capture_0001", "ts": "2026-07-06T17:37:59.873043+00:00"}
+{"event": "imports_complete", "rows": 108, "ts": "2026-07-06T18:16:59.994536+00:00"}
+{"event": "tokenizer_loaded", "ts": "2026-07-06T18:17:17.378107+00:00"}
+{"device": "cpu", "event": "model_loaded", "ts": "2026-07-06T18:25:05.810416+00:00"}
