@@ -9,7 +9,8 @@ param(
   [string]$DataPath = "",
   [string]$OutDir = "",
   [int]$Layer = 23,
-  [int]$MaxLength = 512
+  [int]$MaxLength = 512,
+  [int]$LimitRows = 0
 )
 
 $ErrorActionPreference = "Stop"
@@ -40,6 +41,25 @@ function Write-Event {
 function Write-Summary {
   param([hashtable]$Payload)
   ($Payload | ConvertTo-Json -Depth 8) | Set-Content -LiteralPath $WrapperSummary -Encoding UTF8
+}
+
+function Get-DescendantProcessIds {
+  param([int]$RootPid)
+  $seen = @{}
+  $queue = New-Object System.Collections.Generic.Queue[int]
+  $queue.Enqueue($RootPid)
+  while ($queue.Count -gt 0) {
+    $current = $queue.Dequeue()
+    if ($seen.ContainsKey($current)) { continue }
+    $seen[$current] = $true
+    Get-CimInstance Win32_Process -Filter "ParentProcessId=$current" -ErrorAction SilentlyContinue | ForEach-Object {
+      $childPid = [int]$_.ProcessId
+      if (-not $seen.ContainsKey($childPid)) {
+        $queue.Enqueue($childPid)
+      }
+    }
+  }
+  return @($seen.Keys | Sort-Object)
 }
 
 Add-Type -TypeDefinition @'
@@ -104,10 +124,11 @@ $args = @(
   "--data", $DataPath,
   "--out-dir", $OutDir,
   "--layer", [string]$Layer,
-  "--max-length", [string]$MaxLength
+  "--max-length", [string]$MaxLength,
+  "--limit-rows", [string]$LimitRows
 )
 
-Write-Event @{ event = "start"; run_id = $RunId; memory_limit_mb = $MemoryLimitMb; cpu_rate_permille = $CpuRatePermille; timeout_seconds = $TimeoutSeconds; data = $DataPath; layer = $Layer; max_length = $MaxLength }
+Write-Event @{ event = "start"; run_id = $RunId; memory_limit_mb = $MemoryLimitMb; cpu_rate_permille = $CpuRatePermille; timeout_seconds = $TimeoutSeconds; data = $DataPath; layer = $Layer; max_length = $MaxLength; limit_rows = $LimitRows }
 $proc = Start-Process -FilePath $PythonPath -ArgumentList $args -PassThru -WindowStyle Hidden -RedirectStandardOutput $Stdout -RedirectStandardError $Stderr
 (@{ root_pid = $proc.Id; owned_pids = @($proc.Id) } | ConvertTo-Json -Depth 4) | Set-Content -LiteralPath $PidFile -Encoding UTF8
 [JobObject]::AssignProcessToJobObject($job, $proc.Handle) | Out-Null
@@ -120,14 +141,25 @@ $abortReason = $null
 try {
   while (-not $proc.HasExited) {
     Start-Sleep -Seconds 2
-    $p = Get-Process -Id $proc.Id -ErrorAction SilentlyContinue
-    if ($p) {
-      $peakWorkingSetMb = [math]::Max($peakWorkingSetMb, [math]::Round($p.WorkingSet64 / 1MB, 3))
+    $ownedPids = @(Get-DescendantProcessIds -RootPid $proc.Id)
+    (@{ root_pid = $proc.Id; owned_pids = $ownedPids } | ConvertTo-Json -Depth 4) | Set-Content -LiteralPath $PidFile -Encoding UTF8
+    $workingSetMb = 0.0
+    foreach ($pid in $ownedPids) {
+      $p = Get-Process -Id $pid -ErrorAction SilentlyContinue
+      if ($p) {
+        $workingSetMb += $p.WorkingSet64 / 1MB
+      }
+    }
+    if ($workingSetMb -gt 0) {
+      $peakWorkingSetMb = [math]::Max($peakWorkingSetMb, [math]::Round($workingSetMb, 3))
     }
     if ($sw.Elapsed.TotalSeconds -gt $TimeoutSeconds) {
       $abortReason = "timeout"
       Write-Event @{ event = "abort"; reason = $abortReason; elapsed_seconds = [math]::Round($sw.Elapsed.TotalSeconds, 3) }
-      Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue
+      $ownedPids = @(Get-DescendantProcessIds -RootPid $proc.Id | Sort-Object -Descending)
+      foreach ($pid in $ownedPids) {
+        Stop-Process -Id $pid -Force -ErrorAction SilentlyContinue
+      }
       break
     }
   }

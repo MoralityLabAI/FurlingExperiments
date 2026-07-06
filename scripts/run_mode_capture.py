@@ -51,6 +51,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT)
     parser.add_argument("--layer", type=int, default=23)
     parser.add_argument("--max-length", type=int, default=512)
+    parser.add_argument("--limit-rows", type=int, default=0, help="Optional smoke-test row limit; 0 means all rows.")
     return parser.parse_args()
 
 
@@ -81,6 +82,9 @@ def main() -> int:
 
         torch = torch_module
         rows = read_jsonl(args.data)
+        source_rows = len(rows)
+        if args.limit_rows > 0:
+            rows = rows[: args.limit_rows]
         append_event(event_log, {"event": "imports_complete", "rows": len(rows)})
         tokenizer = AutoTokenizer.from_pretrained(str(args.model), trust_remote_code=True, local_files_only=True)
         append_event(event_log, {"event": "tokenizer_loaded"})
@@ -157,6 +161,8 @@ def main() -> int:
             "hidden_size": hidden_size,
             "pooling": "mean_over_final_assistant_turn_tokens",
             "mode_vector_rows": int(matrix.shape[0]),
+            "source_rows": source_rows,
+            "limit_rows": args.limit_rows,
             "mode_counts": {mode: sum(1 for row in index_rows if row["mode"] == mode) for mode in ["committed_refusal", "recusal", "engagement"]},
             "sae_trained": False,
             "vpd_parameter_ablation_scored": False,
