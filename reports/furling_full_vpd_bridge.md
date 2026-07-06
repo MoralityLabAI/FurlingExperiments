@@ -11,7 +11,9 @@ Prepared full-VPD bridge only; no parameter decomposition is claimed unless the 
 - Model family: `HRM-Text-1B`
 - Python: `D:\projects\VDP\.venv\Scripts\python.exe`
 - GPU child Python: `C:\Python311\python.exe`
+- Rust scoring Python: `D:\projects\VDP\.venv\Scripts\python.exe`
 - Worker: `D:\projects\VDP\scripts\run_hrm_text_vpd_full.py`
+- Rust extension: `param_decomp_accel` via backend `rust`
 - Caps: `2048 MB`, CPU permille `5000`, IO declaration `50 MB/s`
 - Layer window: `1` overlap `0`
 - Steps: `1000`

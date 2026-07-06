@@ -764,13 +764,23 @@ def validate_full_vpd_bridge_if_present() -> None:
     require(len(labels) >= 50, "full VPD bridge should include context/mode/ladder labels")
     require(FULL_VPD_BRIDGE_REPORT_PATH.exists(), "full VPD bridge report missing")
     method = manifest.get("decomposition_method", {})
-    require(method.get("kind") == "rust_rank_one_scoring", "full VPD bridge must target Rust rank-one scoring seam")
+    require(
+        method.get("kind") == "python_orchestrated_rust_rank_one_scoring",
+        "full VPD bridge must target Python orchestration with Rust rank-one scoring seam",
+    )
+    require(method.get("scoring_backend") == "rust", "full VPD bridge must require Rust scoring backend")
+    require(method.get("rust_extension") == "param_decomp_accel", "full VPD bridge must name the Rust extension")
     require(method.get("claims_goodfire_vpd") is False, "full VPD bridge must not claim canonical Goodfire VPD")
     if FULL_VPD_BRIDGE_ENV_PATH.exists():
         env = load_json(FULL_VPD_BRIDGE_ENV_PATH)
         require(env.get("status") == "completed", "full VPD environment check must complete")
         require("ready_for_full_vpd" in env, "full VPD environment check missing readiness flag")
+        require("ready_for_rust_vpd_scoring" in env, "full VPD environment check missing Rust scoring readiness flag")
         require(env.get("usable_python_count", -1) >= 0, "full VPD environment check missing usable count")
+        require(
+            env.get("usable_rust_scoring_python_count", -1) >= 0,
+            "full VPD environment check missing usable Rust scoring count",
+        )
     if FULL_VPD_BRIDGE_PREFLIGHT_PATH.exists():
         preflight = load_json(FULL_VPD_BRIDGE_PREFLIGHT_PATH)
         require(preflight.get("vpd_definition") == "adVersarial Parameter Decomposition", "full VPD preflight must pin VPD definition")

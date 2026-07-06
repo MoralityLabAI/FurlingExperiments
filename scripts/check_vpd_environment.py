@@ -11,7 +11,7 @@ from furling_verifiers.vpd_env import check_vpd_environment  # noqa: E402
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Check local Python readiness for the full VPD bridge.")
+    parser = argparse.ArgumentParser(description="Check local Rust scorer and optional full-Python readiness for the VPD bridge.")
     parser.add_argument("--run-id", default="furling_full_vpd_env_check_0001")
     parser.add_argument("--vpd-repo", type=Path, default=Path(r"D:\projects\VDP"))
     parser.add_argument("--out", type=Path, default=ROOT / "artifacts" / "furling_full_vpd_bridge" / "environment_check.json")
@@ -20,6 +20,11 @@ def parse_args() -> argparse.Namespace:
         action="append",
         default=[],
         help="Python executable to probe. May be repeated.",
+    )
+    parser.add_argument(
+        "--probe-full-python",
+        action="store_true",
+        help="Also run the slower torch/CUDA and Python 3.12 syntax probe needed for the Python full-run child.",
     )
     args = parser.parse_args()
     if not args.python:

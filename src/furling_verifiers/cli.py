@@ -102,11 +102,12 @@ def build_parser() -> argparse.ArgumentParser:
     vpd_summary.add_argument("--vpd-summary", type=Path, default=Path(r"D:\Research_Engine\runs\furling_full_vpd\decompositions\furling_hrm_text_full_vpd_0001\runner_summary.json"))
     vpd_summary.add_argument("--out", type=Path, default=root / "artifacts" / "furling_full_vpd_bridge" / "execution_summary.json")
 
-    env_check = subparsers.add_parser("check-vpd-environment", help="Check Python readiness for full VPD.")
+    env_check = subparsers.add_parser("check-vpd-environment", help="Check Rust scorer and optional full-Python readiness for VPD.")
     env_check.add_argument("--run-id", default="furling_full_vpd_env_check_0001")
     env_check.add_argument("--vpd-repo", type=Path, default=Path(r"D:\projects\VDP"))
     env_check.add_argument("--out", type=Path, default=root / "artifacts" / "furling_full_vpd_bridge" / "environment_check.json")
     env_check.add_argument("--python", action="append", default=[])
+    env_check.add_argument("--probe-full-python", action="store_true")
 
     return parser
 

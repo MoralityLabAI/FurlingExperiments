@@ -22,17 +22,27 @@ This is a preflight of the local full-VPD bridge only. It does not produce a com
 
 The first chunk exited before model/decomposition work because the CUDA child Python was `C:\Python311\python.exe`, which has CUDA torch but cannot parse the VPD repo's Python 3.12+ generic syntax in `param_decomp/data.py`.
 
-## Environment Gate
+## Rust Scoring Gate
 
-`artifacts/furling_full_vpd_bridge/environment_check.json` found no usable Python interpreter:
+`artifacts/furling_full_vpd_bridge/environment_check.json` now treats the Rust scoring seam as its own gate. The local Rust scorer is ready:
 
-- `D:\projects\VDP\.venv\Scripts\python.exe`: Python 3.13, but the probe timed out importing torch and prior manual check showed CPU-only torch.
-- `C:\Python311\python.exe`: CUDA torch available, but Python 3.11 cannot parse the VPD repo syntax.
-- `C:\Python312\python.exe`: Python 3.12 parses the repo syntax, but torch is not installed.
+- `D:\projects\VDP\.venv\Scripts\python.exe`: `param_decomp_accel` imports and the synthetic `backend="rust"` rank-one scoring benchmark passes.
+- `C:\Python311\python.exe`: `param_decomp_accel` imports and the synthetic `backend="rust"` rank-one scoring benchmark passes.
+- `C:\Python312\python.exe`: Python 3.12 is present, but the Rust extension is not installed there.
 
-## Next Required Change
+This confirms the VPD path in this fork is Python orchestration plus Rust rank-one component scoring, not a Python-only scoring loop.
 
-Install CUDA-enabled torch into a Python 3.12+ environment, then rerun:
+## Full-Run Gate
+
+The earlier one-step full-run preflight still did not complete because the model/decomposition child needs an interpreter that satisfies both sides at once:
+
+- Python 3.12+ syntax compatibility for the VDP repo.
+- CUDA-enabled torch for the model/decomposition child.
+- Rust scorer installed for the component audit seam.
+
+The Rust scorer is already available locally. The remaining full-run blocker is a single Python 3.12+ environment with CUDA torch and `param_decomp_accel` installed, or an upstream runner change that keeps Python 3.13 CPU orchestration and delegates only the CUDA child to a compatible syntax/runtime path.
+
+Rerun the capped wrapper once that interpreter exists:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\run_capped_full_vpd_bridge.ps1 -GpuPythonPath <python3.12+ with CUDA torch>

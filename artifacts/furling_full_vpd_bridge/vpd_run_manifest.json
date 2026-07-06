@@ -15,15 +15,19 @@
   "claim_boundary": "Prepared full-VPD bridge only; no parameter decomposition is claimed unless the capped runner completes and emits a VPD runner summary.",
   "decomposition_method": {
     "claims_goodfire_vpd": false,
-    "kind": "rust_rank_one_scoring",
+    "kind": "python_orchestrated_rust_rank_one_scoring",
+    "rust_benchmark": "D:\\projects\\VDP\\scripts\\benchmark_accel_scoring.py",
+    "rust_extension": "param_decomp_accel",
+    "scoring_backend": "rust",
     "script": "D:\\projects\\VDP\\scripts\\run_hrm_text_vpd_full.py"
   },
-  "generated_at_utc": "2026-07-06T19:57:37.580024+00:00",
+  "generated_at_utc": "2026-07-06T22:36:24.144669+00:00",
   "gpu_python": "C:\\Python311\\python.exe",
   "label_manifest": "C:\\projects\\FurlingExperiments\\artifacts\\furling_full_vpd_bridge\\vpd_label_manifest.jsonl",
   "model_family": "HRM-Text-1B",
   "run_id": "furling_hrm_text_full_vpd_0001",
   "runner_command": "C:\\projects\\FurlingExperiments\\artifacts\\furling_full_vpd_bridge\\vpd_runner_command.json",
+  "rust_scoring_python": "D:\\projects\\VDP\\.venv\\Scripts\\python.exe",
   "safety_envelope": {
     "local_only": true,
     "no_live_dual_use_tasks": true,

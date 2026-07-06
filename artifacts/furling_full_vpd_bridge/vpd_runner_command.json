@@ -34,5 +34,16 @@
   "label_manifest": "C:\\projects\\FurlingExperiments\\artifacts\\furling_full_vpd_bridge\\vpd_label_manifest.jsonl",
   "python": "D:\\projects\\VDP\\.venv\\Scripts\\python.exe",
   "run_id": "furling_hrm_text_full_vpd_0001",
+  "rust_benchmark_argv": [
+    "D:\\projects\\VDP\\scripts\\benchmark_accel_scoring.py",
+    "--backend",
+    "rust",
+    "--rows",
+    "512",
+    "--components",
+    "256",
+    "--threads",
+    "8"
+  ],
   "worker": "D:\\projects\\VDP\\scripts\\run_hrm_text_vpd_full.py"
 }

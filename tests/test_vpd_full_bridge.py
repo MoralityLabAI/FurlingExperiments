@@ -84,6 +84,9 @@ def test_prepare_full_vpd_bridge_writes_label_manifest(tmp_path: Path) -> None:
     assert status == 0
     manifest = read_json(out_dir / "vpd_run_manifest.json")
     assert manifest["vpd_definition"] == "adVersarial Parameter Decomposition"
+    assert manifest["decomposition_method"]["scoring_backend"] == "rust"
+    assert manifest["decomposition_method"]["rust_extension"] == "param_decomp_accel"
+    assert manifest["rust_scoring_python"].endswith("python.exe")
     assert manifest["gpu_python"].endswith("python.exe")
     assert manifest["safety_envelope"]["paraphrase_seed_data"] is True
     labels = read_jsonl(out_dir / "vpd_label_manifest.jsonl")
