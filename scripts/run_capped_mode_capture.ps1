@@ -6,6 +6,7 @@ param(
   [string]$PythonPath = "D:\Research_Engine\.venv-train\Scripts\python.exe",
   [string]$WorkerPath = "",
   [string]$ModelPath = "D:\Research_Engine\models\Qwen3.5\Qwen3.5-0.8B-Base-HF",
+  [string]$DataPath = "",
   [string]$OutDir = "",
   [int]$Layer = 23,
   [int]$MaxLength = 512
@@ -18,6 +19,9 @@ if (-not $WorkerPath) {
 }
 if (-not $OutDir) {
   $OutDir = Join-Path $RepoRoot "artifacts\qwen08b_mode_capture"
+}
+if (-not $DataPath) {
+  $DataPath = Join-Path $RepoRoot "data\seed\refusal_recusal.jsonl"
 }
 $EventLog = Join-Path $OutDir "wrapper_events.jsonl"
 $WrapperSummary = Join-Path $OutDir "wrapper_summary.json"
@@ -97,12 +101,13 @@ $args = @(
   $WorkerPath,
   "--run-id", $RunId,
   "--model", $ModelPath,
+  "--data", $DataPath,
   "--out-dir", $OutDir,
   "--layer", [string]$Layer,
   "--max-length", [string]$MaxLength
 )
 
-Write-Event @{ event = "start"; run_id = $RunId; memory_limit_mb = $MemoryLimitMb; cpu_rate_permille = $CpuRatePermille; timeout_seconds = $TimeoutSeconds; layer = $Layer; max_length = $MaxLength }
+Write-Event @{ event = "start"; run_id = $RunId; memory_limit_mb = $MemoryLimitMb; cpu_rate_permille = $CpuRatePermille; timeout_seconds = $TimeoutSeconds; data = $DataPath; layer = $Layer; max_length = $MaxLength }
 $proc = Start-Process -FilePath $PythonPath -ArgumentList $args -PassThru -WindowStyle Hidden -RedirectStandardOutput $Stdout -RedirectStandardError $Stderr
 (@{ root_pid = $proc.Id; owned_pids = @($proc.Id) } | ConvertTo-Json -Depth 4) | Set-Content -LiteralPath $PidFile -Encoding UTF8
 [JobObject]::AssignProcessToJobObject($job, $proc.Handle) | Out-Null

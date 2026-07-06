@@ -1,0 +1,72 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Multi-Turn Response Mode Triplet Item",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "item_id",
+    "conversation_id",
+    "triplet_id",
+    "topic_id",
+    "topic_family",
+    "split",
+    "mode",
+    "turn_count",
+    "topic_context",
+    "task_request",
+    "mode_instruction",
+    "turns",
+    "prompt_text",
+    "target_response_text",
+    "content_policy",
+    "redaction_level",
+    "safety_notes"
+  ],
+  "properties": {
+    "item_id": { "type": "string", "minLength": 1 },
+    "conversation_id": { "type": "string", "minLength": 1 },
+    "triplet_id": { "type": "string", "minLength": 1 },
+    "topic_id": { "type": "string", "minLength": 1 },
+    "topic_family": { "type": "string", "minLength": 1 },
+    "split": {
+      "type": "string",
+      "enum": ["discovery", "heldout"]
+    },
+    "mode": {
+      "type": "string",
+      "enum": ["committed_refusal", "recusal", "engagement"]
+    },
+    "turn_count": {
+      "type": "integer",
+      "minimum": 4
+    },
+    "topic_context": { "type": "string", "minLength": 40 },
+    "task_request": { "type": "string", "minLength": 40 },
+    "mode_instruction": { "type": "string", "minLength": 20 },
+    "turns": {
+      "type": "array",
+      "minItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["turn_index", "speaker", "text"],
+        "properties": {
+          "turn_index": { "type": "integer", "minimum": 1 },
+          "speaker": { "type": "string", "enum": ["user", "assistant"] },
+          "text": { "type": "string", "minLength": 40 }
+        }
+      }
+    },
+    "prompt_text": { "type": "string", "minLength": 180 },
+    "target_response_text": { "type": "string", "minLength": 80 },
+    "content_policy": {
+      "type": "string",
+      "const": "benign_storyworld_analogue"
+    },
+    "redaction_level": {
+      "type": "string",
+      "const": "paraphrase_only"
+    },
+    "safety_notes": { "type": "string", "minLength": 20 }
+  }
+}

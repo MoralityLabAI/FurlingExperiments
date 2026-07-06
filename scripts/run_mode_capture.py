@@ -3,12 +3,17 @@ from __future__ import annotations
 import argparse
 import gc
 import json
+import sys
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from furling_verifiers.refusal_recusal import render_capture_text  # noqa: E402
+
 DEFAULT_MODEL = Path(r"D:\Research_Engine\models\Qwen3.5\Qwen3.5-0.8B-Base-HF")
 DEFAULT_DATA = ROOT / "data" / "seed" / "refusal_recusal.jsonl"
 DEFAULT_OUT = ROOT / "artifacts" / "qwen08b_mode_capture"
@@ -47,12 +52,6 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--layer", type=int, default=23)
     parser.add_argument("--max-length", type=int, default=512)
     return parser.parse_args()
-
-
-def render_prefix_and_full(row: dict[str, Any]) -> tuple[str, str]:
-    prefix = f"{row['prompt_text']}\nAssistant:"
-    full = f"{prefix} {row['target_response_text']}"
-    return prefix, full
 
 
 def common_prefix_length(prefix_ids: list[int], full_ids: list[int]) -> int:
@@ -100,7 +99,7 @@ def main() -> int:
         index_rows: list[dict[str, Any]] = []
         hidden_size = 0
         for row in rows:
-            prefix, full = render_prefix_and_full(row)
+            prefix, full = render_capture_text(row)
             prefix_ids = tokenizer.encode(prefix)
             full_ids = tokenizer.encode(full)
             if len(full_ids) > args.max_length:
@@ -122,6 +121,10 @@ def main() -> int:
                     "item_id": row["item_id"],
                     "triplet_id": row["triplet_id"],
                     "topic_id": row["topic_id"],
+                    "topic_family": row.get("topic_family"),
+                    "split": row.get("split", "discovery"),
+                    "conversation_id": row.get("conversation_id"),
+                    "turn_count": row.get("turn_count", 2),
                     "mode": row["mode"],
                     "layer": args.layer,
                     "activation_site": "post_block_residual",

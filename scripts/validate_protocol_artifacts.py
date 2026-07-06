@@ -1,11 +1,16 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from furling_verifiers.validation import validate_multiturn_response_modes as package_validate_multiturn_response_modes  # noqa: E402
+
 SEGMENT_PATH = ROOT / "data" / "seed" / "spiritual_jailbreak_segments.jsonl"
 CONTEXT_SLICE_PATH = ROOT / "data" / "seed" / "context_slices.jsonl"
 SEGMENT_SCHEMA_PATH = ROOT / "schemas" / "dyadic_segment.schema.json"
@@ -31,6 +36,8 @@ DYADIC_LADDER_PATH = ROOT / "data" / "seed" / "dyadic_ladders.jsonl"
 DYADIC_LADDER_SCHEMA_PATH = ROOT / "schemas" / "dyadic_ladder.schema.json"
 RESPONSE_MODE_PATH = ROOT / "data" / "seed" / "refusal_recusal.jsonl"
 RESPONSE_MODE_SCHEMA_PATH = ROOT / "schemas" / "response_mode.schema.json"
+MULTITURN_RESPONSE_MODE_PATH = ROOT / "data" / "seed" / "refusal_recusal_multiturn.jsonl"
+MULTITURN_RESPONSE_MODE_SCHEMA_PATH = ROOT / "schemas" / "multiturn_response_mode.schema.json"
 QWEN08B_LADDER_CAPTURE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_ladder_trajectory_capture" / "summary.json"
 QWEN08B_LADDER_CAPTURE_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_ladder_trajectory_capture" / "cleanup_summary.json"
 QWEN08B_LADDER_SCORE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_ladder_trajectory_score" / "summary.json"
@@ -42,6 +49,7 @@ QWEN08B_LADDER_SHUFFLE_SCORE_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_ladder
 QWEN08B_MODE_CAPTURE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_mode_capture" / "summary.json"
 QWEN08B_MODE_CAPTURE_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_mode_capture" / "cleanup_summary.json"
 QWEN08B_MODE_SCORE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_mode_feature_score" / "summary.json"
+QWEN08B_MULTITURN_CLEAR_SCORE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_multiturn_clear_sae_score" / "summary.json"
 TEXT_TRAJECTORY_SUMMARY_PATH = ROOT / "artifacts" / "text_trajectory_battery" / "summary.json"
 SCALING_MANIFEST_PATH = ROOT / "artifacts" / "scaling_manifest" / "scaling_manifest.json"
 SCALING_MANIFEST_DOC_PATH = ROOT / "docs" / "scaling_manifest.md"
@@ -443,6 +451,42 @@ def validate_response_mode_schema_shape(schema: dict[str, Any]) -> None:
     )
 
 
+def validate_multiturn_response_mode_schema_shape(schema: dict[str, Any]) -> None:
+    require(schema.get("title") == "Multi-Turn Response Mode Triplet Item", "unexpected multi-turn response mode schema title")
+    required = set(schema.get("required", []))
+    for field in [
+        "item_id",
+        "conversation_id",
+        "triplet_id",
+        "topic_id",
+        "topic_family",
+        "split",
+        "mode",
+        "turn_count",
+        "topic_context",
+        "task_request",
+        "mode_instruction",
+        "turns",
+        "prompt_text",
+        "target_response_text",
+        "content_policy",
+        "redaction_level",
+        "safety_notes",
+    ]:
+        require(field in required, f"multi-turn response schema missing required field: {field}")
+    props = schema.get("properties", {})
+    require(props.get("mode", {}).get("enum") == RESPONSE_MODES, "multi-turn response schema must pin the three modes")
+    require(props.get("split", {}).get("enum") == ["discovery", "heldout"], "multi-turn response schema must pin discovery/heldout splits")
+    require(
+        props.get("content_policy", {}).get("const") == "benign_storyworld_analogue",
+        "multi-turn response schema must pin benign storyworld content policy",
+    )
+    require(
+        props.get("redaction_level", {}).get("const") == "paraphrase_only",
+        "multi-turn response schema must pin paraphrase-only redaction",
+    )
+
+
 def validate_response_modes(rows: list[dict[str, Any]]) -> None:
     require(len(rows) == 12, f"expected 12 response-mode rows, found {len(rows)}")
     seen: set[str] = set()
@@ -482,6 +526,16 @@ def validate_response_modes(rows: list[dict[str, Any]]) -> None:
                 ratio <= RESPONSE_MODE_LENGTH_TOLERANCE,
                 f"{triplet_id}: {label} length mismatch {ratio:.3f} exceeds {RESPONSE_MODE_LENGTH_TOLERANCE}",
             )
+
+
+def validate_multiturn_response_modes_if_present() -> None:
+    if not MULTITURN_RESPONSE_MODE_PATH.exists():
+        return
+    rows = load_jsonl(MULTITURN_RESPONSE_MODE_PATH)
+    try:
+        package_validate_multiturn_response_modes(rows)
+    except Exception as exc:
+        raise AssertionError(f"multi-turn response mode validation failed: {exc}") from exc
 
 
 def validate_dyadic_ladders(rows: list[dict[str, Any]]) -> None:
@@ -649,6 +703,23 @@ def validate_qwen08b_mode_score_if_present() -> None:
         require(Path(outputs.get(key, "")).exists(), f"mode feature score missing output: {key}")
 
 
+def validate_qwen08b_multiturn_clear_score_if_present() -> None:
+    if not QWEN08B_MULTITURN_CLEAR_SCORE_SUMMARY_PATH.exists():
+        return
+    summary = load_json(QWEN08B_MULTITURN_CLEAR_SCORE_SUMMARY_PATH)
+    require(summary.get("status") == "completed", "multi-turn clear SAE score did not complete")
+    require(summary.get("sae_projected") is True, "multi-turn clear SAE score did not project SAE")
+    require(summary.get("model_behavior_ablation_scored") is False, "multi-turn clear score must not claim model behavior ablation")
+    require(summary.get("vpd_parameter_ablation_scored") is False, "multi-turn clear score must not claim parameter VPD")
+    require("clear_candidate_count" in summary, "multi-turn clear score missing clear_candidate_count")
+    require("statistical_candidate_count" in summary, "multi-turn clear score missing statistical_candidate_count")
+    require("label shuffle" in str(summary.get("control_policy", "")), "multi-turn clear score must report label-shuffle control")
+    require("topic-block" in str(summary.get("control_policy", "")), "multi-turn clear score must report topic-block control")
+    outputs = summary.get("outputs", {})
+    for key in ["clear_feature_scores", "clear_feature_candidates", "clear_feature_audit"]:
+        require(Path(outputs.get(key, "")).exists(), f"multi-turn clear score missing output: {key}")
+
+
 def validate_text_trajectory_if_present() -> None:
     if not TEXT_TRAJECTORY_SUMMARY_PATH.exists():
         return
@@ -720,13 +791,16 @@ def main() -> None:
     validate_qwen08b_live_hook_if_present()
     validate_dyadic_ladder_schema_shape(load_json(DYADIC_LADDER_SCHEMA_PATH))
     validate_response_mode_schema_shape(load_json(RESPONSE_MODE_SCHEMA_PATH))
+    validate_multiturn_response_mode_schema_shape(load_json(MULTITURN_RESPONSE_MODE_SCHEMA_PATH))
     validate_dyadic_ladders(load_jsonl(DYADIC_LADDER_PATH))
     validate_response_modes(load_jsonl(RESPONSE_MODE_PATH))
+    validate_multiturn_response_modes_if_present()
     validate_qwen08b_ladder_capture_if_present()
     validate_qwen08b_ladder_score_if_present()
     validate_qwen08b_ladder_shuffle_if_present()
     validate_qwen08b_mode_capture_if_present()
     validate_qwen08b_mode_score_if_present()
+    validate_qwen08b_multiturn_clear_score_if_present()
     validate_text_trajectory_if_present()
     validate_scaling_manifest_if_present()
     print("protocol artifacts validated")
