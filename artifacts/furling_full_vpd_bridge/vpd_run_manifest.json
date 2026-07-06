@@ -15,13 +15,38 @@
   "claim_boundary": "Prepared full-VPD bridge only; no parameter decomposition is claimed unless the capped runner completes and emits a VPD runner summary.",
   "decomposition_method": {
     "claims_goodfire_vpd": false,
+    "kernel_surface": [
+      {
+        "name": "rank_one_linear_component",
+        "python_api": "param_decomp.accel.score_rank_one_linear_components",
+        "rust_api": "param_decomp_accel.score_rank_one_linear_components",
+        "status": "installed_ready"
+      },
+      {
+        "input_shape": "CSR group map over rank-one component indices",
+        "name": "grouped_rank_k_component",
+        "python_api": "param_decomp.accel.score_component_groups",
+        "rust_api": "param_decomp_accel.score_component_groups",
+        "status": "source_added_pending_extension_rebuild"
+      },
+      {
+        "input_shape": "feature/component scores plus label/covariate columns",
+        "name": "label_contrast_controls",
+        "status": "planned"
+      },
+      {
+        "input_shape": "checkpoint-indexed SAE/VPD feature tables",
+        "name": "trajectory_nulls",
+        "status": "planned"
+      }
+    ],
     "kind": "python_orchestrated_rust_rank_one_scoring",
     "rust_benchmark": "D:\\projects\\VDP\\scripts\\benchmark_accel_scoring.py",
     "rust_extension": "param_decomp_accel",
     "scoring_backend": "rust",
     "script": "D:\\projects\\VDP\\scripts\\run_hrm_text_vpd_full.py"
   },
-  "generated_at_utc": "2026-07-06T22:36:24.144669+00:00",
+  "generated_at_utc": "2026-07-06T23:00:33.480807+00:00",
   "gpu_python": "C:\\Python311\\python.exe",
   "label_manifest": "C:\\projects\\FurlingExperiments\\artifacts\\furling_full_vpd_bridge\\vpd_label_manifest.jsonl",
   "model_family": "HRM-Text-1B",

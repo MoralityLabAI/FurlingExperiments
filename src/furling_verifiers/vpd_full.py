@@ -28,6 +28,31 @@ def prepare_full_vpd_bridge(args: Namespace) -> int:
             "rust_extension": "param_decomp_accel",
             "rust_benchmark": str(args.vpd_repo / "scripts" / "benchmark_accel_scoring.py"),
             "scoring_backend": "rust",
+            "kernel_surface": [
+                {
+                    "name": "rank_one_linear_component",
+                    "status": "installed_ready",
+                    "python_api": "param_decomp.accel.score_rank_one_linear_components",
+                    "rust_api": "param_decomp_accel.score_rank_one_linear_components",
+                },
+                {
+                    "name": "grouped_rank_k_component",
+                    "status": "source_added_pending_extension_rebuild",
+                    "python_api": "param_decomp.accel.score_component_groups",
+                    "rust_api": "param_decomp_accel.score_component_groups",
+                    "input_shape": "CSR group map over rank-one component indices",
+                },
+                {
+                    "name": "label_contrast_controls",
+                    "status": "planned",
+                    "input_shape": "feature/component scores plus label/covariate columns",
+                },
+                {
+                    "name": "trajectory_nulls",
+                    "status": "planned",
+                    "input_shape": "checkpoint-indexed SAE/VPD feature tables",
+                },
+            ],
             "claims_goodfire_vpd": False,
         },
         "artifact_root": str(args.out_dir),
@@ -203,6 +228,17 @@ def _write_report(path: Path, manifest: dict[str, Any], label_rows: list[dict[st
     ]
     for label, count in top_labels:
         lines.append(f"| `{label}` | {count} |")
+    lines.extend(
+        [
+            "",
+            "## Rust Kernel Surface",
+            "",
+            "| kernel | status |",
+            "|---|---|",
+        ]
+    )
+    for kernel in manifest["decomposition_method"]["kernel_surface"]:
+        lines.append(f"| `{kernel['name']}` | `{kernel['status']}` |")
     lines.extend(
         [
             "",

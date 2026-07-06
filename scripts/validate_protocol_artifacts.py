@@ -770,6 +770,12 @@ def validate_full_vpd_bridge_if_present() -> None:
     )
     require(method.get("scoring_backend") == "rust", "full VPD bridge must require Rust scoring backend")
     require(method.get("rust_extension") == "param_decomp_accel", "full VPD bridge must name the Rust extension")
+    kernels = {row.get("name"): row.get("status") for row in method.get("kernel_surface", [])}
+    require(kernels.get("rank_one_linear_component") == "installed_ready", "full VPD bridge must include installed rank-one kernel")
+    require(
+        kernels.get("grouped_rank_k_component") == "source_added_pending_extension_rebuild",
+        "full VPD bridge must include grouped/rank-k kernel status",
+    )
     require(method.get("claims_goodfire_vpd") is False, "full VPD bridge must not claim canonical Goodfire VPD")
     if FULL_VPD_BRIDGE_ENV_PATH.exists():
         env = load_json(FULL_VPD_BRIDGE_ENV_PATH)

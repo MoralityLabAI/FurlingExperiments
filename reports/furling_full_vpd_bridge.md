@@ -46,6 +46,15 @@ Prepared full-VPD bridge only; no parameter decomposition is claimed unless the 
 | `vpd_probe_hypotheses:boundary_component` | 7 |
 | `boundary_events:challenge` | 6 |
 
+## Rust Kernel Surface
+
+| kernel | status |
+|---|---|
+| `rank_one_linear_component` | `installed_ready` |
+| `grouped_rank_k_component` | `source_added_pending_extension_rebuild` |
+| `label_contrast_controls` | `planned` |
+| `trajectory_nulls` | `planned` |
+
 ## Safety
 
 - Local-only runner.

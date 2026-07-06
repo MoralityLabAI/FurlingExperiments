@@ -86,6 +86,9 @@ def test_prepare_full_vpd_bridge_writes_label_manifest(tmp_path: Path) -> None:
     assert manifest["vpd_definition"] == "adVersarial Parameter Decomposition"
     assert manifest["decomposition_method"]["scoring_backend"] == "rust"
     assert manifest["decomposition_method"]["rust_extension"] == "param_decomp_accel"
+    kernels = {row["name"]: row["status"] for row in manifest["decomposition_method"]["kernel_surface"]}
+    assert kernels["rank_one_linear_component"] == "installed_ready"
+    assert kernels["grouped_rank_k_component"] == "source_added_pending_extension_rebuild"
     assert manifest["rust_scoring_python"].endswith("python.exe")
     assert manifest["gpu_python"].endswith("python.exe")
     assert manifest["safety_envelope"]["paraphrase_seed_data"] is True
