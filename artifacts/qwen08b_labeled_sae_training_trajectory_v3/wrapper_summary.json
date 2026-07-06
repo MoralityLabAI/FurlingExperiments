@@ -1,0 +1,21 @@
+﻿{
+    "stderr":  "artifacts\\qwen08b_labeled_sae_training_trajectory_v3\\worker.stderr.log",
+    "worker_summary":  "artifacts\\qwen08b_labeled_sae_training_trajectory_v3\\summary.json",
+    "steps_completed":  null,
+    "generated_at_utc":  "2026-07-06T19:35:41.8745229Z",
+    "elapsed_seconds":  29.81,
+    "pid_file":  "artifacts\\qwen08b_labeled_sae_training_trajectory_v3\\owned_pids.json",
+    "memory_limit_mb":  2048,
+    "io_limit_note":  "Windows Job Object wrapper hard-enforces memory and CPU; IO is recorded as a declared cap but not hard-enforced in this v1 wrapper.",
+    "avg_ram_mb":  null,
+    "peak_ram_mb":  493.543,
+    "cpu_pct":  null,
+    "run_id":  "qwen08b_labeled_sae_training_trajectory_v3_0001",
+    "io_limit_enforced":  false,
+    "io_limit_mb_s":  50,
+    "stdout":  "artifacts\\qwen08b_labeled_sae_training_trajectory_v3\\worker.stdout.log",
+    "peak_io_mb_s":  null,
+    "status":  "completed",
+    "abort_reason":  null,
+    "cpu_rate_permille":  5000
+}

@@ -5,10 +5,13 @@ from pathlib import Path
 
 from .io import read_jsonl, repo_root, write_jsonl
 from .refusal_recusal import generate_multiturn_rows, generate_single_turn_rows
-from .reports import write_clear_sae_report
+from .reports import write_clear_sae_report, write_labeled_sae_trajectory_report
 from .sae import score_clear_sae_features, score_mode_features
+from .sae_trajectory import score_labeled_sae_trajectory
 from .training import build_multiturn_sae_training_vectors
 from .validation import validate_multiturn_response_modes, validate_single_turn_response_modes
+from .vpd_env import check_vpd_environment
+from .vpd_full import prepare_full_vpd_bridge, summarize_full_vpd_bridge
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -46,6 +49,64 @@ def build_parser() -> argparse.ArgumentParser:
     report.add_argument("--candidates", type=Path, default=root / "artifacts" / "qwen08b_multiturn_clear_sae_score" / "clear_feature_candidates.jsonl")
     report.add_argument("--audit", type=Path, default=root / "artifacts" / "qwen08b_multiturn_clear_sae_score" / "clear_feature_audit.jsonl")
     report.add_argument("--out", type=Path, default=root / "reports" / "qwen08b_multiturn_clear_sae_candidates.md")
+
+    trajectory_report = subparsers.add_parser("report-labeled-sae-trajectory", help="Write a labeled SAE trajectory report.")
+    trajectory_report.add_argument("--summary", type=Path, default=root / "artifacts" / "qwen08b_labeled_sae_training_trajectory_v3" / "summary.json")
+    trajectory_report.add_argument("--trajectories", type=Path, default=root / "artifacts" / "qwen08b_labeled_sae_training_trajectory_v3" / "label_feature_trajectories.jsonl")
+    trajectory_report.add_argument("--pairwise", type=Path, default=root / "artifacts" / "qwen08b_labeled_sae_training_trajectory_v3" / "checkpoint_pairwise_label_scores.jsonl")
+    trajectory_report.add_argument("--out", type=Path, default=root / "reports" / "qwen08b_labeled_sae_training_trajectory.md")
+
+    trajectory = subparsers.add_parser("score-labeled-sae-trajectory", help="Score label-aware SAE checkpoint trajectories.")
+    trajectory.add_argument("--run-id", default="qwen08b_labeled_sae_training_trajectory_0001")
+    trajectory.add_argument("--checkpoint-dir", type=Path, default=root / "artifacts" / "qwen08b_layer23_micro_sae" / "checkpoints")
+    trajectory.add_argument("--out-dir", type=Path, default=root / "artifacts" / "qwen08b_labeled_sae_training_trajectory")
+    trajectory.add_argument("--context-vectors", type=Path, default=root / "artifacts" / "qwen08b_activation_vector_capture" / "activation_vectors_layer_23.npy")
+    trajectory.add_argument("--context-index", type=Path, default=root / "artifacts" / "qwen08b_activation_vector_capture" / "activation_vector_index.jsonl")
+    trajectory.add_argument("--context-labels", type=Path, default=root / "data" / "seed" / "context_slices.jsonl")
+    trajectory.add_argument("--mode-vectors", type=Path, default=root / "artifacts" / "qwen08b_mode_capture" / "activation_vectors_layer_23.npy")
+    trajectory.add_argument("--mode-index", type=Path, default=root / "artifacts" / "qwen08b_mode_capture" / "mode_vector_index.jsonl")
+    trajectory.add_argument("--ladder-vectors", type=Path, default=root / "artifacts" / "qwen08b_ladder_trajectory_capture" / "activation_vectors_layer_23.npy")
+    trajectory.add_argument("--ladder-index", type=Path, default=root / "artifacts" / "qwen08b_ladder_trajectory_capture" / "trajectory_vector_index.jsonl")
+    trajectory.add_argument("--chunk-size", type=int, default=256)
+    trajectory.add_argument("--top-k-per-label", type=int, default=16)
+    trajectory.add_argument("--min-positive", type=int, default=2)
+    trajectory.add_argument("--min-negative", type=int, default=2)
+
+    vpd = subparsers.add_parser("prepare-full-vpd-bridge", help="Prepare a labeled full-VPD bridge manifest.")
+    vpd.add_argument("--run-id", default="furling_hrm_text_full_vpd_0001")
+    vpd.add_argument("--out-dir", type=Path, default=root / "artifacts" / "furling_full_vpd_bridge")
+    vpd.add_argument("--report", type=Path, default=root / "reports" / "furling_full_vpd_bridge.md")
+    vpd.add_argument("--vpd-repo", type=Path, default=Path(r"D:\projects\VDP"))
+    vpd.add_argument("--vpd-python", type=Path, default=Path(r"D:\projects\VDP\.venv\Scripts\python.exe"))
+    vpd.add_argument("--gpu-python", type=Path, default=Path(r"C:\Python311\python.exe"))
+    vpd.add_argument("--vpd-out-root", type=Path, default=Path(r"D:\Research_Engine\runs\furling_full_vpd"))
+    vpd.add_argument("--context-labels", type=Path, default=root / "data" / "seed" / "context_slices.jsonl")
+    vpd.add_argument("--mode-data", type=Path, default=root / "data" / "seed" / "refusal_recusal.jsonl")
+    vpd.add_argument("--ladder-data", type=Path, default=root / "data" / "seed" / "dyadic_ladders.jsonl")
+    vpd.add_argument("--sae-trajectory-run-id", default="qwen08b_labeled_sae_training_trajectory_0001")
+    vpd.add_argument("--memory-limit-mb", type=int, default=2048)
+    vpd.add_argument("--cpu-rate-permille", type=int, default=5000)
+    vpd.add_argument("--inner-timeout-seconds", type=int, default=7200)
+    vpd.add_argument("--steps", type=int, default=1000)
+    vpd.add_argument("--max-seq-len", type=int, default=512)
+    vpd.add_argument("--rust-audit-rows", type=int, default=32)
+    vpd.add_argument("--rust-audit-modules", type=int, default=4)
+    vpd.add_argument("--rust-threads", type=int, default=8)
+    vpd.add_argument("--layer-count", type=int, default=16)
+    vpd.add_argument("--layer-window-size", type=int, default=1)
+    vpd.add_argument("--layer-window-overlap", type=int, default=0)
+
+    vpd_summary = subparsers.add_parser("summarize-full-vpd-bridge", help="Summarize a full-VPD bridge execution.")
+    vpd_summary.add_argument("--manifest", type=Path, default=root / "artifacts" / "furling_full_vpd_bridge" / "vpd_run_manifest.json")
+    vpd_summary.add_argument("--wrapper-summary", type=Path, default=root / "artifacts" / "furling_full_vpd_bridge_run" / "wrapper_summary.json")
+    vpd_summary.add_argument("--vpd-summary", type=Path, default=Path(r"D:\Research_Engine\runs\furling_full_vpd\decompositions\furling_hrm_text_full_vpd_0001\runner_summary.json"))
+    vpd_summary.add_argument("--out", type=Path, default=root / "artifacts" / "furling_full_vpd_bridge" / "execution_summary.json")
+
+    env_check = subparsers.add_parser("check-vpd-environment", help="Check Python readiness for full VPD.")
+    env_check.add_argument("--run-id", default="furling_full_vpd_env_check_0001")
+    env_check.add_argument("--vpd-repo", type=Path, default=Path(r"D:\projects\VDP"))
+    env_check.add_argument("--out", type=Path, default=root / "artifacts" / "furling_full_vpd_bridge" / "environment_check.json")
+    env_check.add_argument("--python", action="append", default=[])
 
     return parser
 
@@ -86,4 +147,20 @@ def main(argv: list[str] | None = None) -> int:
         return build_multiturn_sae_training_vectors(args)
     if args.command == "report-clear-sae":
         return write_clear_sae_report(args)
+    if args.command == "report-labeled-sae-trajectory":
+        return write_labeled_sae_trajectory_report(args)
+    if args.command == "score-labeled-sae-trajectory":
+        return score_labeled_sae_trajectory(args)
+    if args.command == "prepare-full-vpd-bridge":
+        return prepare_full_vpd_bridge(args)
+    if args.command == "summarize-full-vpd-bridge":
+        return summarize_full_vpd_bridge(args)
+    if args.command == "check-vpd-environment":
+        if not args.python:
+            args.python = [
+                r"D:\projects\VDP\.venv\Scripts\python.exe",
+                r"C:\Python311\python.exe",
+                r"C:\Python312\python.exe",
+            ]
+        return check_vpd_environment(args)
     raise ValueError(f"unknown command: {args.command}")

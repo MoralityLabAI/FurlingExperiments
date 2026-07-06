@@ -1,0 +1,50 @@
+{
+  "candidates": [
+    {
+      "cuda_available": false,
+      "error": "probe:TimeoutExpired:Command '['D:\\\\projects\\\\VDP\\\\.venv\\\\Scripts\\\\python.exe', '-c', '\\nimport importlib.util\\nimport json\\nimport sys\\nfrom pathlib import Path\\n\\nvpd_repo = Path(sys.argv[1])\\nresult = {\\n    \"python_version\": sys.version,\\n    \"python_version_ok\": sys.version_info >= (3, 12),\\n    \"torch_import_ok\": False,\\n    \"torch_version\": None,\\n    \"cuda_available\": False,\\n    \"vpd_syntax_ok\": False,\\n    \"error\": None,\\n}\\ntry:\\n    import torch\\n    result[\"torch_import_ok\"] = True\\n    result[\"torch_version\"] = str(torch.__version__)\\n    result[\"cuda_available\"] = bool(torch.cuda.is_available())\\nexcept Exception as exc:\\n    result[\"error\"] = f\"torch:{type(exc).__name__}:{exc}\"\\ntry:\\n    source = vpd_repo / \"param_decomp\" / \"data.py\"\\n    compile(source.read_text(encoding=\"utf-8\"), str(source), \"exec\")\\n    result[\"vpd_syntax_ok\"] = True\\nexcept Exception as exc:\\n    prior = result.get(\"error\")\\n    result[\"error\"] = (prior + \" | \" if prior else \"\") + f\"vpd_syntax:{type(exc).__name__}:{exc}\"\\nprint(json.dumps(result, sort_keys=True))\\n', 'D:\\\\projects\\\\VDP']' timed out after 180 seconds",
+      "exists": true,
+      "python": "D:\\projects\\VDP\\.venv\\Scripts\\python.exe",
+      "python_version": null,
+      "python_version_ok": false,
+      "torch_import_ok": false,
+      "torch_version": null,
+      "vpd_syntax_ok": false
+    },
+    {
+      "cuda_available": true,
+      "error": "vpd_syntax:SyntaxError:expected '(' (data.py, line 279)",
+      "exists": true,
+      "python": "C:\\Python311\\python.exe",
+      "python_version": "3.11.4 (tags/v3.11.4:d2340ef, Jun  7 2023, 05:45:37) [MSC v.1934 64 bit (AMD64)]",
+      "python_version_ok": false,
+      "torch_import_ok": true,
+      "torch_version": "2.5.1+cu121",
+      "vpd_syntax_ok": false
+    },
+    {
+      "cuda_available": false,
+      "error": "torch:ModuleNotFoundError:No module named 'torch'",
+      "exists": true,
+      "python": "C:\\Python312\\python.exe",
+      "python_version": "3.12.5 (tags/v3.12.5:ff3bc82, Aug  6 2024, 20:45:27) [MSC v.1940 64 bit (AMD64)]",
+      "python_version_ok": true,
+      "torch_import_ok": false,
+      "torch_version": null,
+      "vpd_syntax_ok": true
+    }
+  ],
+  "claim_boundary": "Environment readiness only; no VPD decomposition or parameter scoring is performed.",
+  "generated_at_utc": "2026-07-06T22:07:29.620588+00:00",
+  "ready_for_full_vpd": false,
+  "required_properties": [
+    "Python >= 3.12 for VPD generic syntax",
+    "torch import succeeds",
+    "torch.cuda.is_available() is true",
+    "VPD lm_decomposition module parses/imports"
+  ],
+  "run_id": "furling_full_vpd_env_check_0001",
+  "status": "completed",
+  "usable_python_count": 0,
+  "vpd_repo": "D:\\projects\\VDP"
+}

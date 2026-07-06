@@ -1,0 +1,13 @@
+{"checkpoints": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_layer23_micro_sae\\checkpoints", "event": "start", "run_id": "qwen08b_labeled_sae_training_trajectory_v3_0001", "ts": "2026-07-06T19:35:12.507342+00:00"}
+{"event": "checkpoint_start", "path": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_layer23_micro_sae\\checkpoints\\step_0001.pt", "step": 1, "ts": "2026-07-06T19:35:31.799248+00:00"}
+{"event": "checkpoint_complete", "step": 1, "ts": "2026-07-06T19:35:32.302930+00:00"}
+{"event": "checkpoint_start", "path": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_layer23_micro_sae\\checkpoints\\step_0020.pt", "step": 20, "ts": "2026-07-06T19:35:32.460338+00:00"}
+{"event": "checkpoint_complete", "step": 20, "ts": "2026-07-06T19:35:34.007494+00:00"}
+{"event": "checkpoint_start", "path": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_layer23_micro_sae\\checkpoints\\step_0040.pt", "step": 40, "ts": "2026-07-06T19:35:34.085880+00:00"}
+{"event": "checkpoint_complete", "step": 40, "ts": "2026-07-06T19:35:34.482598+00:00"}
+{"event": "checkpoint_start", "path": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_layer23_micro_sae\\checkpoints\\step_0060.pt", "step": 60, "ts": "2026-07-06T19:35:34.629599+00:00"}
+{"event": "checkpoint_complete", "step": 60, "ts": "2026-07-06T19:35:35.524813+00:00"}
+{"event": "checkpoint_start", "path": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_layer23_micro_sae\\checkpoints\\step_0080.pt", "step": 80, "ts": "2026-07-06T19:35:35.597806+00:00"}
+{"event": "checkpoint_complete", "step": 80, "ts": "2026-07-06T19:35:36.152690+00:00"}
+{"event": "complete", "summary": "artifacts\\qwen08b_labeled_sae_training_trajectory_v3\\summary.json", "ts": "2026-07-06T19:35:36.533663+00:00"}
+{"event": "cleanup_complete", "ts": "2026-07-06T19:35:37.451662+00:00"}

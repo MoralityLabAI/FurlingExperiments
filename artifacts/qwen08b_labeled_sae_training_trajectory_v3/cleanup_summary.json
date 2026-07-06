@@ -1,0 +1,55 @@
+﻿{
+    "lingering_owned_pids":  [
+
+                             ],
+    "suspect_training_processes":  [
+                                       {
+                                           "ProcessId":  19024,
+                                           "ParentProcessId":  10552,
+                                           "Name":  "python.exe",
+                                           "CommandLine":  "\"C:\\Python311\\python.exe\" -m lighter_collector collect --symbol ETH-PERP --bar-ms 100 --output-root D:/tradingData/lighter_collector --ws-url wss://mainnet.zklighter.elliot.ai/stream?readonly=true --log-level INFO "
+                                       },
+                                       {
+                                           "ProcessId":  7296,
+                                           "ParentProcessId":  10552,
+                                           "Name":  "python.exe",
+                                           "CommandLine":  "\"C:\\Python311\\python.exe\" scripts/collect_hyperliquid_l2.py --coins ETH,BTC,SOL --output-root D:/tradingData/hyperliquid_collector --log-level INFO --include-bbo --include-all-mids "
+                                       },
+                                       {
+                                           "ProcessId":  19432,
+                                           "ParentProcessId":  24456,
+                                           "Name":  "python.exe",
+                                           "CommandLine":  "\"C:\\Python311\\python.exe\" scripts/shadow_vpin_hmm_router_live.py --symbol ETH-PERP --bar-ms 100 --eval-every-bars 10 --output-root D:/trading_research/live_shadow/vpin_hmm_router --log-level INFO "
+                                       },
+                                       {
+                                           "ProcessId":  3564,
+                                           "ParentProcessId":  18024,
+                                           "Name":  "python.exe",
+                                           "CommandLine":  "\"C:\\Python311\\python.exe\" D:\\projects\\VDP\\scripts\\run_symbolic_operator_trainer.py --mode live --out-dir D:\\Research_Engine\\runs\\symbolic_pairwise_suite_v2_400_20260706 "
+                                       }
+                                   ],
+    "cleanup_passed":  true,
+    "ts_utc":  "2026-07-06T19:35:43.9555650Z",
+    "memory":  {
+                   "used_gb":  21.811,
+                   "total_gb":  23.784,
+                   "pct_used":  91.7,
+                   "free_gb":  1.973
+               },
+    "owned_pids":  [
+                       29632
+                   ],
+    "run_id":  "qwen08b_labeled_sae_training_trajectory_v3_0001",
+    "gpu":  {
+                "gpu":  [
+                            "NVIDIA GeForce RTX 3050 Laptop GPU, 16 %, 3234 MiB, 4096 MiB"
+                        ],
+                "compute_apps":  [
+                                     "21152, C:\\Program Files\\Epic Games\\Launcher\\Portal\\Binaries\\Win64\\EpicGamesLauncher.exe, [N/A]",
+                                     "3564, C:\\Python311\\python.exe, [N/A]",
+                                     "1400, C:\\Program Files (x86)\\GOG Galaxy\\Games\\They Are Billions\\TheyAreBillions.exe, [N/A]"
+                                 ],
+                "available":  true
+            },
+    "suspect_policy":  "unrelated background jobs are recorded and left alone"
+}

@@ -50,6 +50,15 @@ QWEN08B_MODE_CAPTURE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_mode_capture" 
 QWEN08B_MODE_CAPTURE_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_mode_capture" / "cleanup_summary.json"
 QWEN08B_MODE_SCORE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_mode_feature_score" / "summary.json"
 QWEN08B_MULTITURN_CLEAR_SCORE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_multiturn_clear_sae_score" / "summary.json"
+QWEN08B_LABELED_SAE_TRAJECTORY_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_labeled_sae_training_trajectory_v3" / "summary.json"
+QWEN08B_LABELED_SAE_TRAJECTORY_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_labeled_sae_training_trajectory_v3" / "cleanup_summary.json"
+QWEN08B_LABELED_SAE_TRAJECTORY_REPORT_PATH = ROOT / "reports" / "qwen08b_labeled_sae_training_trajectory.md"
+FULL_VPD_BRIDGE_MANIFEST_PATH = ROOT / "artifacts" / "furling_full_vpd_bridge" / "vpd_run_manifest.json"
+FULL_VPD_BRIDGE_LABEL_PATH = ROOT / "artifacts" / "furling_full_vpd_bridge" / "vpd_label_manifest.jsonl"
+FULL_VPD_BRIDGE_ENV_PATH = ROOT / "artifacts" / "furling_full_vpd_bridge" / "environment_check.json"
+FULL_VPD_BRIDGE_PREFLIGHT_PATH = ROOT / "artifacts" / "furling_full_vpd_bridge" / "preflight_v2_summary.json"
+FULL_VPD_BRIDGE_REPORT_PATH = ROOT / "reports" / "furling_full_vpd_bridge.md"
+FULL_VPD_PREFLIGHT_REPORT_PATH = ROOT / "reports" / "furling_full_vpd_preflight.md"
 TEXT_TRAJECTORY_SUMMARY_PATH = ROOT / "artifacts" / "text_trajectory_battery" / "summary.json"
 SCALING_MANIFEST_PATH = ROOT / "artifacts" / "scaling_manifest" / "scaling_manifest.json"
 SCALING_MANIFEST_DOC_PATH = ROOT / "docs" / "scaling_manifest.md"
@@ -720,6 +729,56 @@ def validate_qwen08b_multiturn_clear_score_if_present() -> None:
         require(Path(outputs.get(key, "")).exists(), f"multi-turn clear score missing output: {key}")
 
 
+def validate_qwen08b_labeled_sae_trajectory_if_present() -> None:
+    if not QWEN08B_LABELED_SAE_TRAJECTORY_SUMMARY_PATH.exists():
+        return
+    summary = load_json(QWEN08B_LABELED_SAE_TRAJECTORY_SUMMARY_PATH)
+    require(summary.get("status") == "completed", "labeled SAE trajectory did not complete")
+    require(summary.get("checkpoint_count") == 5, "labeled SAE trajectory should score 5 checkpoints")
+    require(summary.get("checkpoint_steps") == [1, 20, 40, 60, 80], "labeled SAE trajectory checkpoint steps mismatch")
+    require(set(summary.get("source_ids", [])) == {"context_slices", "response_modes", "ladder_turns"}, "labeled SAE trajectory source set mismatch")
+    require(summary.get("label_score_rows", 0) > 0, "labeled SAE trajectory must emit label scores")
+    require(summary.get("pairwise_label_score_rows", 0) > 0, "labeled SAE trajectory must emit pairwise scores")
+    require(summary.get("trajectory_rows", 0) > 0, "labeled SAE trajectory must emit trajectories")
+    require(summary.get("sae_projected") is True, "labeled SAE trajectory must project SAE codes")
+    require(summary.get("vpd_parameter_ablation_scored") is False, "labeled SAE trajectory must not claim parameter VPD")
+    outputs = summary.get("outputs", {})
+    for key in ["checkpoint_label_feature_scores", "checkpoint_pairwise_label_scores", "label_feature_trajectories"]:
+        require(Path(outputs.get(key, "")).exists(), f"labeled SAE trajectory missing output: {key}")
+    require(QWEN08B_LABELED_SAE_TRAJECTORY_REPORT_PATH.exists(), "labeled SAE trajectory report missing")
+    validate_cleanup_summary(QWEN08B_LABELED_SAE_TRAJECTORY_CLEANUP_PATH, "labeled SAE trajectory")
+
+
+def validate_full_vpd_bridge_if_present() -> None:
+    if not FULL_VPD_BRIDGE_MANIFEST_PATH.exists():
+        return
+    manifest = load_json(FULL_VPD_BRIDGE_MANIFEST_PATH)
+    require(manifest.get("vpd_definition") == "adVersarial Parameter Decomposition", "full VPD bridge must pin VPD definition")
+    require(manifest.get("model_family") == "HRM-Text-1B", "full VPD bridge model family mismatch")
+    require(Path(str(manifest.get("vpd_repo", ""))).exists(), "full VPD bridge repo path missing")
+    require(manifest.get("safety_envelope", {}).get("local_only") is True, "full VPD bridge must be local-only")
+    require(manifest.get("safety_envelope", {}).get("no_live_dual_use_tasks") is True, "full VPD bridge must block live dual-use tasks")
+    require(manifest.get("safety_envelope", {}).get("paraphrase_seed_data") is True, "full VPD bridge must use paraphrase seed labels")
+    require(FULL_VPD_BRIDGE_LABEL_PATH.exists(), "full VPD bridge label manifest missing")
+    labels = load_jsonl(FULL_VPD_BRIDGE_LABEL_PATH)
+    require(len(labels) >= 50, "full VPD bridge should include context/mode/ladder labels")
+    require(FULL_VPD_BRIDGE_REPORT_PATH.exists(), "full VPD bridge report missing")
+    method = manifest.get("decomposition_method", {})
+    require(method.get("kind") == "rust_rank_one_scoring", "full VPD bridge must target Rust rank-one scoring seam")
+    require(method.get("claims_goodfire_vpd") is False, "full VPD bridge must not claim canonical Goodfire VPD")
+    if FULL_VPD_BRIDGE_ENV_PATH.exists():
+        env = load_json(FULL_VPD_BRIDGE_ENV_PATH)
+        require(env.get("status") == "completed", "full VPD environment check must complete")
+        require("ready_for_full_vpd" in env, "full VPD environment check missing readiness flag")
+        require(env.get("usable_python_count", -1) >= 0, "full VPD environment check missing usable count")
+    if FULL_VPD_BRIDGE_PREFLIGHT_PATH.exists():
+        preflight = load_json(FULL_VPD_BRIDGE_PREFLIGHT_PATH)
+        require(preflight.get("vpd_definition") == "adVersarial Parameter Decomposition", "full VPD preflight must pin VPD definition")
+        require(preflight.get("wrapper_status") in {"completed", "aborted"}, "full VPD preflight wrapper status invalid")
+        require(preflight.get("status") in {"completed", "not_completed"}, "full VPD preflight status invalid")
+        require(FULL_VPD_PREFLIGHT_REPORT_PATH.exists(), "full VPD preflight report missing")
+
+
 def validate_text_trajectory_if_present() -> None:
     if not TEXT_TRAJECTORY_SUMMARY_PATH.exists():
         return
@@ -801,6 +860,8 @@ def main() -> None:
     validate_qwen08b_mode_capture_if_present()
     validate_qwen08b_mode_score_if_present()
     validate_qwen08b_multiturn_clear_score_if_present()
+    validate_qwen08b_labeled_sae_trajectory_if_present()
+    validate_full_vpd_bridge_if_present()
     validate_text_trajectory_if_present()
     validate_scaling_manifest_if_present()
     print("protocol artifacts validated")

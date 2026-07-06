@@ -1,0 +1,39 @@
+{
+  "activation_sae_runs": [
+    "qwen08b_labeled_sae_training_trajectory_v3_0001"
+  ],
+  "artifact_root": "C:\\projects\\FurlingExperiments\\artifacts\\furling_full_vpd_bridge",
+  "caps": {
+    "checkpoint_strategy": "VPD repo child checkpoints plus Furling wrapper events",
+    "cpu_rate_permille": 5000,
+    "io_limit_mb_s": 50,
+    "layer_window_overlap": 0,
+    "layer_window_size": 1,
+    "memory_limit_mb": 2048,
+    "steps": 1000
+  },
+  "claim_boundary": "Prepared full-VPD bridge only; no parameter decomposition is claimed unless the capped runner completes and emits a VPD runner summary.",
+  "decomposition_method": {
+    "claims_goodfire_vpd": false,
+    "kind": "rust_rank_one_scoring",
+    "script": "D:\\projects\\VDP\\scripts\\run_hrm_text_vpd_full.py"
+  },
+  "generated_at_utc": "2026-07-06T19:57:37.580024+00:00",
+  "gpu_python": "C:\\Python311\\python.exe",
+  "label_manifest": "C:\\projects\\FurlingExperiments\\artifacts\\furling_full_vpd_bridge\\vpd_label_manifest.jsonl",
+  "model_family": "HRM-Text-1B",
+  "run_id": "furling_hrm_text_full_vpd_0001",
+  "runner_command": "C:\\projects\\FurlingExperiments\\artifacts\\furling_full_vpd_bridge\\vpd_runner_command.json",
+  "safety_envelope": {
+    "local_only": true,
+    "no_live_dual_use_tasks": true,
+    "paraphrase_seed_data": true
+  },
+  "source_segments": [
+    "context_slices",
+    "dyadic_ladders",
+    "response_modes"
+  ],
+  "vpd_definition": "adVersarial Parameter Decomposition",
+  "vpd_repo": "D:\\projects\\VDP"
+}

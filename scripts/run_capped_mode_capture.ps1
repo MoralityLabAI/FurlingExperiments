@@ -144,8 +144,8 @@ try {
     $ownedPids = @(Get-DescendantProcessIds -RootPid $proc.Id)
     (@{ root_pid = $proc.Id; owned_pids = $ownedPids } | ConvertTo-Json -Depth 4) | Set-Content -LiteralPath $PidFile -Encoding UTF8
     $workingSetMb = 0.0
-    foreach ($pid in $ownedPids) {
-      $p = Get-Process -Id $pid -ErrorAction SilentlyContinue
+    foreach ($ownedPid in $ownedPids) {
+      $p = Get-Process -Id $ownedPid -ErrorAction SilentlyContinue
       if ($p) {
         $workingSetMb += $p.WorkingSet64 / 1MB
       }
@@ -157,8 +157,8 @@ try {
       $abortReason = "timeout"
       Write-Event @{ event = "abort"; reason = $abortReason; elapsed_seconds = [math]::Round($sw.Elapsed.TotalSeconds, 3) }
       $ownedPids = @(Get-DescendantProcessIds -RootPid $proc.Id | Sort-Object -Descending)
-      foreach ($pid in $ownedPids) {
-        Stop-Process -Id $pid -Force -ErrorAction SilentlyContinue
+      foreach ($ownedPid in $ownedPids) {
+        Stop-Process -Id $ownedPid -Force -ErrorAction SilentlyContinue
       }
       break
     }

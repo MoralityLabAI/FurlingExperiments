@@ -1,0 +1,145 @@
+{
+  "checkpoint_count": 5,
+  "checkpoint_steps": [
+    1,
+    20,
+    40,
+    60,
+    80
+  ],
+  "checkpoint_summaries": [
+    {
+      "label_count": 35,
+      "row_count": 15,
+      "source_id": "context_slices",
+      "step": 1,
+      "top_rows_emitted": 480
+    },
+    {
+      "label_count": 8,
+      "row_count": 12,
+      "source_id": "response_modes",
+      "step": 1,
+      "top_rows_emitted": 128
+    },
+    {
+      "label_count": 21,
+      "row_count": 48,
+      "source_id": "ladder_turns",
+      "step": 1,
+      "top_rows_emitted": 336
+    },
+    {
+      "label_count": 35,
+      "row_count": 15,
+      "source_id": "context_slices",
+      "step": 20,
+      "top_rows_emitted": 480
+    },
+    {
+      "label_count": 8,
+      "row_count": 12,
+      "source_id": "response_modes",
+      "step": 20,
+      "top_rows_emitted": 128
+    },
+    {
+      "label_count": 21,
+      "row_count": 48,
+      "source_id": "ladder_turns",
+      "step": 20,
+      "top_rows_emitted": 336
+    },
+    {
+      "label_count": 35,
+      "row_count": 15,
+      "source_id": "context_slices",
+      "step": 40,
+      "top_rows_emitted": 480
+    },
+    {
+      "label_count": 8,
+      "row_count": 12,
+      "source_id": "response_modes",
+      "step": 40,
+      "top_rows_emitted": 128
+    },
+    {
+      "label_count": 21,
+      "row_count": 48,
+      "source_id": "ladder_turns",
+      "step": 40,
+      "top_rows_emitted": 336
+    },
+    {
+      "label_count": 35,
+      "row_count": 15,
+      "source_id": "context_slices",
+      "step": 60,
+      "top_rows_emitted": 480
+    },
+    {
+      "label_count": 8,
+      "row_count": 12,
+      "source_id": "response_modes",
+      "step": 60,
+      "top_rows_emitted": 128
+    },
+    {
+      "label_count": 21,
+      "row_count": 48,
+      "source_id": "ladder_turns",
+      "step": 60,
+      "top_rows_emitted": 336
+    },
+    {
+      "label_count": 35,
+      "row_count": 15,
+      "source_id": "context_slices",
+      "step": 80,
+      "top_rows_emitted": 480
+    },
+    {
+      "label_count": 8,
+      "row_count": 12,
+      "source_id": "response_modes",
+      "step": 80,
+      "top_rows_emitted": 128
+    },
+    {
+      "label_count": 21,
+      "row_count": 48,
+      "source_id": "ladder_turns",
+      "step": 80,
+      "top_rows_emitted": 336
+    }
+  ],
+  "chunk_size": 256,
+  "claim_boundary": "Label-aware SAE training trajectories over saved activations only; labels are benign/paraphrase metadata and do not establish causal VPD effects.",
+  "generated_at_utc": "2026-07-06T19:35:36.519397+00:00",
+  "label_score_rows": 4720,
+  "outputs": {
+    "checkpoint_label_feature_scores": "artifacts\\qwen08b_labeled_sae_training_trajectory_v3\\checkpoint_label_feature_scores.jsonl",
+    "checkpoint_pairwise_label_scores": "artifacts\\qwen08b_labeled_sae_training_trajectory_v3\\checkpoint_pairwise_label_scores.jsonl",
+    "events": "artifacts\\qwen08b_labeled_sae_training_trajectory_v3\\events.jsonl",
+    "label_feature_trajectories": "artifacts\\qwen08b_labeled_sae_training_trajectory_v3\\label_feature_trajectories.jsonl",
+    "summary": "artifacts\\qwen08b_labeled_sae_training_trajectory_v3\\summary.json"
+  },
+  "pairwise_label_score_rows": 720,
+  "run_id": "qwen08b_labeled_sae_training_trajectory_v3_0001",
+  "sae_projected": true,
+  "source_ids": [
+    "context_slices",
+    "response_modes",
+    "ladder_turns"
+  ],
+  "source_row_counts": {
+    "context_slices": 15,
+    "ladder_turns": 48,
+    "response_modes": 12
+  },
+  "status": "completed",
+  "top_k_per_label": 16,
+  "trajectory_rows": 1110,
+  "vpd_parameter_ablation_scored": false
+}

@@ -1,0 +1,3 @@
+﻿{"ts":"2026-07-06T19:57:54.6778779Z","memory_limit_mb":2048,"steps":1,"rust_threads":2,"gpu_python":"C:\\Python311\\python.exe","cpu_rate_permille":5000,"worker":"D:\\projects\\VDP\\scripts\\run_hrm_text_vpd_full.py","timeout_seconds":900,"event":"start","vpd_repo":"D:\\projects\\VDP","run_id":"furling_hrm_text_full_vpd_preflight_v2_0001","layer_window_size":1}
+{"ts":"2026-07-06T19:57:54.8493396Z","event":"process_started","pid":30080}
+{"ts":"2026-07-06T20:10:34.1509633Z","abort_reason":null,"status":"completed","elapsed_seconds":759.2,"event":"wrapper_complete"}
