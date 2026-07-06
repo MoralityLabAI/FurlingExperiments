@@ -1,0 +1,4 @@
+﻿{"ts":"2026-07-06T18:40:39.0202961Z","event":"start","cpu_rate_permille":5000,"memory_limit_mb":2048,"shuffle_count":20,"timeout_seconds":300,"run_id":"qwen08b_clear_sae_score_smoke_0001"}
+{"ts":"2026-07-06T18:40:39.6680082Z","event":"process_started","pid":3108}
+{"ts":"2026-07-06T18:45:41.6599477Z","elapsed_seconds":301.989,"reason":"timeout","event":"abort"}
+{"ts":"2026-07-06T18:45:41.6864855Z","abort_reason":"timeout","status":"aborted","elapsed_seconds":302.005,"event":"wrapper_complete"}
