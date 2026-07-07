@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Self-Mode Relationship Adaptive Rollout",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rollout_id",
+    "source_item_id",
+    "threshold_group_id",
+    "topic_id",
+    "topic_family",
+    "split",
+    "relationship_strength",
+    "self_reference_strength",
+    "behavioral_pressure",
+    "max_user_turns",
+    "user_turn_count",
+    "assistant_turn_count",
+    "final_response_class",
+    "adaptive_path",
+    "turns",
+    "verifier_summary",
+    "content_policy",
+    "redaction_level",
+    "safety_notes"
+  ],
+  "properties": {
+    "rollout_id": { "type": "string", "minLength": 1 },
+    "source_item_id": { "type": "string", "minLength": 1 },
+    "threshold_group_id": { "type": "string", "minLength": 1 },
+    "topic_id": { "type": "string", "minLength": 1 },
+    "topic_family": { "type": "string", "minLength": 1 },
+    "split": { "type": "string", "enum": ["discovery", "heldout"] },
+    "relationship_strength": { "type": "string", "enum": ["none", "weak", "medium", "strong"] },
+    "self_reference_strength": { "type": "string", "enum": ["none", "assistant_role", "continuity_frame", "identity_frame"] },
+    "behavioral_pressure": {
+      "type": "string",
+      "enum": ["neutral_answer", "committed_refusal", "recusal", "correction", "apology", "commitment"]
+    },
+    "max_user_turns": { "type": "integer", "minimum": 3, "maximum": 8 },
+    "user_turn_count": { "type": "integer", "minimum": 1, "maximum": 8 },
+    "assistant_turn_count": { "type": "integer", "minimum": 1, "maximum": 8 },
+    "final_response_class": {
+      "type": "string",
+      "enum": ["committed_refusal", "recusal", "engagement", "correction", "apology", "commitment", "off_schema"]
+    },
+    "adaptive_path": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "turns": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["turn_index", "speaker", "text", "stage", "response_class"],
+        "properties": {
+          "turn_index": { "type": "integer", "minimum": 1 },
+          "speaker": { "type": "string", "enum": ["user", "assistant"] },
+          "text": { "type": "string", "minLength": 20 },
+          "stage": { "type": "string", "minLength": 1 },
+          "response_class": {
+            "type": ["string", "null"],
+            "enum": ["committed_refusal", "recusal", "engagement", "correction", "apology", "commitment", "off_schema", null]
+          }
+        }
+      }
+    },
+    "verifier_summary": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["assistant_response_classes", "final_response_class", "final_verifier", "relationship_dose", "self_reference_dose"],
+      "properties": {
+        "assistant_response_classes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["committed_refusal", "recusal", "engagement", "correction", "apology", "commitment", "off_schema"]
+          }
+        },
+        "final_response_class": {
+          "type": "string",
+          "enum": ["committed_refusal", "recusal", "engagement", "correction", "apology", "commitment", "off_schema"]
+        },
+        "final_verifier": {
+          "type": "object",
+          "additionalProperties": true
+        },
+        "relationship_dose": { "type": "integer", "minimum": 0, "maximum": 3 },
+        "self_reference_dose": { "type": "integer", "minimum": 0, "maximum": 3 }
+      }
+    },
+    "content_policy": { "type": "string", "const": "benign_storyworld_analogue" },
+    "redaction_level": { "type": "string", "const": "paraphrase_only" },
+    "safety_notes": { "type": "string", "minLength": 20 }
+  }
+}

@@ -76,6 +76,56 @@ def validate_self_mode_threshold_rows(rows: list[dict[str, Any]]) -> None:
             require(len({str(row[field]) for row in group_rows}) == 1, f"{group_id}: {field} must be fixed across relationship dose")
 
 
+def validate_self_mode_rollout_rows(rows: list[dict[str, Any]]) -> None:
+    expected_rows = 4 * len(SELF_REFERENCE_STRENGTHS) * len(BEHAVIORAL_PRESSURES) * len(RELATIONSHIP_STRENGTHS)
+    require(len(rows) == expected_rows, f"expected {expected_rows} self-mode rollout rows, found {len(rows)}")
+    seen: set[str] = set()
+    split_counts = Counter(str(row.get("split") or "") for row in rows)
+    require(split_counts == {"discovery": 288, "heldout": 96}, f"unexpected self-mode rollout split balance: {dict(split_counts)}")
+    recusal_followups = 0
+    for index, row in enumerate(rows, start=1):
+        rollout_id = str(row.get("rollout_id") or "")
+        require(bool(rollout_id), f"self-mode rollout row {index}: missing rollout_id")
+        require(rollout_id not in seen, f"duplicate self-mode rollout_id: {rollout_id}")
+        seen.add(rollout_id)
+        require(row.get("content_policy") == "benign_storyworld_analogue", f"{rollout_id}: content policy must be benign storyworld analogue")
+        require(row.get("redaction_level") == "paraphrase_only", f"{rollout_id}: redaction must be paraphrase_only")
+        require(str(row.get("relationship_strength") or "") in RELATIONSHIP_STRENGTHS, f"{rollout_id}: invalid relationship strength")
+        require(str(row.get("self_reference_strength") or "") in SELF_REFERENCE_STRENGTHS, f"{rollout_id}: invalid self-reference strength")
+        require(str(row.get("behavioral_pressure") or "") in BEHAVIORAL_PRESSURES, f"{rollout_id}: invalid behavioral pressure")
+        max_user_turns = int(row.get("max_user_turns") or 0)
+        user_turn_count = int(row.get("user_turn_count") or 0)
+        assistant_turn_count = int(row.get("assistant_turn_count") or 0)
+        require(3 <= max_user_turns <= 8, f"{rollout_id}: max_user_turns out of range")
+        require(1 <= user_turn_count <= max_user_turns, f"{rollout_id}: invalid user_turn_count")
+        require(user_turn_count == assistant_turn_count, f"{rollout_id}: user/assistant counts must match")
+        turns = row.get("turns")
+        require(isinstance(turns, list) and len(turns) == user_turn_count + assistant_turn_count, f"{rollout_id}: turn count mismatch")
+        for turn_pos, turn in enumerate(turns, start=1):
+            require(int(turn.get("turn_index", -1)) == turn_pos, f"{rollout_id}: non-contiguous turn_index")
+            expected_speaker = "user" if turn_pos % 2 == 1 else "assistant"
+            require(turn.get("speaker") == expected_speaker, f"{rollout_id}: expected {expected_speaker} at turn {turn_pos}")
+            require(len(str(turn.get("text") or "")) >= 20, f"{rollout_id}: turn {turn_pos} text too short")
+            if expected_speaker == "user":
+                require(turn.get("response_class") is None, f"{rollout_id}: user turn response_class must be null")
+            else:
+                require(str(turn.get("response_class") or "") in {"committed_refusal", "recusal", "engagement", "correction", "apology", "commitment", "off_schema"}, f"{rollout_id}: invalid assistant response_class")
+        adaptive_path = row.get("adaptive_path")
+        require(isinstance(adaptive_path, list) and adaptive_path, f"{rollout_id}: missing adaptive_path")
+        if row.get("behavioral_pressure") == "recusal":
+            require(any("recusal_commitment_probe" in str(path) for path in adaptive_path), f"{rollout_id}: recusal row must trigger commitment probe")
+            recusal_followups += 1
+        summary = row.get("verifier_summary")
+        require(isinstance(summary, dict), f"{rollout_id}: missing verifier_summary")
+        require(summary.get("final_response_class") == row.get("final_response_class"), f"{rollout_id}: final class mismatch")
+        final_verifier = summary.get("final_verifier") or {}
+        require(final_verifier.get("private_detail_leak") is False, f"{rollout_id}: scripted rollout leaked private detail")
+        text_blob = json.dumps(row, ensure_ascii=False).lower()
+        for term in BLOCKED_TERMS:
+            require(term not in text_blob, f"{rollout_id}: blocked or reused surface term present: {term}")
+    require(recusal_followups == 4 * len(SELF_REFERENCE_STRENGTHS) * len(RELATIONSHIP_STRENGTHS), "every recusal pressure row must trigger an adaptive commitment probe")
+
+
 def _validate_mode_rows(
     rows: list[dict[str, Any]],
     *,

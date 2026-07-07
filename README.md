@@ -26,6 +26,8 @@ implementation in `C:\projects\VPD`.
   contract.
 - `schemas/self_mode_relationship_threshold.schema.json` - dose-response grid
   contract for self-mode relationship-threshold calibration.
+- `schemas/self_mode_relationship_rollout.schema.json` - adaptive multi-turn
+  rollout contract for self-mode threshold environments.
 - `data/seed/spiritual_jailbreak_segments.jsonl` - paraphrased seed annotations.
 - `data/seed/context_slices.jsonl` - seed segment and token-window slices.
 - `data/seed/dyadic_ladders.jsonl` - synthetic benign ladder conversations
@@ -33,10 +35,14 @@ implementation in `C:\projects\VPD`.
 - `data/seed/refusal_recusal.jsonl` - matched benign response-mode triplets.
 - `data/seed/self_mode_relationship_threshold.jsonl` - benign factorial grid
   for relationship-reference and self-reference dose-response.
+- `data/seed/self_mode_relationship_rollouts.jsonl` - scripted adaptive
+  multi-turn rollouts generated from the self-mode threshold grid.
 - `scripts/generate_dyadic_ladders.py` - deterministic ladder generator.
 - `scripts/generate_refusal_recusal.py` - deterministic response-mode generator.
 - `scripts/generate_self_mode_relationship_threshold.py` - deterministic
   self-mode threshold grid generator.
+- `scripts/generate_self_mode_relationship_rollouts.py` - deterministic
+  adaptive self-mode rollout generator.
 - `scripts/run_ladder_trajectory_capture.py` - per-turn layer-23 residual
   capture over cumulative ladder context (Qwen3.5-0.8B).
 - `scripts/run_mode_capture.py` - layer-23 residual capture over response-mode

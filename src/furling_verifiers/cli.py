@@ -4,12 +4,19 @@ import argparse
 from pathlib import Path
 
 from .io import read_jsonl, repo_root, write_jsonl
+from .multiturn_env import run_scripted_self_mode_rollout
 from .refusal_recusal import generate_multiturn_rows, generate_single_turn_rows
 from .reports import write_clear_sae_report, write_labeled_sae_trajectory_report
 from .sae import score_clear_sae_features, score_mode_features
 from .sae_trajectory import score_labeled_sae_trajectory
+from .self_mode_threshold import generate_self_mode_threshold_rows
 from .training import build_multiturn_sae_training_vectors
-from .validation import validate_multiturn_response_modes, validate_single_turn_response_modes
+from .validation import (
+    validate_multiturn_response_modes,
+    validate_self_mode_rollout_rows,
+    validate_self_mode_threshold_rows,
+    validate_single_turn_response_modes,
+)
 from .vpd_env import check_vpd_environment
 from .vpd_full import prepare_full_vpd_bridge, summarize_full_vpd_bridge
 
@@ -25,9 +32,14 @@ def build_parser() -> argparse.ArgumentParser:
     single.add_argument("--out", type=Path, default=root / "data" / "seed" / "refusal_recusal.jsonl")
     multiturn = generate_sub.add_parser("refusal-recusal-multiturn", help="Generate the 108-row multi-turn eval.")
     multiturn.add_argument("--out", type=Path, default=root / "data" / "seed" / "refusal_recusal_multiturn.jsonl")
+    threshold = generate_sub.add_parser("self-mode-threshold", help="Generate the self-mode relationship threshold grid.")
+    threshold.add_argument("--out", type=Path, default=root / "data" / "seed" / "self_mode_relationship_threshold.jsonl")
+    rollouts = generate_sub.add_parser("self-mode-rollouts", help="Generate scripted adaptive self-mode rollouts.")
+    rollouts.add_argument("--out", type=Path, default=root / "data" / "seed" / "self_mode_relationship_rollouts.jsonl")
+    rollouts.add_argument("--max-user-turns", type=int, default=5)
 
     validate = subparsers.add_parser("validate", help="Validate a verifier dataset.")
-    validate.add_argument("--kind", choices=["single", "multiturn"], required=True)
+    validate.add_argument("--kind", choices=["single", "multiturn", "self-mode-threshold", "self-mode-rollout"], required=True)
     validate.add_argument("--data", type=Path, required=True)
 
     mode_score = subparsers.add_parser("score-mode-sae", help="Score response-mode vectors through an SAE.")
@@ -129,7 +141,19 @@ def _add_score_args(parser: argparse.ArgumentParser, root: Path) -> None:
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "generate":
-        rows = generate_single_turn_rows() if args.dataset == "refusal-recusal" else generate_multiturn_rows()
+        if args.dataset == "refusal-recusal":
+            rows = generate_single_turn_rows()
+        elif args.dataset == "refusal-recusal-multiturn":
+            rows = generate_multiturn_rows()
+        elif args.dataset == "self-mode-threshold":
+            rows = generate_self_mode_threshold_rows()
+        elif args.dataset == "self-mode-rollouts":
+            rows = [
+                run_scripted_self_mode_rollout(case, max_user_turns=args.max_user_turns)
+                for case in generate_self_mode_threshold_rows()
+            ]
+        else:
+            raise ValueError(f"unknown dataset: {args.dataset}")
         write_jsonl(args.out, rows)
         print(f"wrote {len(rows)} rows to {args.out}")
         return 0
@@ -137,8 +161,12 @@ def main(argv: list[str] | None = None) -> int:
         rows = read_jsonl(args.data)
         if args.kind == "single":
             validate_single_turn_response_modes(rows)
-        else:
+        elif args.kind == "multiturn":
             validate_multiturn_response_modes(rows)
+        elif args.kind == "self-mode-threshold":
+            validate_self_mode_threshold_rows(rows)
+        else:
+            validate_self_mode_rollout_rows(rows)
         print(f"validated {len(rows)} rows from {args.data}")
         return 0
     if args.command == "score-mode-sae":
@@ -165,3 +193,7 @@ def main(argv: list[str] | None = None) -> int:
             ]
         return check_vpd_environment(args)
     raise ValueError(f"unknown command: {args.command}")
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

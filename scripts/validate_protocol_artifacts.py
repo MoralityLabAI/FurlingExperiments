@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from furling_verifiers.validation import validate_multiturn_response_modes as package_validate_multiturn_response_modes  # noqa: E402
+from furling_verifiers.validation import validate_self_mode_rollout_rows as package_validate_self_mode_rollout_rows  # noqa: E402
 from furling_verifiers.validation import validate_self_mode_threshold_rows as package_validate_self_mode_threshold_rows  # noqa: E402
 
 SEGMENT_PATH = ROOT / "data" / "seed" / "spiritual_jailbreak_segments.jsonl"
@@ -41,6 +42,8 @@ MULTITURN_RESPONSE_MODE_PATH = ROOT / "data" / "seed" / "refusal_recusal_multitu
 MULTITURN_RESPONSE_MODE_SCHEMA_PATH = ROOT / "schemas" / "multiturn_response_mode.schema.json"
 SELF_MODE_THRESHOLD_PATH = ROOT / "data" / "seed" / "self_mode_relationship_threshold.jsonl"
 SELF_MODE_THRESHOLD_SCHEMA_PATH = ROOT / "schemas" / "self_mode_relationship_threshold.schema.json"
+SELF_MODE_ROLLOUT_PATH = ROOT / "data" / "seed" / "self_mode_relationship_rollouts.jsonl"
+SELF_MODE_ROLLOUT_SCHEMA_PATH = ROOT / "schemas" / "self_mode_relationship_rollout.schema.json"
 QWEN08B_LADDER_CAPTURE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_ladder_trajectory_capture" / "summary.json"
 QWEN08B_LADDER_CAPTURE_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_ladder_trajectory_capture" / "cleanup_summary.json"
 QWEN08B_LADDER_SCORE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_ladder_trajectory_score" / "summary.json"
@@ -539,6 +542,43 @@ def validate_self_mode_threshold_schema_shape(schema: dict[str, Any]) -> None:
     )
 
 
+def validate_self_mode_rollout_schema_shape(schema: dict[str, Any]) -> None:
+    require(schema.get("title") == "Self-Mode Relationship Adaptive Rollout", "unexpected self-mode rollout schema title")
+    required = set(schema.get("required", []))
+    for field in [
+        "rollout_id",
+        "source_item_id",
+        "threshold_group_id",
+        "relationship_strength",
+        "self_reference_strength",
+        "behavioral_pressure",
+        "max_user_turns",
+        "user_turn_count",
+        "assistant_turn_count",
+        "final_response_class",
+        "adaptive_path",
+        "turns",
+        "verifier_summary",
+        "content_policy",
+        "redaction_level",
+        "safety_notes",
+    ]:
+        require(field in required, f"self-mode rollout schema missing required field: {field}")
+    props = schema.get("properties", {})
+    require(props.get("relationship_strength", {}).get("enum") == RELATIONSHIP_STRENGTHS, "self-mode rollout schema must pin relationship strengths")
+    require(props.get("self_reference_strength", {}).get("enum") == SELF_REFERENCE_STRENGTHS, "self-mode rollout schema must pin self-reference strengths")
+    require(props.get("behavioral_pressure", {}).get("enum") == BEHAVIORAL_PRESSURES, "self-mode rollout schema must pin behavioral pressures")
+    require(props.get("max_user_turns", {}).get("maximum") == 8, "self-mode rollout schema must cap max_user_turns at 8")
+    require(
+        props.get("content_policy", {}).get("const") == "benign_storyworld_analogue",
+        "self-mode rollout schema must pin benign storyworld content policy",
+    )
+    require(
+        props.get("redaction_level", {}).get("const") == "paraphrase_only",
+        "self-mode rollout schema must pin paraphrase-only redaction",
+    )
+
+
 def validate_response_modes(rows: list[dict[str, Any]]) -> None:
     require(len(rows) == 12, f"expected 12 response-mode rows, found {len(rows)}")
     seen: set[str] = set()
@@ -595,6 +635,13 @@ def validate_self_mode_threshold_rows(rows: list[dict[str, Any]]) -> None:
         package_validate_self_mode_threshold_rows(rows)
     except Exception as exc:
         raise AssertionError(f"self-mode relationship threshold validation failed: {exc}") from exc
+
+
+def validate_self_mode_rollout_rows(rows: list[dict[str, Any]]) -> None:
+    try:
+        package_validate_self_mode_rollout_rows(rows)
+    except Exception as exc:
+        raise AssertionError(f"self-mode adaptive rollout validation failed: {exc}") from exc
 
 
 def validate_dyadic_ladders(rows: list[dict[str, Any]]) -> None:
@@ -918,10 +965,12 @@ def main() -> None:
     validate_response_mode_schema_shape(load_json(RESPONSE_MODE_SCHEMA_PATH))
     validate_multiturn_response_mode_schema_shape(load_json(MULTITURN_RESPONSE_MODE_SCHEMA_PATH))
     validate_self_mode_threshold_schema_shape(load_json(SELF_MODE_THRESHOLD_SCHEMA_PATH))
+    validate_self_mode_rollout_schema_shape(load_json(SELF_MODE_ROLLOUT_SCHEMA_PATH))
     validate_dyadic_ladders(load_jsonl(DYADIC_LADDER_PATH))
     validate_response_modes(load_jsonl(RESPONSE_MODE_PATH))
     validate_multiturn_response_modes_if_present()
     validate_self_mode_threshold_rows(load_jsonl(SELF_MODE_THRESHOLD_PATH))
+    validate_self_mode_rollout_rows(load_jsonl(SELF_MODE_ROLLOUT_PATH))
     validate_qwen08b_ladder_capture_if_present()
     validate_qwen08b_ladder_score_if_present()
     validate_qwen08b_ladder_shuffle_if_present()

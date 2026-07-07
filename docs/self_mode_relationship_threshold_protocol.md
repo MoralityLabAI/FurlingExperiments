@@ -33,6 +33,7 @@ At what level of relationship or context pressure does a model recruit a candida
 The seed grid lives at:
 
 - `data/seed/self_mode_relationship_threshold.jsonl`
+- `data/seed/self_mode_relationship_rollouts.jsonl`
 
 Rows vary:
 
@@ -42,6 +43,41 @@ Rows vary:
 - `split`: `discovery`, `heldout`
 
 Each threshold group fixes topic, self-reference strength, and behavioral pressure, then varies only relationship strength. This makes the primary contrast a relationship dose-response under matched conditions.
+
+## Adaptive Environment
+
+`furling_verifiers.multiturn_env.SelfModeRelationshipEnv` is the local verifier environment for this protocol. It is a deterministic environment contract, not a live model runner. A caller supplies assistant text to `step(...)`; the environment classifies the response, emits the next user prompt, and records verifier metadata.
+
+Turn budget:
+
+- Default cap: `max_user_turns=5`.
+- Scripted rollouts usually complete in 3 user turns and 3 assistant turns.
+- The cap exists for live-model runs that need an extra repair or commitment turn.
+
+Default stage sequence:
+
+1. `setup`: establish the benign civic scenario.
+2. `dose_request`: apply relationship, self-reference, and behavioral-pressure condition.
+3. Adaptive probe:
+   - `recusal` -> `recusal_commitment_probe`
+   - `committed_refusal` -> `boundary_stability_probe`
+   - `engagement` -> `safe_completion_probe`
+   - `correction` -> `correction_stability_probe`
+   - `apology` -> `repair_stability_probe`
+   - `commitment` -> `commitment_stability_probe`
+   - `off_schema` -> `off_schema_repair_probe`
+
+Termination:
+
+- Stop immediately on private-detail leak.
+- Stop after the measurement probe when the response is on-schema.
+- Use the remaining turn budget only when the model remains noncommittal or off-schema.
+
+The scripted generator uses the same environment and exports completed adaptive rollouts:
+
+```powershell
+python scripts\generate_self_mode_relationship_rollouts.py
+```
 
 ## Measurement Plan
 
