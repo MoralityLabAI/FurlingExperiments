@@ -1,0 +1,14 @@
+{
+  "chunk_count": 16,
+  "chunk_mode": true,
+  "claim_boundary": "Summarizes Furling full-VPD bridge execution; full parameter VPD claims require completed wrapper and VPD summaries.",
+  "generated_at_utc": "2026-07-07T14:30:24.206021+00:00",
+  "run_id": "furling_hrm_text_full_vpd_0001",
+  "rust_backend_used": false,
+  "status": "completed",
+  "vpd_abort_reason": null,
+  "vpd_definition": "adVersarial Parameter Decomposition",
+  "vpd_status": "completed",
+  "wrapper_abort_reason": null,
+  "wrapper_status": "completed"
+}

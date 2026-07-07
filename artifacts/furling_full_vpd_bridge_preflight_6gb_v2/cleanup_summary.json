@@ -1,0 +1,53 @@
+﻿{
+    "lingering_owned_pids":  [
+
+                             ],
+    "suspect_training_processes":  [
+                                       {
+                                           "ProcessId":  22412,
+                                           "ParentProcessId":  12436,
+                                           "Name":  "python.exe",
+                                           "CommandLine":  "\"C:\\Python311\\python.exe\" -m lighter_collector collect --symbol ETH-PERP --bar-ms 100 --output-root D:/tradingData/lighter_collector --ws-url wss://mainnet.zklighter.elliot.ai/stream?readonly=true --log-level INFO "
+                                       },
+                                       {
+                                           "ProcessId":  11964,
+                                           "ParentProcessId":  12436,
+                                           "Name":  "python.exe",
+                                           "CommandLine":  "\"C:\\Python311\\python.exe\" scripts\\collect_hyperliquid_l2.py --coins ETH,BTC,SOL --output-root D:/tradingData/hyperliquid_collector --log-level INFO --include-bbo --include-all-mids "
+                                       },
+                                       {
+                                           "ProcessId":  7152,
+                                           "ParentProcessId":  24620,
+                                           "Name":  "python.exe",
+                                           "CommandLine":  "\"C:\\Python311\\python.exe\" scripts\\live_hyperliquid_taker_flow_probe.py --hyper-coin ETH --bar-ms 100 --eval-sec 0.5 --hold-sec 15 --regime-gate quiet_reversion,toxic_momentum --size-eth 0.001 --max-trades 20 --output-root D:/trading_research/live_probe/hyperliquid_taker_flow_lighter_qt_shadow --log-level INFO "
+                                       },
+                                       {
+                                           "ProcessId":  18900,
+                                           "ParentProcessId":  24620,
+                                           "Name":  "python.exe",
+                                           "CommandLine":  "\"C:\\Python311\\python.exe\" scripts\\live_hyperliquid_taker_flow_probe.py --hyper-coin ETH --bar-ms 100 --eval-sec 0.5 --hold-sec 15 --regime-gate quiet_reversion,toxic_momentum --size-eth 0.001 --max-live-size-eth 0.001 --max-position-eth 0.001 --max-trades 5 --output-root D:/trading_research/live_probe/hyperliquid_taker_flow_lighter_qt_live --live --armed --log-level INFO "
+                                       }
+                                   ],
+    "cleanup_passed":  true,
+    "ts_utc":  "2026-07-07T14:29:29.2673421Z",
+    "memory":  {
+                   "used_gb":  13.598,
+                   "total_gb":  23.784,
+                   "pct_used":  57.2,
+                   "free_gb":  10.186
+               },
+    "owned_pids":  [
+                       25060
+                   ],
+    "run_id":  "furling_hrm_text_full_vpd_preflight_6gb_0002",
+    "gpu":  {
+                "gpu":  [
+                            "NVIDIA GeForce RTX 3050 Laptop GPU, 0 %, 0 MiB, 4096 MiB"
+                        ],
+                "compute_apps":  [
+                                     "12336, C:\\Program Files\\Epic Games\\Launcher\\Portal\\Binaries\\Win64\\EpicGamesLauncher.exe, [N/A]"
+                                 ],
+                "available":  true
+            },
+    "suspect_policy":  "unrelated background jobs are recorded and left alone"
+}

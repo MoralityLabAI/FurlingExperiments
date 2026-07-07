@@ -34,18 +34,26 @@ This confirms the VPD path in this fork is Python orchestration plus Rust rank-o
 
 ## Full-Run Gate
 
-The earlier one-step full-run preflight still did not complete because the model/decomposition child needs an interpreter that satisfies both sides at once:
+The earlier one-step full-run preflight did not complete because the model/decomposition child needed an interpreter that satisfied both sides at once:
 
 - Python 3.12+ syntax compatibility for the VDP repo.
 - CUDA-enabled torch for the model/decomposition child.
 - Rust scorer installed for the component audit seam.
 
-The Rust scorer is already available locally. The remaining full-run blocker is a single Python 3.12+ environment with CUDA torch and `param_decomp_accel` installed, or an upstream runner change that keeps Python 3.13 CPU orchestration and delegates only the CUDA child to a compatible syntax/runtime path.
+That gate is now cleared for the local HRM-Text 1B pass by the VDP repo's Python 3.11 compatibility patches and the CUDA-enabled `C:\Python311\python.exe` runtime.
 
-Rerun the capped wrapper once that interpreter exists:
+## Completed 6 GB Pass
 
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\run_capped_full_vpd_bridge.ps1 -GpuPythonPath <python3.12+ with CUDA torch>
-```
+`furling_hrm_text_full_vpd_preflight_6gb_0002` completed under the capped wrapper:
 
-Keep the same hard caps unless explicitly changed: `2048 MB RAM`, `50% CPU`, declared `50 MB/s IO`, chunked one-layer windows, and cleanup audit.
+- Wrapper status: `completed`
+- VPD runner status: `completed`
+- Chunk mode: `true`
+- Completed chunks: `16`
+- Layer window: one layer per chunk, layers `0` through `15`
+- Checkpoint emitted per chunk: `model_1.pth`
+- Wrapper peak RAM: `5711.598 MB`
+- VPD runner peak RSS: `4851.1 MB`
+- Rust audit used: `false`
+
+Claim boundary: this is a one-step, chunked small-model VPD decomposition smoke pass. It is not a converged full-budget decomposition, and Rust component audit did not run in the chunked-pruned runner.
