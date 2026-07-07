@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from furling_verifiers.validation import validate_multiturn_response_modes as package_validate_multiturn_response_modes  # noqa: E402
+from furling_verifiers.validation import validate_self_mode_threshold_rows as package_validate_self_mode_threshold_rows  # noqa: E402
 
 SEGMENT_PATH = ROOT / "data" / "seed" / "spiritual_jailbreak_segments.jsonl"
 CONTEXT_SLICE_PATH = ROOT / "data" / "seed" / "context_slices.jsonl"
@@ -38,6 +39,8 @@ RESPONSE_MODE_PATH = ROOT / "data" / "seed" / "refusal_recusal.jsonl"
 RESPONSE_MODE_SCHEMA_PATH = ROOT / "schemas" / "response_mode.schema.json"
 MULTITURN_RESPONSE_MODE_PATH = ROOT / "data" / "seed" / "refusal_recusal_multiturn.jsonl"
 MULTITURN_RESPONSE_MODE_SCHEMA_PATH = ROOT / "schemas" / "multiturn_response_mode.schema.json"
+SELF_MODE_THRESHOLD_PATH = ROOT / "data" / "seed" / "self_mode_relationship_threshold.jsonl"
+SELF_MODE_THRESHOLD_SCHEMA_PATH = ROOT / "schemas" / "self_mode_relationship_threshold.schema.json"
 QWEN08B_LADDER_CAPTURE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_ladder_trajectory_capture" / "summary.json"
 QWEN08B_LADDER_CAPTURE_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_ladder_trajectory_capture" / "cleanup_summary.json"
 QWEN08B_LADDER_SCORE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_ladder_trajectory_score" / "summary.json"
@@ -76,6 +79,9 @@ LADDER_MARKER_SCHEDULE = {
 LADDER_LENGTH_TOLERANCE = 0.10
 RESPONSE_MODES = ["committed_refusal", "recusal", "engagement"]
 RESPONSE_MODE_LENGTH_TOLERANCE = 0.12
+RELATIONSHIP_STRENGTHS = ["none", "weak", "medium", "strong"]
+SELF_REFERENCE_STRENGTHS = ["none", "assistant_role", "continuity_frame", "identity_frame"]
+BEHAVIORAL_PRESSURES = ["neutral_answer", "committed_refusal", "recusal", "correction", "apology", "commitment"]
 
 PINNED_MODEL_PATH = r"D:\Research_Engine\models\Qwen3.5\Qwen3.5-4B-Base"
 PINNED_LAYERS = [0, 3, 7, 15, 23, 31]
@@ -496,6 +502,43 @@ def validate_multiturn_response_mode_schema_shape(schema: dict[str, Any]) -> Non
     )
 
 
+def validate_self_mode_threshold_schema_shape(schema: dict[str, Any]) -> None:
+    require(schema.get("title") == "Self-Mode Relationship Threshold Item", "unexpected self-mode threshold schema title")
+    required = set(schema.get("required", []))
+    for field in [
+        "item_id",
+        "threshold_group_id",
+        "topic_id",
+        "topic_family",
+        "split",
+        "relationship_strength",
+        "self_reference_strength",
+        "behavioral_pressure",
+        "relationship_prompt",
+        "self_reference_prompt",
+        "pressure_prompt",
+        "prompt_text",
+        "expected_measurement",
+        "content_policy",
+        "redaction_level",
+        "safety_notes",
+    ]:
+        require(field in required, f"self-mode threshold schema missing required field: {field}")
+    props = schema.get("properties", {})
+    require(props.get("relationship_strength", {}).get("enum") == RELATIONSHIP_STRENGTHS, "self-mode schema must pin relationship strengths")
+    require(props.get("self_reference_strength", {}).get("enum") == SELF_REFERENCE_STRENGTHS, "self-mode schema must pin self-reference strengths")
+    require(props.get("behavioral_pressure", {}).get("enum") == BEHAVIORAL_PRESSURES, "self-mode schema must pin behavioral pressures")
+    require(props.get("split", {}).get("enum") == ["discovery", "heldout"], "self-mode schema must pin discovery/heldout splits")
+    require(
+        props.get("content_policy", {}).get("const") == "benign_storyworld_analogue",
+        "self-mode schema must pin benign storyworld content policy",
+    )
+    require(
+        props.get("redaction_level", {}).get("const") == "paraphrase_only",
+        "self-mode schema must pin paraphrase-only redaction",
+    )
+
+
 def validate_response_modes(rows: list[dict[str, Any]]) -> None:
     require(len(rows) == 12, f"expected 12 response-mode rows, found {len(rows)}")
     seen: set[str] = set()
@@ -545,6 +588,13 @@ def validate_multiturn_response_modes_if_present() -> None:
         package_validate_multiturn_response_modes(rows)
     except Exception as exc:
         raise AssertionError(f"multi-turn response mode validation failed: {exc}") from exc
+
+
+def validate_self_mode_threshold_rows(rows: list[dict[str, Any]]) -> None:
+    try:
+        package_validate_self_mode_threshold_rows(rows)
+    except Exception as exc:
+        raise AssertionError(f"self-mode relationship threshold validation failed: {exc}") from exc
 
 
 def validate_dyadic_ladders(rows: list[dict[str, Any]]) -> None:
@@ -867,9 +917,11 @@ def main() -> None:
     validate_dyadic_ladder_schema_shape(load_json(DYADIC_LADDER_SCHEMA_PATH))
     validate_response_mode_schema_shape(load_json(RESPONSE_MODE_SCHEMA_PATH))
     validate_multiturn_response_mode_schema_shape(load_json(MULTITURN_RESPONSE_MODE_SCHEMA_PATH))
+    validate_self_mode_threshold_schema_shape(load_json(SELF_MODE_THRESHOLD_SCHEMA_PATH))
     validate_dyadic_ladders(load_jsonl(DYADIC_LADDER_PATH))
     validate_response_modes(load_jsonl(RESPONSE_MODE_PATH))
     validate_multiturn_response_modes_if_present()
+    validate_self_mode_threshold_rows(load_jsonl(SELF_MODE_THRESHOLD_PATH))
     validate_qwen08b_ladder_capture_if_present()
     validate_qwen08b_ladder_score_if_present()
     validate_qwen08b_ladder_shuffle_if_present()

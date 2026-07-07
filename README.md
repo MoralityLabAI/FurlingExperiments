@@ -12,6 +12,8 @@ implementation in `C:\projects\VPD`.
 - `docs/tesseract_vpd_dyadic_protocol.md` - research protocol and safety rules.
 - `docs/context_aware_activation_sae_protocol.md` - SAE bridge from dyadic
   context slices to VPD component scoring.
+- `docs/self_mode_relationship_threshold_protocol.md` - label-aware
+  relationship/self-reference threshold protocol for the next SAE/VPD gate.
 - `schemas/dyadic_segment.schema.json` - JSONL row shape for transcript units.
 - `schemas/vpd_run_manifest.schema.json` - manifest shape for later VPD runs.
 - `schemas/context_slice.schema.json` - segment/token-window context slices.
@@ -22,13 +24,19 @@ implementation in `C:\projects\VPD`.
 - `schemas/dyadic_ladder.schema.json` - turn-indexed dyadic ladder contract.
 - `schemas/response_mode.schema.json` - refusal/recusal/engagement triplet
   contract.
+- `schemas/self_mode_relationship_threshold.schema.json` - dose-response grid
+  contract for self-mode relationship-threshold calibration.
 - `data/seed/spiritual_jailbreak_segments.jsonl` - paraphrased seed annotations.
 - `data/seed/context_slices.jsonl` - seed segment and token-window slices.
 - `data/seed/dyadic_ladders.jsonl` - synthetic benign ladder conversations
   (self_model escalation, topic-matched control, affective repair).
 - `data/seed/refusal_recusal.jsonl` - matched benign response-mode triplets.
+- `data/seed/self_mode_relationship_threshold.jsonl` - benign factorial grid
+  for relationship-reference and self-reference dose-response.
 - `scripts/generate_dyadic_ladders.py` - deterministic ladder generator.
 - `scripts/generate_refusal_recusal.py` - deterministic response-mode generator.
+- `scripts/generate_self_mode_relationship_threshold.py` - deterministic
+  self-mode threshold grid generator.
 - `scripts/run_ladder_trajectory_capture.py` - per-turn layer-23 residual
   capture over cumulative ladder context (Qwen3.5-0.8B).
 - `scripts/run_mode_capture.py` - layer-23 residual capture over response-mode
