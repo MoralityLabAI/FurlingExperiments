@@ -1,0 +1,84 @@
+﻿{
+    "lingering_owned_pids":  [
+
+                             ],
+    "suspect_training_processes":  [
+                                       {
+                                           "ProcessId":  19024,
+                                           "ParentProcessId":  10552,
+                                           "Name":  "python.exe",
+                                           "CommandLine":  "\"C:\\Python311\\python.exe\" -m lighter_collector collect --symbol ETH-PERP --bar-ms 100 --output-root D:/tradingData/lighter_collector --ws-url wss://mainnet.zklighter.elliot.ai/stream?readonly=true --log-level INFO "
+                                       },
+                                       {
+                                           "ProcessId":  7296,
+                                           "ParentProcessId":  10552,
+                                           "Name":  "python.exe",
+                                           "CommandLine":  "\"C:\\Python311\\python.exe\" scripts/collect_hyperliquid_l2.py --coins ETH,BTC,SOL --output-root D:/tradingData/hyperliquid_collector --log-level INFO --include-bbo --include-all-mids "
+                                       },
+                                       {
+                                           "ProcessId":  19432,
+                                           "ParentProcessId":  24456,
+                                           "Name":  "python.exe",
+                                           "CommandLine":  "\"C:\\Python311\\python.exe\" scripts/shadow_vpin_hmm_router_live.py --symbol ETH-PERP --bar-ms 100 --eval-every-bars 10 --output-root D:/trading_research/live_shadow/vpin_hmm_router --log-level INFO "
+                                       },
+                                       {
+                                           "ProcessId":  3564,
+                                           "ParentProcessId":  18024,
+                                           "Name":  "python.exe",
+                                           "CommandLine":  "\"C:\\Python311\\python.exe\" D:\\projects\\VDP\\scripts\\run_symbolic_operator_trainer.py --mode live --out-dir D:\\Research_Engine\\runs\\symbolic_pairwise_suite_v2_400_20260706 "
+                                       },
+                                       {
+                                           "ProcessId":  8056,
+                                           "ParentProcessId":  24596,
+                                           "Name":  "python.exe",
+                                           "CommandLine":  "\"C:\\Python311\\python.exe\" scripts\\live_hyperliquid_taker_flow_probe.py --hyper-coin ETH --bar-ms 100 --eval-sec 0.5 --hold-sec 15 --regime-gate two_way_chop --size-eth 0.001 --max-trades 20 --output-root D:/trading_research/live_probe/hyperliquid_taker_flow_lighter --log-level INFO "
+                                       },
+                                       {
+                                           "ProcessId":  30620,
+                                           "ParentProcessId":  25496,
+                                           "Name":  "python.exe",
+                                           "CommandLine":  "\"C:\\Python311\\python.exe\" scripts\\live_hyperliquid_taker_flow_probe.py --hyper-coin ETH --bar-ms 100 --eval-sec 0.5 --hold-sec 15 --regime-gate two_way_chop --size-eth 0.001 --max-live-size-eth 0.001 --max-position-eth 0.001 --max-trades 5 --output-root D:/trading_research/live_probe/hyperliquid_taker_flow_lighter_live --live --armed --log-level INFO "
+                                       },
+                                       {
+                                           "ProcessId":  30248,
+                                           "ParentProcessId":  24728,
+                                           "Name":  "python.exe",
+                                           "CommandLine":  "\"D:\\projects\\VDP\\.venv\\Scripts\\python.exe\" -c \"import scripts.run_hrm_text_vpd_full as r; print(\u0027runner_import_ok\u0027)\""
+                                       },
+                                       {
+                                           "ProcessId":  26764,
+                                           "ParentProcessId":  30248,
+                                           "Name":  "python.exe",
+                                           "CommandLine":  "\"D:\\projects\\VDP\\.venv\\Scripts\\python.exe\" -c \"import scripts.run_hrm_text_vpd_full as r; print(\u0027runner_import_ok\u0027)\""
+                                       },
+                                       {
+                                           "ProcessId":  31060,
+                                           "ParentProcessId":  30896,
+                                           "Name":  "python.exe",
+                                           "CommandLine":  "\"C:\\Python311\\python.exe\" scripts\\run_coder_proxy_eval.py --backend transformers --model-id bigcode/tiny_starcoder_py --device cpu --model-condition clean --max-new-tokens 80 --out results\\live\\tiny_starcoder_clean.jsonl"
+                                       }
+                                   ],
+    "cleanup_passed":  true,
+    "ts_utc":  "2026-07-07T02:33:52.1006268Z",
+    "memory":  {
+                   "used_gb":  19.411,
+                   "total_gb":  23.784,
+                   "pct_used":  81.6,
+                   "free_gb":  4.373
+               },
+    "owned_pids":  [
+                       30040
+                   ],
+    "run_id":  "furling_hrm_text_full_vpd_preflight_py311_0003",
+    "gpu":  {
+                "gpu":  [
+                            "NVIDIA GeForce RTX 3050 Laptop GPU, 0 %, 1587 MiB, 4096 MiB"
+                        ],
+                "compute_apps":  [
+                                     "21152, C:\\Program Files\\Epic Games\\Launcher\\Portal\\Binaries\\Win64\\EpicGamesLauncher.exe, [N/A]",
+                                     "3564, C:\\Python311\\python.exe, [N/A]"
+                                 ],
+                "available":  true
+            },
+    "suspect_policy":  "unrelated background jobs are recorded and left alone"
+}

@@ -1,0 +1,22 @@
+﻿{
+    "stderr":  "artifacts\\furling_full_vpd_bridge_preflight_py311_v3\\worker.stderr.log",
+    "steps_completed":  null,
+    "generated_at_utc":  "2026-07-07T02:33:51.2405394Z",
+    "vpd_runner_summary":  "D:\\Research_Engine\\runs\\furling_full_vpd_preflight_py311_v3\\decompositions\\furling_hrm_text_full_vpd_preflight_py311_0003\\runner_summary.json",
+    "elapsed_seconds":  192.444,
+    "pid_file":  "artifacts\\furling_full_vpd_bridge_preflight_py311_v3\\owned_pids.json",
+    "memory_limit_mb":  2048,
+    "io_limit_note":  "Windows Job Object wrapper hard-enforces memory and CPU; IO is recorded as a declared cap but not hard-enforced in this v1 wrapper.",
+    "avg_ram_mb":  null,
+    "peak_ram_mb":  2625.34,
+    "cpu_pct":  null,
+    "gpu_python":  "C:\\Python311\\python.exe",
+    "run_id":  "furling_hrm_text_full_vpd_preflight_py311_0003",
+    "io_limit_enforced":  false,
+    "io_limit_mb_s":  50,
+    "stdout":  "artifacts\\furling_full_vpd_bridge_preflight_py311_v3\\worker.stdout.log",
+    "peak_io_mb_s":  null,
+    "status":  "completed",
+    "abort_reason":  null,
+    "cpu_rate_permille":  5000
+}
