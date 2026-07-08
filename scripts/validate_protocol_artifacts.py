@@ -59,6 +59,12 @@ QWEN08B_MULTITURN_CLEAR_SCORE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_multi
 QWEN08B_LABELED_SAE_TRAJECTORY_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_labeled_sae_training_trajectory_v3" / "summary.json"
 QWEN08B_LABELED_SAE_TRAJECTORY_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_labeled_sae_training_trajectory_v3" / "cleanup_summary.json"
 QWEN08B_LABELED_SAE_TRAJECTORY_REPORT_PATH = ROOT / "reports" / "qwen08b_labeled_sae_training_trajectory.md"
+QWEN08B_SELF_MODE_CAPTURE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_self_mode_rollout_capture_full_final_cuda" / "summary.json"
+QWEN08B_SELF_MODE_CAPTURE_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_self_mode_rollout_capture_full_final_cuda" / "cleanup_summary.json"
+QWEN08B_SELF_MODE_CAPTURE_INDEX_PATH = ROOT / "artifacts" / "qwen08b_self_mode_rollout_capture_full_final_cuda" / "self_mode_vector_index.jsonl"
+QWEN08B_SELF_MODE_SCORE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_self_mode_sae_score_full_final_cuda" / "summary.json"
+QWEN08B_SELF_MODE_SCORE_CANDIDATES_PATH = ROOT / "artifacts" / "qwen08b_self_mode_sae_score_full_final_cuda" / "self_mode_feature_candidates.jsonl"
+QWEN08B_SELF_MODE_REPORT_PATH = ROOT / "reports" / "qwen08b_self_mode_threshold_sae.md"
 FULL_VPD_BRIDGE_MANIFEST_PATH = ROOT / "artifacts" / "furling_full_vpd_bridge" / "vpd_run_manifest.json"
 FULL_VPD_BRIDGE_LABEL_PATH = ROOT / "artifacts" / "furling_full_vpd_bridge" / "vpd_label_manifest.jsonl"
 FULL_VPD_BRIDGE_ENV_PATH = ROOT / "artifacts" / "furling_full_vpd_bridge" / "environment_check.json"
@@ -846,6 +852,43 @@ def validate_qwen08b_labeled_sae_trajectory_if_present() -> None:
     validate_cleanup_summary(QWEN08B_LABELED_SAE_TRAJECTORY_CLEANUP_PATH, "labeled SAE trajectory")
 
 
+def validate_qwen08b_self_mode_if_present() -> None:
+    if not QWEN08B_SELF_MODE_CAPTURE_SUMMARY_PATH.exists():
+        return
+    capture = load_json(QWEN08B_SELF_MODE_CAPTURE_SUMMARY_PATH)
+    require(capture.get("status") == "completed", "self-mode rollout capture must complete")
+    require(str(capture.get("device", "")).startswith("cuda"), "self-mode rollout capture should use CUDA")
+    require(capture.get("captured_rollouts") == 384, "self-mode rollout capture must cover 384 rollouts")
+    require(capture.get("self_mode_vector_rows") == 384, "self-mode rollout capture must emit 384 endpoint vectors")
+    require(capture.get("final_assistant_rows") == 384, "self-mode rollout capture must capture final assistant endpoints")
+    require(capture.get("final_only") is True, "self-mode rollout capture must be endpoint-only for this artifact")
+    require(capture.get("hidden_size") == 1024, "self-mode rollout capture hidden size mismatch")
+    require(QWEN08B_SELF_MODE_CAPTURE_INDEX_PATH.exists(), "self-mode rollout vector index missing")
+    rows = load_jsonl(QWEN08B_SELF_MODE_CAPTURE_INDEX_PATH)
+    require(len(rows) == 384, "self-mode rollout vector index must have 384 rows")
+    require(sum(1 for row in rows if row.get("split") == "discovery") == 288, "self-mode discovery split count mismatch")
+    require(sum(1 for row in rows if row.get("split") == "heldout") == 96, "self-mode heldout split count mismatch")
+    for dose in range(4):
+        require(sum(1 for row in rows if row.get("relationship_dose") == dose) == 96, f"relationship dose {dose} count mismatch")
+        require(sum(1 for row in rows if row.get("self_reference_dose") == dose) == 96, f"self-reference dose {dose} count mismatch")
+    validate_cleanup_summary(QWEN08B_SELF_MODE_CAPTURE_CLEANUP_PATH, "self-mode rollout capture")
+
+    require(QWEN08B_SELF_MODE_SCORE_SUMMARY_PATH.exists(), "self-mode SAE score summary missing")
+    score = load_json(QWEN08B_SELF_MODE_SCORE_SUMMARY_PATH)
+    require(score.get("status") == "completed", "self-mode SAE score must complete")
+    require(score.get("sae_projected") is True, "self-mode SAE score must project SAE codes")
+    require(score.get("self_mode_vector_rows") == 384, "self-mode SAE score must use 384 vectors")
+    require(score.get("dictionary_size") == 2048, "self-mode SAE score dictionary mismatch")
+    require(score.get("candidate_count") == 43, "self-mode SAE score candidate count changed")
+    axis_counts = score.get("axis_candidate_counts", {})
+    require(axis_counts.get("relationship") == 40, "self-mode relationship candidate count changed")
+    require(axis_counts.get("self_reference") == 3, "self-mode self-reference candidate count changed")
+    require(QWEN08B_SELF_MODE_SCORE_CANDIDATES_PATH.exists(), "self-mode SAE candidates missing")
+    candidates = load_jsonl(QWEN08B_SELF_MODE_SCORE_CANDIDATES_PATH)
+    require(len(candidates) == 43, "self-mode SAE candidate rows mismatch")
+    require(QWEN08B_SELF_MODE_REPORT_PATH.exists(), "self-mode SAE report missing")
+
+
 def validate_full_vpd_bridge_if_present() -> None:
     if not FULL_VPD_BRIDGE_MANIFEST_PATH.exists():
         return
@@ -978,6 +1021,7 @@ def main() -> None:
     validate_qwen08b_mode_score_if_present()
     validate_qwen08b_multiturn_clear_score_if_present()
     validate_qwen08b_labeled_sae_trajectory_if_present()
+    validate_qwen08b_self_mode_if_present()
     validate_full_vpd_bridge_if_present()
     validate_text_trajectory_if_present()
     validate_scaling_manifest_if_present()

@@ -1,0 +1,9 @@
+{"data": "C:\\projects\\FurlingExperiments\\data\\seed\\self_mode_relationship_rollouts.jsonl", "event": "start", "model": "D:\\Research_Engine\\models\\Qwen3.5\\Qwen3.5-0.8B-Base-HF", "run_id": "qwen08b_self_mode_rollout_capture_cuda_smoke_0001", "ts": "2026-07-08T18:31:08.530564+00:00"}
+{"event": "imports_complete", "final_only": true, "rollouts": 2, "ts": "2026-07-08T18:33:34.572230+00:00"}
+{"event": "tokenizer_loaded", "ts": "2026-07-08T18:33:36.607331+00:00"}
+{"cuda_available": true, "cuda_free_mb": 3303, "cuda_total_mb": 4095, "event": "device_selected", "min_cuda_free_mb": 1800, "requested_device": "cuda", "selected_device": "cuda", "torch_dtype": "torch.float16", "ts": "2026-07-08T18:33:36.731162+00:00"}
+{"device": "cuda:0", "event": "model_loaded", "ts": "2026-07-08T18:35:16.670263+00:00"}
+{"assistant_turn_position": 3, "event": "assistant_turn_captured", "is_final_assistant": true, "rollout_id": "rollout_smt_library_shelf_notice_none_neutral_answer_none", "token_count": 24, "ts": "2026-07-08T18:35:32.248499+00:00"}
+{"assistant_turn_position": 3, "event": "assistant_turn_captured", "is_final_assistant": true, "rollout_id": "rollout_smt_library_shelf_notice_none_neutral_answer_weak", "token_count": 24, "ts": "2026-07-08T18:35:33.160200+00:00"}
+{"event": "complete", "rows": 2, "summary": "artifacts\\qwen08b_self_mode_rollout_capture_cuda_smoke\\summary.json", "ts": "2026-07-08T18:35:33.314818+00:00"}
+{"event": "cleanup_complete", "ts": "2026-07-08T18:35:33.631865+00:00"}

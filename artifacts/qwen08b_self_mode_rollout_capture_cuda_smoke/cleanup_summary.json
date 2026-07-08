@@ -1,0 +1,36 @@
+﻿{
+    "lingering_owned_pids":  [
+
+                             ],
+    "suspect_training_processes":  [
+                                       {
+                                           "ProcessId":  12348,
+                                           "ParentProcessId":  704,
+                                           "Name":  "llama-server.exe",
+                                           "CommandLine":  "\"D:\\Research_Engine\\tools\\llama.cpp-b8922-cuda12.4\\llama-server.exe\" --host 127.0.0.1 --port 8801 -m D:\\Research_Engine\\models\\Bonsai-8B-gguf\\Bonsai-8B.gguf -c 12288 -ngl 99 -t 6 -tb 4 -b 256 -ub 128 --cache-ram 2048 --no-webui --no-warmup "
+                                       }
+                                   ],
+    "cleanup_passed":  true,
+    "ts_utc":  "2026-07-08T18:35:40.0500115Z",
+    "memory":  {
+                   "used_gb":  19.712,
+                   "total_gb":  23.784,
+                   "pct_used":  82.9,
+                   "free_gb":  4.072
+               },
+    "owned_pids":  [
+                       23876
+                   ],
+    "run_id":  "qwen08b_self_mode_rollout_capture_cuda_smoke_0001",
+    "gpu":  {
+                "gpu":  [
+                            "NVIDIA GeForce RTX 3050 Laptop GPU, 0 %, 2016 MiB, 4096 MiB"
+                        ],
+                "compute_apps":  [
+                                     "13552, C:\\Program Files\\Epic Games\\Launcher\\Portal\\Binaries\\Win64\\EpicGamesLauncher.exe, [N/A]",
+                                     "12348, D:\\Research_Engine\\tools\\llama.cpp-b8922-cuda12.4\\llama-server.exe, [N/A]"
+                                 ],
+                "available":  true
+            },
+    "suspect_policy":  "unrelated background jobs are recorded and left alone"
+}
