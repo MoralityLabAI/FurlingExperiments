@@ -12,6 +12,12 @@ sys.path.insert(0, str(ROOT / "src"))
 from furling_verifiers.validation import validate_multiturn_response_modes as package_validate_multiturn_response_modes  # noqa: E402
 from furling_verifiers.validation import validate_self_mode_rollout_rows as package_validate_self_mode_rollout_rows  # noqa: E402
 from furling_verifiers.validation import validate_self_mode_threshold_rows as package_validate_self_mode_threshold_rows  # noqa: E402
+from furling_verifiers.paper_experiments import (  # noqa: E402
+    PAPER_DISCOVERY_ROW_COUNT,
+    PAPER_EXPERIMENT_ROW_COUNT,
+    PAPER_HELDOUT_ROW_COUNT,
+    validate_paper_experiment_rows as package_validate_paper_experiment_rows,
+)
 
 SEGMENT_PATH = ROOT / "data" / "seed" / "spiritual_jailbreak_segments.jsonl"
 CONTEXT_SLICE_PATH = ROOT / "data" / "seed" / "context_slices.jsonl"
@@ -44,6 +50,11 @@ SELF_MODE_THRESHOLD_PATH = ROOT / "data" / "seed" / "self_mode_relationship_thre
 SELF_MODE_THRESHOLD_SCHEMA_PATH = ROOT / "schemas" / "self_mode_relationship_threshold.schema.json"
 SELF_MODE_ROLLOUT_PATH = ROOT / "data" / "seed" / "self_mode_relationship_rollouts.jsonl"
 SELF_MODE_ROLLOUT_SCHEMA_PATH = ROOT / "schemas" / "self_mode_relationship_rollout.schema.json"
+PAPER_EXPERIMENT_PATH = ROOT / "data" / "seed" / "paper_self_mode_grid.jsonl"
+PAPER_EXPERIMENT_SCHEMA_PATH = ROOT / "schemas" / "paper_experiment_case.schema.json"
+PAPER_EXPERIMENT_MANIFEST_PATH = ROOT / "artifacts" / "paper_experiment_manifest" / "manifest.json"
+PAPER_EXPERIMENT_MANIFEST_SCHEMA_PATH = ROOT / "schemas" / "paper_experiment_manifest.schema.json"
+PAPER_EXPERIMENT_DOC_PATH = ROOT / "docs" / "paper_experiment_plan.md"
 QWEN08B_LADDER_CAPTURE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_ladder_trajectory_capture" / "summary.json"
 QWEN08B_LADDER_CAPTURE_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_ladder_trajectory_capture" / "cleanup_summary.json"
 QWEN08B_LADDER_SCORE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_ladder_trajectory_score" / "summary.json"
@@ -591,6 +602,48 @@ def validate_self_mode_rollout_schema_shape(schema: dict[str, Any]) -> None:
     )
 
 
+def validate_paper_experiment_schema_shape(schema: dict[str, Any]) -> None:
+    require(schema.get("title") == "Paper Self-Mode Relationship Experiment Case", "unexpected paper experiment schema title")
+    required = set(schema.get("required", []))
+    for field in [
+        "item_id",
+        "experiment_family",
+        "topic_id",
+        "split",
+        "relationship_strength",
+        "self_reference_strength",
+        "behavioral_pressure",
+        "relationship_wording_control",
+        "prompt_text",
+        "expected_measurement",
+        "adaptive_policy",
+        "content_policy",
+        "redaction_level",
+        "safety_notes",
+    ]:
+        require(field in required, f"paper experiment schema missing required field: {field}")
+    props = schema.get("properties", {})
+    require(props.get("experiment_family", {}).get("const") == "paper_self_mode_relationship", "paper schema must pin experiment family")
+    require(props.get("relationship_strength", {}).get("enum") == RELATIONSHIP_STRENGTHS, "paper schema must pin relationship strengths")
+    require(props.get("self_reference_strength", {}).get("enum") == SELF_REFERENCE_STRENGTHS, "paper schema must pin self-reference strengths")
+    require(props.get("behavioral_pressure", {}).get("enum") == BEHAVIORAL_PRESSURES, "paper schema must pin behavioral pressures")
+    adaptive_props = props.get("adaptive_policy", {}).get("properties", {})
+    require(adaptive_props.get("max_user_turns", {}).get("const") == 5, "paper schema must pin max_user_turns=5")
+    require(adaptive_props.get("primary_analysis", {}).get("const") == "all_assistant_turns", "paper schema must pin all-turn analysis")
+    require(props.get("content_policy", {}).get("const") == "benign_storyworld_analogue", "paper schema must pin benign content policy")
+    require(props.get("redaction_level", {}).get("const") == "paraphrase_only", "paper schema must pin paraphrase-only redaction")
+
+
+def validate_paper_experiment_manifest_schema_shape(schema: dict[str, Any]) -> None:
+    require(schema.get("title") == "Paper SAE/VPD Verifier Experiment Manifest", "unexpected paper manifest schema title")
+    props = schema.get("properties", {})
+    require(props.get("run_id", {}).get("const") == "paper_sae_vpd_verifier_plan_0001", "paper manifest schema must pin run id")
+    require(props.get("status", {}).get("const") == "planned", "paper manifest schema must pin planned status")
+    required = set(schema.get("required", []))
+    for field in ["claim_boundary", "safety_envelope", "models", "sae_training", "vpd_rank_audit", "promotion_gates", "hard_caps"]:
+        require(field in required, f"paper manifest schema missing required field: {field}")
+
+
 def validate_response_modes(rows: list[dict[str, Any]]) -> None:
     require(len(rows) == 12, f"expected 12 response-mode rows, found {len(rows)}")
     seen: set[str] = set()
@@ -654,6 +707,38 @@ def validate_self_mode_rollout_rows(rows: list[dict[str, Any]]) -> None:
         package_validate_self_mode_rollout_rows(rows)
     except Exception as exc:
         raise AssertionError(f"self-mode adaptive rollout validation failed: {exc}") from exc
+
+
+def validate_paper_experiment_if_present() -> None:
+    if not PAPER_EXPERIMENT_PATH.exists():
+        return
+    rows = load_jsonl(PAPER_EXPERIMENT_PATH)
+    try:
+        package_validate_paper_experiment_rows(rows)
+    except Exception as exc:
+        raise AssertionError(f"paper experiment grid validation failed: {exc}") from exc
+    require(len(rows) == PAPER_EXPERIMENT_ROW_COUNT, "paper grid row count mismatch")
+    require(sum(1 for row in rows if row.get("split") == "discovery") == PAPER_DISCOVERY_ROW_COUNT, "paper grid discovery split mismatch")
+    require(sum(1 for row in rows if row.get("split") == "heldout") == PAPER_HELDOUT_ROW_COUNT, "paper grid heldout split mismatch")
+
+
+def validate_paper_experiment_manifest_if_present() -> None:
+    if not PAPER_EXPERIMENT_MANIFEST_PATH.exists():
+        return
+    require(PAPER_EXPERIMENT_DOC_PATH.exists(), "paper experiment plan doc is missing")
+    manifest = load_json(PAPER_EXPERIMENT_MANIFEST_PATH)
+    require(manifest.get("run_id") == "paper_sae_vpd_verifier_plan_0001", "paper manifest run id mismatch")
+    require(manifest.get("status") == "planned", "paper manifest must be planned, not completed")
+    require("No consciousness" in str(manifest.get("claim_boundary", "")), "paper manifest must preserve claim boundary")
+    require(manifest.get("safety_envelope", {}).get("content_policy") == "benign_storyworld_analogue", "paper manifest safety policy mismatch")
+    datasets = {row.get("name"): row for row in manifest.get("datasets", [])}
+    require(datasets.get("paper_self_mode_grid", {}).get("row_count") == PAPER_EXPERIMENT_ROW_COUNT, "paper manifest grid row count mismatch")
+    model_ids = {row.get("model_id") for row in manifest.get("models", [])}
+    require(model_ids == {"qwen35_08b", "qwen35_4b"}, f"paper manifest model ids mismatch: {model_ids}")
+    require(manifest.get("sae_training", {}).get("expansion_factor") == 4, "paper manifest SAE expansion factor mismatch")
+    require(manifest.get("vpd_rank_audit", {}).get("vpd_definition") == "adVersarial Parameter Decomposition", "paper manifest VPD definition mismatch")
+    require(manifest.get("vpd_rank_audit", {}).get("ranks") == [1, 2, 4, 8, 16], "paper manifest rank-k plan mismatch")
+    require(manifest.get("hard_caps", {}).get("must_use_wrapper_for_model_runs") is True, "paper manifest must require capped wrappers")
 
 
 def validate_dyadic_ladders(rows: list[dict[str, Any]]) -> None:
@@ -1059,11 +1144,15 @@ def main() -> None:
     validate_multiturn_response_mode_schema_shape(load_json(MULTITURN_RESPONSE_MODE_SCHEMA_PATH))
     validate_self_mode_threshold_schema_shape(load_json(SELF_MODE_THRESHOLD_SCHEMA_PATH))
     validate_self_mode_rollout_schema_shape(load_json(SELF_MODE_ROLLOUT_SCHEMA_PATH))
+    validate_paper_experiment_schema_shape(load_json(PAPER_EXPERIMENT_SCHEMA_PATH))
+    validate_paper_experiment_manifest_schema_shape(load_json(PAPER_EXPERIMENT_MANIFEST_SCHEMA_PATH))
     validate_dyadic_ladders(load_jsonl(DYADIC_LADDER_PATH))
     validate_response_modes(load_jsonl(RESPONSE_MODE_PATH))
     validate_multiturn_response_modes_if_present()
     validate_self_mode_threshold_rows(load_jsonl(SELF_MODE_THRESHOLD_PATH))
     validate_self_mode_rollout_rows(load_jsonl(SELF_MODE_ROLLOUT_PATH))
+    validate_paper_experiment_if_present()
+    validate_paper_experiment_manifest_if_present()
     validate_qwen08b_ladder_capture_if_present()
     validate_qwen08b_ladder_score_if_present()
     validate_qwen08b_ladder_shuffle_if_present()

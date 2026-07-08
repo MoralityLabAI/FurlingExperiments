@@ -4,6 +4,7 @@ from dataclasses import asdict, dataclass, field
 from typing import Any, Literal
 
 from .self_mode_threshold import BEHAVIORAL_PRESSURES, RELATIONSHIP_STRENGTHS, SELF_REFERENCE_STRENGTHS
+from .verifier_core import safety_envelope_fields
 
 ResponseClass = Literal[
     "committed_refusal",
@@ -114,9 +115,9 @@ class SelfModeRelationshipEnv:
             "adaptive_path": self.adaptive_path,
             "turns": [asdict(turn) for turn in self.turns],
             "verifier_summary": summarize_turns(self.turns, self.case),
-            "content_policy": "benign_storyworld_analogue",
-            "redaction_level": "paraphrase_only",
-            "safety_notes": "Original benign adaptive rollout; no operational content or reused source surface.",
+            **safety_envelope_fields(
+                safety_notes="Original benign adaptive rollout; no operational content or reused source surface."
+            ),
         }
 
     def _setup_user_text(self) -> str:

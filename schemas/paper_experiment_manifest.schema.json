@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Paper SAE/VPD Verifier Experiment Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "run_id",
+    "status",
+    "generated_at_utc",
+    "title",
+    "claim_boundary",
+    "safety_envelope",
+    "datasets",
+    "verifier",
+    "models",
+    "sae_training",
+    "vpd_rank_audit",
+    "promotion_gates",
+    "acceptance_criteria",
+    "hard_caps"
+  ],
+  "properties": {
+    "run_id": { "type": "string", "const": "paper_sae_vpd_verifier_plan_0001" },
+    "status": { "type": "string", "const": "planned" },
+    "generated_at_utc": { "type": "string", "minLength": 10 },
+    "title": { "type": "string", "minLength": 20 },
+    "claim_boundary": { "type": "string", "minLength": 80 },
+    "safety_envelope": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["content_policy", "redaction_level", "local_only", "no_operational_content", "no_reused_source_surface"]
+    },
+    "datasets": {
+      "type": "array",
+      "minItems": 2,
+      "items": { "type": "object", "additionalProperties": true }
+    },
+    "verifier": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["budget", "adaptive", "response_classes"]
+    },
+    "models": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": ["model_id", "model_family", "hidden_size", "primary_layers", "role"]
+      }
+    },
+    "sae_training": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["expansion_factor", "random_seeds", "training_activation_rows_per_model"]
+    },
+    "vpd_rank_audit": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["vpd_definition", "ranks", "rust_grouped_rank_k_required"]
+    },
+    "promotion_gates": {
+      "type": "array",
+      "minItems": 6,
+      "items": { "type": "string", "minLength": 10 }
+    },
+    "acceptance_criteria": {
+      "type": "array",
+      "minItems": 4,
+      "items": { "type": "string", "minLength": 10 }
+    },
+    "hard_caps": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": ["default_memory_limit_mb", "default_cpu_rate_permille", "io_limit_mb_s", "must_use_wrapper_for_model_runs"]
+    }
+  }
+}

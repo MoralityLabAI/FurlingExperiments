@@ -3,9 +3,10 @@
 Theory-first benchmark notes for long-context dyadic rollouts coupled to
 adVersarial Parameter Decomposition (VPD).
 
-This workspace currently contains the protocol layer only. It does not run
-models, does not package jailbreak prompts, and does not duplicate the VPD
-implementation in `C:\projects\VPD`.
+This workspace contains protocols, benign seed data, local verifier utilities,
+and completed small-model smoke artifacts. It does not package jailbreak
+prompts, does not duplicate the VPD implementation in `C:\projects\VPD`, and
+does not claim a 1T model run.
 
 ## Contents
 
@@ -14,6 +15,8 @@ implementation in `C:\projects\VPD`.
   context slices to VPD component scoring.
 - `docs/self_mode_relationship_threshold_protocol.md` - label-aware
   relationship/self-reference threshold protocol for the next SAE/VPD gate.
+- `docs/paper_experiment_plan.md` - planned paper-grade evidence bar for the
+  multi-turn verifier plus SAE/VPD method paper.
 - `schemas/dyadic_segment.schema.json` - JSONL row shape for transcript units.
 - `schemas/vpd_run_manifest.schema.json` - manifest shape for later VPD runs.
 - `schemas/context_slice.schema.json` - segment/token-window context slices.
@@ -28,6 +31,10 @@ implementation in `C:\projects\VPD`.
   contract for self-mode relationship-threshold calibration.
 - `schemas/self_mode_relationship_rollout.schema.json` - adaptive multi-turn
   rollout contract for self-mode threshold environments.
+- `schemas/paper_experiment_case.schema.json` - 2,304-row paper experiment
+  case-grid contract.
+- `schemas/paper_experiment_manifest.schema.json` - planned paper experiment
+  manifest contract.
 - `data/seed/spiritual_jailbreak_segments.jsonl` - paraphrased seed annotations.
 - `data/seed/context_slices.jsonl` - seed segment and token-window slices.
 - `data/seed/dyadic_ladders.jsonl` - synthetic benign ladder conversations
@@ -37,12 +44,19 @@ implementation in `C:\projects\VPD`.
   for relationship-reference and self-reference dose-response.
 - `data/seed/self_mode_relationship_rollouts.jsonl` - scripted adaptive
   multi-turn rollouts generated from the self-mode threshold grid.
+- `data/seed/paper_self_mode_grid.jsonl` - 2,304 benign planned paper cases
+  spanning 24 topics, relationship dose, self-reference dose, and behavioral
+  pressure with wording controls.
 - `scripts/generate_dyadic_ladders.py` - deterministic ladder generator.
 - `scripts/generate_refusal_recusal.py` - deterministic response-mode generator.
 - `scripts/generate_self_mode_relationship_threshold.py` - deterministic
   self-mode threshold grid generator.
 - `scripts/generate_self_mode_relationship_rollouts.py` - deterministic
   adaptive self-mode rollout generator.
+- `scripts/generate_paper_experiment_grid.py` - deterministic paper-grid
+  generator.
+- `scripts/build_paper_experiment_manifest.py` - emits the planned paper
+  manifest and report without claiming model-run completion.
 - `scripts/run_ladder_trajectory_capture.py` - per-turn layer-23 residual
   capture over cumulative ladder context (Qwen3.5-0.8B).
 - `scripts/run_mode_capture.py` - layer-23 residual capture over response-mode
@@ -64,6 +78,8 @@ implementation in `C:\projects\VPD`.
 - `scripts/scaling_manifest.py` - parameterized SAE+VPD storage, FLOP, and
   cloud-cost manifest for local Qwen models plus proposal-only K2.6.
 - `docs/scaling_manifest.md` - quoteable scaling envelope and claim boundary.
+- `artifacts/paper_experiment_manifest/manifest.json` - planned Qwen-0.8B plus
+  Qwen-4B SAE/VPD evidence manifest with hard-cap and claim-boundary gates.
 - `reports/refusal_recusal_scaling_proposal.md` - house-register summary tying
   response-mode eval, controls, trajectory battery, and scaling manifest.
 - `scripts/run_capped_ladder_trajectory_capture.ps1` /

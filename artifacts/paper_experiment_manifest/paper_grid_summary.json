@@ -1,0 +1,11 @@
+{
+  "claim_boundary": "Generated planned paper grid only; no model run or SAE/VPD claim.",
+  "content_policy": "benign_storyworld_analogue",
+  "redaction_level": "paraphrase_only",
+  "row_count": 2304,
+  "split_counts": {
+    "discovery": 1728,
+    "heldout": 576
+  },
+  "status": "completed"
+}
