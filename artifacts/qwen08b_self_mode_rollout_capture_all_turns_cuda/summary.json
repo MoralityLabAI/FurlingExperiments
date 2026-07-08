@@ -1,0 +1,35 @@
+{
+  "activation_site": "post_block_residual",
+  "captured_rollouts": 384,
+  "claim_boundary": "Qwen 0.8B residual vectors over benign adaptive self-mode rollouts; no SAE scoring or VPD parameter ablation in this step.",
+  "device": "cuda:0",
+  "device_info": {
+    "cuda_available": true,
+    "cuda_free_mb": 3303,
+    "cuda_total_mb": 4095,
+    "min_cuda_free_mb": 1800,
+    "requested_device": "cuda",
+    "selected_device": "cuda"
+  },
+  "final_assistant_rows": 384,
+  "final_only": false,
+  "generated_at_utc": "2026-07-08T19:43:46.844272+00:00",
+  "hidden_size": 1024,
+  "layer": 23,
+  "model_path": "D:\\Research_Engine\\models\\Qwen3.5\\Qwen3.5-0.8B-Base-HF",
+  "outputs": {
+    "activation_vectors": "artifacts\\qwen08b_self_mode_rollout_capture_all_turns_cuda\\activation_vectors_layer_23.npy",
+    "events": "artifacts\\qwen08b_self_mode_rollout_capture_all_turns_cuda\\events.jsonl",
+    "self_mode_vector_index": "artifacts\\qwen08b_self_mode_rollout_capture_all_turns_cuda\\self_mode_vector_index.jsonl",
+    "summary": "artifacts\\qwen08b_self_mode_rollout_capture_all_turns_cuda\\summary.json"
+  },
+  "pooling": "mean_over_assistant_turn_tokens",
+  "requested_device": "cuda",
+  "run_id": "qwen08b_self_mode_rollout_capture_all_turns_cuda_0001",
+  "sae_trained": false,
+  "self_mode_vector_rows": 1152,
+  "source_rollout_rows": 384,
+  "status": "completed",
+  "torch_dtype": "torch.float16",
+  "vpd_parameter_ablation_scored": false
+}

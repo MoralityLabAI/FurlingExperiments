@@ -1,0 +1,4 @@
+{"event": "start", "run_id": "qwen08b_self_mode_sae_score_all_turns_cuda_0001", "shuffle_count": 200, "ts": "2026-07-08T19:44:12.775055+00:00"}
+{"event": "codes_projected", "features": 2048, "rows": 1152, "ts": "2026-07-08T19:44:17.129791+00:00"}
+{"candidate_count": 9, "event": "complete", "summary": "artifacts\\qwen08b_self_mode_sae_score_all_turns_cuda\\summary.json", "ts": "2026-07-08T19:59:19.459329+00:00"}
+{"event": "cleanup_complete", "ts": "2026-07-08T19:59:19.732428+00:00"}

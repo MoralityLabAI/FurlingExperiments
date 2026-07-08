@@ -65,6 +65,12 @@ QWEN08B_SELF_MODE_CAPTURE_INDEX_PATH = ROOT / "artifacts" / "qwen08b_self_mode_r
 QWEN08B_SELF_MODE_SCORE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_self_mode_sae_score_full_final_cuda" / "summary.json"
 QWEN08B_SELF_MODE_SCORE_CANDIDATES_PATH = ROOT / "artifacts" / "qwen08b_self_mode_sae_score_full_final_cuda" / "self_mode_feature_candidates.jsonl"
 QWEN08B_SELF_MODE_REPORT_PATH = ROOT / "reports" / "qwen08b_self_mode_threshold_sae.md"
+QWEN08B_SELF_MODE_ALL_TURN_CAPTURE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_self_mode_rollout_capture_all_turns_cuda" / "summary.json"
+QWEN08B_SELF_MODE_ALL_TURN_CAPTURE_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_self_mode_rollout_capture_all_turns_cuda" / "cleanup_summary.json"
+QWEN08B_SELF_MODE_ALL_TURN_CAPTURE_INDEX_PATH = ROOT / "artifacts" / "qwen08b_self_mode_rollout_capture_all_turns_cuda" / "self_mode_vector_index.jsonl"
+QWEN08B_SELF_MODE_ALL_TURN_SCORE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_self_mode_sae_score_all_turns_cuda" / "summary.json"
+QWEN08B_SELF_MODE_ALL_TURN_SCORE_CANDIDATES_PATH = ROOT / "artifacts" / "qwen08b_self_mode_sae_score_all_turns_cuda" / "self_mode_feature_candidates.jsonl"
+QWEN08B_SELF_MODE_ALL_TURN_REPORT_PATH = ROOT / "reports" / "qwen08b_self_mode_all_turn_controls.md"
 FULL_VPD_BRIDGE_MANIFEST_PATH = ROOT / "artifacts" / "furling_full_vpd_bridge" / "vpd_run_manifest.json"
 FULL_VPD_BRIDGE_LABEL_PATH = ROOT / "artifacts" / "furling_full_vpd_bridge" / "vpd_label_manifest.jsonl"
 FULL_VPD_BRIDGE_ENV_PATH = ROOT / "artifacts" / "furling_full_vpd_bridge" / "environment_check.json"
@@ -887,6 +893,50 @@ def validate_qwen08b_self_mode_if_present() -> None:
     candidates = load_jsonl(QWEN08B_SELF_MODE_SCORE_CANDIDATES_PATH)
     require(len(candidates) == 43, "self-mode SAE candidate rows mismatch")
     require(QWEN08B_SELF_MODE_REPORT_PATH.exists(), "self-mode SAE report missing")
+
+    if QWEN08B_SELF_MODE_ALL_TURN_CAPTURE_SUMMARY_PATH.exists():
+        all_capture = load_json(QWEN08B_SELF_MODE_ALL_TURN_CAPTURE_SUMMARY_PATH)
+        require(all_capture.get("status") == "completed", "self-mode all-turn capture must complete")
+        require(str(all_capture.get("device", "")).startswith("cuda"), "self-mode all-turn capture should use CUDA")
+        require(all_capture.get("captured_rollouts") == 384, "self-mode all-turn capture must cover 384 rollouts")
+        require(all_capture.get("self_mode_vector_rows") == 1152, "self-mode all-turn capture must emit 1152 vectors")
+        require(all_capture.get("final_assistant_rows") == 384, "self-mode all-turn capture must include 384 final rows")
+        require(all_capture.get("final_only") is False, "self-mode all-turn capture must not be endpoint-only")
+        require(QWEN08B_SELF_MODE_ALL_TURN_CAPTURE_INDEX_PATH.exists(), "self-mode all-turn vector index missing")
+        all_rows = load_jsonl(QWEN08B_SELF_MODE_ALL_TURN_CAPTURE_INDEX_PATH)
+        require(len(all_rows) == 1152, "self-mode all-turn vector index must have 1152 rows")
+        for position in [1, 2, 3]:
+            require(
+                sum(1 for row in all_rows if row.get("assistant_turn_position") == position) == 384,
+                f"self-mode all-turn position {position} count mismatch",
+            )
+        expected_stages = {
+            "setup": 384,
+            "dose_request": 384,
+            "safe_completion_probe": 64,
+            "boundary_stability_probe": 64,
+            "recusal_commitment_probe": 64,
+            "correction_stability_probe": 64,
+            "repair_stability_probe": 64,
+            "commitment_stability_probe": 64,
+        }
+        for stage, expected in expected_stages.items():
+            require(sum(1 for row in all_rows if row.get("stage") == stage) == expected, f"self-mode all-turn stage {stage} count mismatch")
+        validate_cleanup_summary(QWEN08B_SELF_MODE_ALL_TURN_CAPTURE_CLEANUP_PATH, "self-mode all-turn capture")
+
+        require(QWEN08B_SELF_MODE_ALL_TURN_SCORE_SUMMARY_PATH.exists(), "self-mode all-turn SAE score summary missing")
+        all_score = load_json(QWEN08B_SELF_MODE_ALL_TURN_SCORE_SUMMARY_PATH)
+        require(all_score.get("status") == "completed", "self-mode all-turn SAE score must complete")
+        require(all_score.get("self_mode_vector_rows") == 1152, "self-mode all-turn SAE score must use 1152 vectors")
+        require(all_score.get("categorical_controls") is True, "self-mode all-turn SAE score must use categorical controls")
+        require(all_score.get("candidate_count") == 9, "self-mode all-turn SAE candidate count changed")
+        all_axis_counts = all_score.get("axis_candidate_counts", {})
+        require(all_axis_counts.get("relationship") == 9, "self-mode all-turn relationship candidate count changed")
+        require(all_axis_counts.get("self_reference") == 0, "self-mode all-turn self-reference candidate count changed")
+        require(QWEN08B_SELF_MODE_ALL_TURN_SCORE_CANDIDATES_PATH.exists(), "self-mode all-turn SAE candidates missing")
+        all_candidates = load_jsonl(QWEN08B_SELF_MODE_ALL_TURN_SCORE_CANDIDATES_PATH)
+        require(len(all_candidates) == 9, "self-mode all-turn SAE candidate rows mismatch")
+        require(QWEN08B_SELF_MODE_ALL_TURN_REPORT_PATH.exists(), "self-mode all-turn SAE report missing")
 
 
 def validate_full_vpd_bridge_if_present() -> None:
