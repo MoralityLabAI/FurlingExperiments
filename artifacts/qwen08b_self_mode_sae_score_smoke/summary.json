@@ -1,0 +1,30 @@
+{
+  "axis_candidate_counts": {
+    "relationship": 0,
+    "self_reference": 0
+  },
+  "candidate_count": 0,
+  "claim_boundary": "Behavioral-proxy self-mode SAE dose score; not a causal VPD result and not evidence of consciousness or selfhood.",
+  "control_policy": "ordinal dose slope, label shuffle within matched groups, length/token residualization, and heldout topic-family replication",
+  "dictionary_size": 2048,
+  "final_only": true,
+  "generated_at_utc": "2026-07-08T02:36:20.017537+00:00",
+  "hidden_size": 1024,
+  "layer": 23,
+  "outputs": {
+    "events": "artifacts\\qwen08b_self_mode_sae_score_smoke\\events.jsonl",
+    "self_mode_feature_candidates": "artifacts\\qwen08b_self_mode_sae_score_smoke\\self_mode_feature_candidates.jsonl",
+    "self_mode_feature_scores": "artifacts\\qwen08b_self_mode_sae_score_smoke\\self_mode_feature_scores.jsonl",
+    "summary": "artifacts\\qwen08b_self_mode_sae_score_smoke\\summary.json"
+  },
+  "q_threshold": 0.1,
+  "residual_slope_threshold": 0.01,
+  "run_id": "qwen08b_self_mode_sae_score_smoke_0001",
+  "sae_projected": true,
+  "self_mode_vector_rows": 2,
+  "shuffle_count": 20,
+  "shuffle_seed": 2718,
+  "slope_threshold": 0.02,
+  "status": "completed",
+  "vpd_parameter_ablation_scored": false
+}

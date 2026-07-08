@@ -1,0 +1,4 @@
+{"event": "start", "run_id": "qwen08b_self_mode_sae_score_smoke_0001", "shuffle_count": 20, "ts": "2026-07-08T02:36:15.332106+00:00"}
+{"event": "codes_projected", "features": 2048, "rows": 6, "ts": "2026-07-08T02:36:19.577770+00:00"}
+{"candidate_count": 0, "event": "complete", "summary": "artifacts\\qwen08b_self_mode_sae_score_smoke\\summary.json", "ts": "2026-07-08T02:36:20.018041+00:00"}
+{"event": "cleanup_complete", "ts": "2026-07-08T02:36:20.166689+00:00"}
