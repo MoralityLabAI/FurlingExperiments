@@ -24,6 +24,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--q-threshold", type=float, default=0.10)
     parser.add_argument("--min-groups", type=int, default=8)
     parser.add_argument("--final-only", action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument("--categorical-controls", action=argparse.BooleanOptionalAction, default=True)
     return parser.parse_args()
 
 

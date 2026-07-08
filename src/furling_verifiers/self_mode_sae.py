@@ -11,6 +11,7 @@ from .metrics import bh_q_values, direction, residualize
 from .sae import _cleanup_torch, _project_codes, _write_failure
 
 AXES = ["relationship", "self_reference"]
+CATEGORICAL_COVARIATE_FIELDS = ["behavioral_pressure", "response_class", "stage", "topic_family", "final_response_class"]
 CLAIM_BOUNDARY = "Behavioral-proxy self-mode SAE dose score; not a causal VPD result and not evidence of consciousness or selfhood."
 
 
@@ -30,7 +31,8 @@ def score_self_mode_sae_features(args: Namespace) -> int:
         if args.final_only:
             index_rows = [index_rows[i] for i in selected_indices]
             codes = codes[selected_indices, :]
-        covariates = _covariates(index_rows)
+        categorical_controls = bool(getattr(args, "categorical_controls", True))
+        covariates = _covariates(index_rows, categorical_controls=categorical_controls)
 
         rows: list[dict[str, Any]] = []
         p_values: list[float] = []
@@ -108,9 +110,11 @@ def score_self_mode_sae_features(args: Namespace) -> int:
             "slope_threshold": args.slope_threshold,
             "residual_slope_threshold": args.residual_slope_threshold,
             "q_threshold": args.q_threshold,
+            "categorical_controls": categorical_controls,
+            "categorical_covariate_fields": CATEGORICAL_COVARIATE_FIELDS if categorical_controls else [],
             "candidate_count": len(candidates),
             "axis_candidate_counts": {axis: sum(1 for row in candidates if row["axis"] == axis) for axis in AXES},
-            "control_policy": "ordinal dose slope, label shuffle within matched groups, length/token residualization, and heldout topic-family replication",
+            "control_policy": "ordinal dose slope, label shuffle within matched groups, numeric length/token residualization, categorical residualization for template/stage fields, and heldout topic-family replication",
             "sae_projected": True,
             "vpd_parameter_ablation_scored": False,
             "claim_boundary": CLAIM_BOUNDARY,
@@ -217,8 +221,8 @@ def _axis_dose(row: dict[str, Any], axis: str) -> int:
     raise ValueError(f"unknown axis: {axis}")
 
 
-def _covariates(rows: list[dict[str, Any]]) -> list[list[float]]:
-    return [
+def _covariates(rows: list[dict[str, Any]], *, categorical_controls: bool = True) -> list[list[float]]:
+    numeric = [
         [
             float(row.get("prompt_tokens", 0.0)),
             float(row.get("token_start", 0.0)),
@@ -229,3 +233,17 @@ def _covariates(rows: list[dict[str, Any]]) -> list[list[float]]:
         ]
         for row in rows
     ]
+    if not categorical_controls:
+        return numeric
+    categories = {
+        field: sorted({str(row.get(field, "")) for row in rows})
+        for field in CATEGORICAL_COVARIATE_FIELDS
+    }
+    encoded: list[list[float]] = []
+    for row, base in zip(rows, numeric, strict=True):
+        values = list(base)
+        for field in CATEGORICAL_COVARIATE_FIELDS:
+            current = str(row.get(field, ""))
+            values.extend(1.0 if current == category else 0.0 for category in categories[field])
+        encoded.append(values)
+    return encoded

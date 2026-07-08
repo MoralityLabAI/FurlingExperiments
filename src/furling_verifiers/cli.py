@@ -60,6 +60,7 @@ def build_parser() -> argparse.ArgumentParser:
     self_mode_score.add_argument("--q-threshold", type=float, default=0.10)
     self_mode_score.add_argument("--min-groups", type=int, default=8)
     self_mode_score.add_argument("--final-only", action=argparse.BooleanOptionalAction, default=True)
+    self_mode_score.add_argument("--categorical-controls", action=argparse.BooleanOptionalAction, default=True)
 
     training = subparsers.add_parser("build-training-vectors", help="Build discovery-only SAE training vectors.")
     training.add_argument("--run-id", default="qwen08b_multiturn_sae_training_vectors_0001")
