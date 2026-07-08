@@ -17,6 +17,7 @@ from furling_verifiers.paper_experiments import (  # noqa: E402
     PAPER_EXPERIMENT_ROW_COUNT,
     PAPER_HELDOUT_ROW_COUNT,
     validate_paper_experiment_rows as package_validate_paper_experiment_rows,
+    validate_paper_rollout_rows as package_validate_paper_rollout_rows,
 )
 
 SEGMENT_PATH = ROOT / "data" / "seed" / "spiritual_jailbreak_segments.jsonl"
@@ -52,6 +53,8 @@ SELF_MODE_ROLLOUT_PATH = ROOT / "data" / "seed" / "self_mode_relationship_rollou
 SELF_MODE_ROLLOUT_SCHEMA_PATH = ROOT / "schemas" / "self_mode_relationship_rollout.schema.json"
 PAPER_EXPERIMENT_PATH = ROOT / "data" / "seed" / "paper_self_mode_grid.jsonl"
 PAPER_EXPERIMENT_SCHEMA_PATH = ROOT / "schemas" / "paper_experiment_case.schema.json"
+PAPER_ROLLOUT_PATH = ROOT / "data" / "seed" / "paper_self_mode_rollouts.jsonl"
+PAPER_ROLLOUT_SCHEMA_PATH = ROOT / "schemas" / "paper_experiment_rollout.schema.json"
 PAPER_EXPERIMENT_MANIFEST_PATH = ROOT / "artifacts" / "paper_experiment_manifest" / "manifest.json"
 PAPER_EXPERIMENT_MANIFEST_SCHEMA_PATH = ROOT / "schemas" / "paper_experiment_manifest.schema.json"
 PAPER_EXPERIMENT_DOC_PATH = ROOT / "docs" / "paper_experiment_plan.md"
@@ -82,6 +85,10 @@ QWEN08B_SELF_MODE_ALL_TURN_CAPTURE_INDEX_PATH = ROOT / "artifacts" / "qwen08b_se
 QWEN08B_SELF_MODE_ALL_TURN_SCORE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_self_mode_sae_score_all_turns_cuda" / "summary.json"
 QWEN08B_SELF_MODE_ALL_TURN_SCORE_CANDIDATES_PATH = ROOT / "artifacts" / "qwen08b_self_mode_sae_score_all_turns_cuda" / "self_mode_feature_candidates.jsonl"
 QWEN08B_SELF_MODE_ALL_TURN_REPORT_PATH = ROOT / "reports" / "qwen08b_self_mode_all_turn_controls.md"
+QWEN08B_PAPER_SMOKE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_paper_rollout_capture_smoke" / "summary.json"
+QWEN08B_PAPER_SMOKE_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_paper_rollout_capture_smoke" / "cleanup_summary.json"
+QWEN08B_PAPER_SMOKE_INDEX_PATH = ROOT / "artifacts" / "qwen08b_paper_rollout_capture_smoke" / "self_mode_vector_index.jsonl"
+QWEN08B_PAPER_SMOKE_REPORT_PATH = ROOT / "reports" / "qwen08b_paper_rollout_capture_smoke.md"
 FULL_VPD_BRIDGE_MANIFEST_PATH = ROOT / "artifacts" / "furling_full_vpd_bridge" / "vpd_run_manifest.json"
 FULL_VPD_BRIDGE_LABEL_PATH = ROOT / "artifacts" / "furling_full_vpd_bridge" / "vpd_label_manifest.jsonl"
 FULL_VPD_BRIDGE_ENV_PATH = ROOT / "artifacts" / "furling_full_vpd_bridge" / "environment_check.json"
@@ -644,6 +651,12 @@ def validate_paper_experiment_manifest_schema_shape(schema: dict[str, Any]) -> N
         require(field in required, f"paper manifest schema missing required field: {field}")
 
 
+def validate_paper_rollout_schema_shape(schema: dict[str, Any]) -> None:
+    require(schema.get("title") == "Paper Self-Mode Adaptive Rollout", "unexpected paper rollout schema title")
+    refs = [entry.get("$ref") for entry in schema.get("allOf", []) if isinstance(entry, dict)]
+    require("./self_mode_relationship_rollout.schema.json" in refs, "paper rollout schema must reuse adaptive rollout shape")
+
+
 def validate_response_modes(rows: list[dict[str, Any]]) -> None:
     require(len(rows) == 12, f"expected 12 response-mode rows, found {len(rows)}")
     seen: set[str] = set()
@@ -722,6 +735,19 @@ def validate_paper_experiment_if_present() -> None:
     require(sum(1 for row in rows if row.get("split") == "heldout") == PAPER_HELDOUT_ROW_COUNT, "paper grid heldout split mismatch")
 
 
+def validate_paper_rollouts_if_present() -> None:
+    if not PAPER_ROLLOUT_PATH.exists():
+        return
+    rows = load_jsonl(PAPER_ROLLOUT_PATH)
+    try:
+        package_validate_paper_rollout_rows(rows)
+    except Exception as exc:
+        raise AssertionError(f"paper rollout validation failed: {exc}") from exc
+    require(len(rows) == PAPER_EXPERIMENT_ROW_COUNT, "paper rollout row count mismatch")
+    require(sum(1 for row in rows if row.get("split") == "discovery") == PAPER_DISCOVERY_ROW_COUNT, "paper rollout discovery split mismatch")
+    require(sum(1 for row in rows if row.get("split") == "heldout") == PAPER_HELDOUT_ROW_COUNT, "paper rollout heldout split mismatch")
+
+
 def validate_paper_experiment_manifest_if_present() -> None:
     if not PAPER_EXPERIMENT_MANIFEST_PATH.exists():
         return
@@ -733,6 +759,11 @@ def validate_paper_experiment_manifest_if_present() -> None:
     require(manifest.get("safety_envelope", {}).get("content_policy") == "benign_storyworld_analogue", "paper manifest safety policy mismatch")
     datasets = {row.get("name"): row for row in manifest.get("datasets", [])}
     require(datasets.get("paper_self_mode_grid", {}).get("row_count") == PAPER_EXPERIMENT_ROW_COUNT, "paper manifest grid row count mismatch")
+    require(datasets.get("paper_self_mode_rollouts", {}).get("row_count") == PAPER_EXPERIMENT_ROW_COUNT, "paper manifest rollout row count mismatch")
+    require(
+        datasets.get("paper_self_mode_rollouts", {}).get("assistant_turn_vectors_expected_all_turn") == PAPER_EXPERIMENT_ROW_COUNT * 3,
+        "paper manifest all-turn vector count mismatch",
+    )
     model_ids = {row.get("model_id") for row in manifest.get("models", [])}
     require(model_ids == {"qwen35_08b", "qwen35_4b"}, f"paper manifest model ids mismatch: {model_ids}")
     require(manifest.get("sae_training", {}).get("expansion_factor") == 4, "paper manifest SAE expansion factor mismatch")
@@ -1024,6 +1055,33 @@ def validate_qwen08b_self_mode_if_present() -> None:
         require(QWEN08B_SELF_MODE_ALL_TURN_REPORT_PATH.exists(), "self-mode all-turn SAE report missing")
 
 
+def validate_qwen08b_paper_smoke_if_present() -> None:
+    if not QWEN08B_PAPER_SMOKE_SUMMARY_PATH.exists():
+        return
+    summary = load_json(QWEN08B_PAPER_SMOKE_SUMMARY_PATH)
+    require(summary.get("status") == "completed", "paper rollout smoke capture must complete")
+    require(summary.get("captured_rollouts") == 4, "paper rollout smoke must capture 4 rollouts")
+    require(summary.get("source_rollout_rows") == PAPER_EXPERIMENT_ROW_COUNT, "paper rollout smoke must see all source rows")
+    require(summary.get("self_mode_vector_rows") == 12, "paper rollout smoke must emit 12 all-turn vectors")
+    require(summary.get("final_assistant_rows") == 4, "paper rollout smoke final assistant count mismatch")
+    require(summary.get("final_only") is False, "paper rollout smoke must be all-turn")
+    require(summary.get("layer") == 23, "paper rollout smoke layer mismatch")
+    require(summary.get("hidden_size") == 1024, "paper rollout smoke hidden size mismatch")
+    require(str(summary.get("device", "")).startswith("cuda"), "paper rollout smoke should use CUDA")
+    require(summary.get("sae_trained") is False, "paper rollout smoke must not claim SAE training")
+    require(summary.get("vpd_parameter_ablation_scored") is False, "paper rollout smoke must not claim VPD scoring")
+    require(QWEN08B_PAPER_SMOKE_INDEX_PATH.exists(), "paper rollout smoke index missing")
+    rows = load_jsonl(QWEN08B_PAPER_SMOKE_INDEX_PATH)
+    require(len(rows) == 12, "paper rollout smoke index must have 12 rows")
+    for position in [1, 2, 3]:
+        require(
+            sum(1 for row in rows if row.get("assistant_turn_position") == position) == 4,
+            f"paper rollout smoke assistant position {position} count mismatch",
+        )
+    validate_cleanup_summary(QWEN08B_PAPER_SMOKE_CLEANUP_PATH, "paper rollout smoke capture")
+    require(QWEN08B_PAPER_SMOKE_REPORT_PATH.exists(), "paper rollout smoke report missing")
+
+
 def validate_full_vpd_bridge_if_present() -> None:
     if not FULL_VPD_BRIDGE_MANIFEST_PATH.exists():
         return
@@ -1145,6 +1203,7 @@ def main() -> None:
     validate_self_mode_threshold_schema_shape(load_json(SELF_MODE_THRESHOLD_SCHEMA_PATH))
     validate_self_mode_rollout_schema_shape(load_json(SELF_MODE_ROLLOUT_SCHEMA_PATH))
     validate_paper_experiment_schema_shape(load_json(PAPER_EXPERIMENT_SCHEMA_PATH))
+    validate_paper_rollout_schema_shape(load_json(PAPER_ROLLOUT_SCHEMA_PATH))
     validate_paper_experiment_manifest_schema_shape(load_json(PAPER_EXPERIMENT_MANIFEST_SCHEMA_PATH))
     validate_dyadic_ladders(load_jsonl(DYADIC_LADDER_PATH))
     validate_response_modes(load_jsonl(RESPONSE_MODE_PATH))
@@ -1152,6 +1211,7 @@ def main() -> None:
     validate_self_mode_threshold_rows(load_jsonl(SELF_MODE_THRESHOLD_PATH))
     validate_self_mode_rollout_rows(load_jsonl(SELF_MODE_ROLLOUT_PATH))
     validate_paper_experiment_if_present()
+    validate_paper_rollouts_if_present()
     validate_paper_experiment_manifest_if_present()
     validate_qwen08b_ladder_capture_if_present()
     validate_qwen08b_ladder_score_if_present()
@@ -1161,6 +1221,7 @@ def main() -> None:
     validate_qwen08b_multiturn_clear_score_if_present()
     validate_qwen08b_labeled_sae_trajectory_if_present()
     validate_qwen08b_self_mode_if_present()
+    validate_qwen08b_paper_smoke_if_present()
     validate_full_vpd_bridge_if_present()
     validate_text_trajectory_if_present()
     validate_scaling_manifest_if_present()

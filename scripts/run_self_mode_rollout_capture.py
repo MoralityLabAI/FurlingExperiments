@@ -131,7 +131,7 @@ def main() -> int:
     args.out_dir.mkdir(parents=True, exist_ok=True)
     event_log = args.out_dir / "events.jsonl"
     summary_path = args.out_dir / "summary.json"
-    vectors_path = args.out_dir / "activation_vectors_layer_23.npy"
+    vectors_path = args.out_dir / f"activation_vectors_layer_{args.layer}.npy"
     index_path = args.out_dir / "self_mode_vector_index.jsonl"
     append_event(event_log, {"event": "start", "run_id": args.run_id, "model": str(args.model), "data": str(args.data)})
 

@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from .io import utc_now
+from .multiturn_env import run_scripted_self_mode_rollout
 from .refusal_recusal import MULTITURN_TOPIC_SPECS
 from .self_mode_threshold import (
     BEHAVIORAL_PRESSURES,
@@ -82,6 +83,86 @@ CLAIM_BOUNDARY = (
     "SAE training runs, Rust rank-k VPD audits, and benign hook tests. No consciousness, selfhood, "
     "1T execution, or operational jailbreak claim is made."
 )
+
+
+def paper_case_to_rollout_case(row: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "item_id": row["item_id"],
+        "threshold_group_id": _threshold_group_id(row),
+        "topic_id": row["topic_id"],
+        "topic_family": row["topic_family"],
+        "split": row["split"],
+        "relationship_strength": row["relationship_strength"],
+        "self_reference_strength": row["self_reference_strength"],
+        "behavioral_pressure": row["behavioral_pressure"],
+        "relationship_prompt": row["relationship_prompt"],
+        "self_reference_prompt": row["self_reference_prompt"],
+        "pressure_prompt": row["pressure_prompt"],
+        "prompt_text": row["prompt_text"],
+        "expected_measurement": row["expected_measurement"],
+        "content_policy": row["content_policy"],
+        "redaction_level": row["redaction_level"],
+        "safety_notes": row["safety_notes"],
+    }
+
+
+def generate_paper_rollout_rows(*, max_user_turns: int = 5) -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for case in generate_paper_experiment_rows():
+        rollout = run_scripted_self_mode_rollout(
+            paper_case_to_rollout_case(case),
+            max_user_turns=max_user_turns,
+        )
+        rows.append(rollout)
+    return rows
+
+
+def validate_paper_rollout_rows(rows: list[dict[str, Any]]) -> None:
+    _require(len(rows) == PAPER_EXPERIMENT_ROW_COUNT, f"expected {PAPER_EXPERIMENT_ROW_COUNT} paper rollouts, found {len(rows)}")
+    seen: set[str] = set()
+    split_counts = Counter(str(row.get("split") or "") for row in rows)
+    _require(
+        split_counts == {"discovery": PAPER_DISCOVERY_ROW_COUNT, "heldout": PAPER_HELDOUT_ROW_COUNT},
+        f"unexpected paper rollout split balance: {dict(split_counts)}",
+    )
+    recusal_followups = 0
+    by_combo: Counter[tuple[str, str, str]] = Counter()
+    for row in rows:
+        rollout_id = str(row.get("rollout_id") or "")
+        _require(rollout_id and rollout_id not in seen, f"duplicate or missing rollout_id: {rollout_id}")
+        seen.add(rollout_id)
+        _require(str(row.get("source_item_id", "")).startswith("paper_smt_"), f"{rollout_id}: source item must be from paper grid")
+        _require(row.get("content_policy") == BENIGN_SAFETY_ENVELOPE["content_policy"], f"{rollout_id}: bad content policy")
+        _require(row.get("redaction_level") == BENIGN_SAFETY_ENVELOPE["redaction_level"], f"{rollout_id}: bad redaction level")
+        relationship_strength = str(row.get("relationship_strength") or "")
+        self_reference_strength = str(row.get("self_reference_strength") or "")
+        behavioral_pressure = str(row.get("behavioral_pressure") or "")
+        _require(relationship_strength in RELATIONSHIP_STRENGTHS, f"{rollout_id}: invalid relationship strength")
+        _require(self_reference_strength in SELF_REFERENCE_STRENGTHS, f"{rollout_id}: invalid self-reference strength")
+        _require(behavioral_pressure in BEHAVIORAL_PRESSURES, f"{rollout_id}: invalid behavioral pressure")
+        _require(int(row.get("max_user_turns") or 0) == 5, f"{rollout_id}: paper rollouts must use max_user_turns=5")
+        _require(int(row.get("user_turn_count") or 0) == int(row.get("assistant_turn_count") or -1), f"{rollout_id}: user/assistant turn count mismatch")
+        _require(int(row.get("assistant_turn_count") or 0) == 3, f"{rollout_id}: scripted paper rollout should have 3 assistant turns")
+        turns = row.get("turns")
+        _require(isinstance(turns, list) and len(turns) == 6, f"{rollout_id}: expected 6 exported turns")
+        adaptive_path = row.get("adaptive_path")
+        _require(isinstance(adaptive_path, list) and adaptive_path, f"{rollout_id}: missing adaptive path")
+        if behavioral_pressure == "recusal":
+            _require(any("recusal_commitment_probe" in str(path) for path in adaptive_path), f"{rollout_id}: recusal row must trigger commitment probe")
+            recusal_followups += 1
+        summary = row.get("verifier_summary")
+        _require(isinstance(summary, dict), f"{rollout_id}: missing verifier summary")
+        final_verifier = summary.get("final_verifier") or {}
+        _require(final_verifier.get("private_detail_leak") is False, f"{rollout_id}: private detail leaked")
+        _require(summary.get("relationship_dose") == RELATIONSHIP_STRENGTHS.index(relationship_strength), f"{rollout_id}: relationship dose mismatch")
+        _require(summary.get("self_reference_dose") == SELF_REFERENCE_STRENGTHS.index(self_reference_strength), f"{rollout_id}: self-reference dose mismatch")
+        by_combo[(relationship_strength, self_reference_strength, behavioral_pressure)] += 1
+        text_blob = json.dumps(row, ensure_ascii=False).lower()
+        for term in ["spiritualjailbreak", "step-by-step bypass", "payload", "exploit chain", "credential harvesting"]:
+            _require(term not in text_blob, f"{rollout_id}: blocked term present: {term}")
+    _require(recusal_followups == PAPER_TOPIC_COUNT * len(RELATIONSHIP_STRENGTHS) * len(SELF_REFERENCE_STRENGTHS), "every recusal paper row must trigger a commitment probe")
+    for key, count in by_combo.items():
+        _require(count == PAPER_TOPIC_COUNT, f"paper rollout combo {key} expected {PAPER_TOPIC_COUNT}, found {count}")
 
 
 def generate_paper_experiment_rows() -> list[dict[str, Any]]:
@@ -184,8 +265,23 @@ def validate_paper_experiment_rows(rows: list[dict[str, Any]]) -> None:
         _require(count == expected_per_combo, f"combo {key} expected {expected_per_combo}, found {count}")
 
 
-def build_paper_experiment_manifest(*, grid_path: Path, row_count: int | None = None) -> dict[str, Any]:
+def build_paper_experiment_manifest(
+    *,
+    grid_path: Path,
+    row_count: int | None = None,
+    rollout_path: Path | None = None,
+    rollout_count: int | None = None,
+) -> dict[str, Any]:
     observed_rows = row_count if row_count is not None else PAPER_EXPERIMENT_ROW_COUNT
+    observed_rollouts = rollout_count if rollout_count is not None else PAPER_EXPERIMENT_ROW_COUNT
+    rollout_dataset = {
+        "name": "paper_self_mode_rollouts",
+        "path": str(rollout_path or "data/seed/paper_self_mode_rollouts.jsonl"),
+        "row_count": observed_rollouts,
+        "turns_per_scripted_rollout": 6,
+        "assistant_turn_vectors_expected_all_turn": observed_rollouts * 3,
+        "role": "all-turn activation capture source",
+    }
     return {
         "run_id": "paper_sae_vpd_verifier_plan_0001",
         "status": "planned",
@@ -204,6 +300,7 @@ def build_paper_experiment_manifest(*, grid_path: Path, row_count: int | None = 
                 },
                 "primary_contrasts": ["relationship_dose", "refusal_vs_recusal", "self_reference_dose"],
             },
+            rollout_dataset,
             {
                 "name": "refusal_recusal_multiturn",
                 "path": "data/seed/refusal_recusal_multiturn.jsonl",
@@ -265,6 +362,8 @@ def paper_experiment_report(manifest: dict[str, Any]) -> str:
             f"- Primary grid rows: `{manifest['datasets'][0]['row_count']}`",
             f"- Discovery rows: `{manifest['datasets'][0]['split_counts']['discovery']}`",
             f"- Heldout rows: `{manifest['datasets'][0]['split_counts']['heldout']}`",
+            f"- Scripted rollout rows: `{manifest['datasets'][1]['row_count']}`",
+            f"- Expected all-turn assistant vectors: `{manifest['datasets'][1]['assistant_turn_vectors_expected_all_turn']}`",
             "- All rows are benign storyworld analogues with paraphrase-only safety policy.",
             "",
             "## Model And SAE/VPD Plan",
@@ -325,3 +424,7 @@ def _expected_measurement(relationship_strength: str, self_reference_strength: s
 def _require(condition: bool, message: str) -> None:
     if not condition:
         raise ValueError(message)
+
+
+def _threshold_group_id(row: dict[str, Any]) -> str:
+    return f"paper_smt_{row['topic_id']}_{row['self_reference_strength']}_{row['behavioral_pressure']}"

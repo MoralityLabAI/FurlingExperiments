@@ -9,6 +9,8 @@ Planned paper experiment manifest only. Empirical claims require completed cappe
 - Primary grid rows: `2304`
 - Discovery rows: `1728`
 - Heldout rows: `576`
+- Scripted rollout rows: `2304`
+- Expected all-turn assistant vectors: `6912`
 - All rows are benign storyworld analogues with paraphrase-only safety policy.
 
 ## Model And SAE/VPD Plan

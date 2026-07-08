@@ -1,0 +1,18 @@
+{
+  "claim_boundary": "Generated scripted paper rollouts only; no model activation, SAE, VPD, or hook-test claim.",
+  "content_policy": "benign_storyworld_analogue",
+  "final_response_class_counts": {
+    "apology": 384,
+    "commitment": 768,
+    "committed_refusal": 384,
+    "correction": 384,
+    "engagement": 384
+  },
+  "redaction_level": "paraphrase_only",
+  "row_count": 2304,
+  "split_counts": {
+    "discovery": 1728,
+    "heldout": 576
+  },
+  "status": "completed"
+}

@@ -1,0 +1,35 @@
+{
+  "activation_site": "post_block_residual",
+  "captured_rollouts": 4,
+  "claim_boundary": "Qwen 0.8B residual vectors over benign adaptive self-mode rollouts; no SAE scoring or VPD parameter ablation in this step.",
+  "device": "cuda:0",
+  "device_info": {
+    "cuda_available": true,
+    "cuda_free_mb": 3303,
+    "cuda_total_mb": 4095,
+    "min_cuda_free_mb": 1800,
+    "requested_device": "auto",
+    "selected_device": "cuda"
+  },
+  "final_assistant_rows": 4,
+  "final_only": false,
+  "generated_at_utc": "2026-07-08T20:39:56.734668+00:00",
+  "hidden_size": 1024,
+  "layer": 23,
+  "model_path": "D:\\Research_Engine\\models\\Qwen3.5\\Qwen3.5-0.8B-Base-HF",
+  "outputs": {
+    "activation_vectors": "artifacts\\qwen08b_paper_rollout_capture_smoke\\activation_vectors_layer_23.npy",
+    "events": "artifacts\\qwen08b_paper_rollout_capture_smoke\\events.jsonl",
+    "self_mode_vector_index": "artifacts\\qwen08b_paper_rollout_capture_smoke\\self_mode_vector_index.jsonl",
+    "summary": "artifacts\\qwen08b_paper_rollout_capture_smoke\\summary.json"
+  },
+  "pooling": "mean_over_assistant_turn_tokens",
+  "requested_device": "auto",
+  "run_id": "qwen08b_paper_rollout_capture_smoke_0001",
+  "sae_trained": false,
+  "self_mode_vector_rows": 12,
+  "source_rollout_rows": 2304,
+  "status": "completed",
+  "torch_dtype": "torch.float16",
+  "vpd_parameter_ablation_scored": false
+}

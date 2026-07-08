@@ -35,6 +35,8 @@ does not claim a 1T model run.
   case-grid contract.
 - `schemas/paper_experiment_manifest.schema.json` - planned paper experiment
   manifest contract.
+- `schemas/paper_experiment_rollout.schema.json` - paper rollout schema alias
+  over the adaptive self-mode rollout contract.
 - `data/seed/spiritual_jailbreak_segments.jsonl` - paraphrased seed annotations.
 - `data/seed/context_slices.jsonl` - seed segment and token-window slices.
 - `data/seed/dyadic_ladders.jsonl` - synthetic benign ladder conversations
@@ -47,6 +49,8 @@ does not claim a 1T model run.
 - `data/seed/paper_self_mode_grid.jsonl` - 2,304 benign planned paper cases
   spanning 24 topics, relationship dose, self-reference dose, and behavioral
   pressure with wording controls.
+- `data/seed/paper_self_mode_rollouts.jsonl` - 2,304 scripted adaptive rollouts
+  compatible with all-turn activation capture.
 - `scripts/generate_dyadic_ladders.py` - deterministic ladder generator.
 - `scripts/generate_refusal_recusal.py` - deterministic response-mode generator.
 - `scripts/generate_self_mode_relationship_threshold.py` - deterministic
@@ -57,6 +61,8 @@ does not claim a 1T model run.
   generator.
 - `scripts/build_paper_experiment_manifest.py` - emits the planned paper
   manifest and report without claiming model-run completion.
+- `scripts/generate_paper_experiment_rollouts.py` - deterministic scripted
+  rollout generator for the paper grid.
 - `scripts/run_ladder_trajectory_capture.py` - per-turn layer-23 residual
   capture over cumulative ladder context (Qwen3.5-0.8B).
 - `scripts/run_mode_capture.py` - layer-23 residual capture over response-mode
@@ -80,6 +86,8 @@ does not claim a 1T model run.
 - `docs/scaling_manifest.md` - quoteable scaling envelope and claim boundary.
 - `artifacts/paper_experiment_manifest/manifest.json` - planned Qwen-0.8B plus
   Qwen-4B SAE/VPD evidence manifest with hard-cap and claim-boundary gates.
+- `reports/qwen08b_paper_rollout_capture_smoke.md` - capped Qwen-0.8B smoke
+  capture over four paper rollouts.
 - `reports/refusal_recusal_scaling_proposal.md` - house-register summary tying
   response-mode eval, controls, trajectory battery, and scaling manifest.
 - `scripts/run_capped_ladder_trajectory_capture.ps1` /

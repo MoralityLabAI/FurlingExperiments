@@ -1,0 +1,9 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Paper Self-Mode Adaptive Rollout",
+  "allOf": [
+    {
+      "$ref": "./self_mode_relationship_rollout.schema.json"
+    }
+  ]
+}

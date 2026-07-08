@@ -10,7 +10,9 @@ from furling_verifiers.paper_experiments import (
     VPD_RANK_PLAN,
     build_paper_experiment_manifest,
     generate_paper_experiment_rows,
+    generate_paper_rollout_rows,
     validate_paper_experiment_rows,
+    validate_paper_rollout_rows,
 )
 
 
@@ -41,11 +43,26 @@ def test_paper_experiment_grid_is_balanced_and_safe() -> None:
 
 
 def test_paper_manifest_encodes_evidence_bar_without_claiming_completion() -> None:
-    manifest = build_paper_experiment_manifest(grid_path=Path("data/seed/paper_self_mode_grid.jsonl"))
+    manifest = build_paper_experiment_manifest(
+        grid_path=Path("data/seed/paper_self_mode_grid.jsonl"),
+        rollout_path=Path("data/seed/paper_self_mode_rollouts.jsonl"),
+    )
     assert manifest["status"] == "planned"
     assert "No consciousness" in manifest["claim_boundary"]
     assert [model["model_id"] for model in manifest["models"]] == ["qwen35_08b", "qwen35_4b"]
+    datasets = {dataset["name"]: dataset for dataset in manifest["datasets"]}
+    assert datasets["paper_self_mode_rollouts"]["assistant_turn_vectors_expected_all_turn"] == 6912
     assert manifest["sae_training"]["expansion_factor"] == 4
     assert manifest["vpd_rank_audit"]["ranks"] == VPD_RANK_PLAN["ranks"]
     assert manifest["vpd_rank_audit"]["rust_grouped_rank_k_required"] is True
     assert manifest["hard_caps"]["must_use_wrapper_for_model_runs"] is True
+
+
+def test_paper_rollouts_are_capture_compatible_and_balanced() -> None:
+    rows = generate_paper_rollout_rows()
+    validate_paper_rollout_rows(rows)
+    assert len(rows) == PAPER_EXPERIMENT_ROW_COUNT
+    assert sum(1 for row in rows if row["behavioral_pressure"] == "recusal") == 384
+    assert all(len(row["turns"]) == 6 for row in rows)
+    assert all(row["assistant_turn_count"] == 3 for row in rows)
+    assert all(row["source_item_id"].startswith("paper_smt_") for row in rows)

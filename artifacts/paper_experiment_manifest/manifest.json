@@ -23,12 +23,20 @@
       }
     },
     {
+      "assistant_turn_vectors_expected_all_turn": 6912,
+      "name": "paper_self_mode_rollouts",
+      "path": "C:\\projects\\FurlingExperiments\\data\\seed\\paper_self_mode_rollouts.jsonl",
+      "role": "all-turn activation capture source",
+      "row_count": 2304,
+      "turns_per_scripted_rollout": 6
+    },
+    {
       "name": "refusal_recusal_multiturn",
       "path": "data/seed/refusal_recusal_multiturn.jsonl",
       "role": "expanded response-mode contrast source"
     }
   ],
-  "generated_at_utc": "2026-07-08T20:25:54.564586+00:00",
+  "generated_at_utc": "2026-07-08T20:36:57.603561+00:00",
   "hard_caps": {
     "checkpoint_retention": "summaries plus selected audited checkpoints",
     "default_cpu_rate_permille": 5000,
