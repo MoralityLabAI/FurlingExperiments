@@ -48,6 +48,9 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--max-length", type=int, default=2048)
     parser.add_argument("--limit-rollouts", "--limit-rows", dest="limit_rollouts", type=int, default=0, help="Optional smoke-test rollout limit; 0 means all rows.")
     parser.add_argument("--final-only", action="store_true", help="Capture only the final assistant turn for each rollout.")
+    parser.add_argument("--device", choices=["auto", "cuda", "cpu"], default="auto")
+    parser.add_argument("--torch-dtype", choices=["auto", "float16", "float32"], default="auto")
+    parser.add_argument("--min-cuda-free-mb", type=int, default=1800)
     return parser.parse_args()
 
 
@@ -82,6 +85,47 @@ def assistant_turn_count(turns: list[dict[str, Any]]) -> int:
     return sum(1 for turn in turns if turn.get("speaker") == "assistant")
 
 
+def select_device(torch: Any, requested: str, min_cuda_free_mb: int) -> tuple[Any, dict[str, Any]]:
+    if requested == "cpu":
+        return torch.device("cpu"), {"requested_device": requested, "selected_device": "cpu", "cuda_available": torch.cuda.is_available()}
+    cuda_available = bool(torch.cuda.is_available())
+    if not cuda_available:
+        if requested == "cuda":
+            raise RuntimeError("CUDA was requested but torch.cuda.is_available() is false")
+        return torch.device("cpu"), {"requested_device": requested, "selected_device": "cpu", "cuda_available": False}
+    free_bytes, total_bytes = torch.cuda.mem_get_info()
+    free_mb = int(free_bytes // (1024 * 1024))
+    total_mb = int(total_bytes // (1024 * 1024))
+    if requested == "cuda" or free_mb >= min_cuda_free_mb:
+        return torch.device("cuda"), {
+            "requested_device": requested,
+            "selected_device": "cuda",
+            "cuda_available": True,
+            "cuda_free_mb": free_mb,
+            "cuda_total_mb": total_mb,
+            "min_cuda_free_mb": min_cuda_free_mb,
+        }
+    return torch.device("cpu"), {
+        "requested_device": requested,
+        "selected_device": "cpu",
+        "cuda_available": True,
+        "cuda_free_mb": free_mb,
+        "cuda_total_mb": total_mb,
+        "min_cuda_free_mb": min_cuda_free_mb,
+        "fallback_reason": "cuda_free_below_threshold",
+    }
+
+
+def resolve_dtype(torch: Any, dtype_name: str, device: Any) -> Any:
+    if dtype_name == "float16":
+        return torch.float16
+    if dtype_name == "float32":
+        return torch.float32
+    if str(device) == "cuda":
+        return torch.float16
+    return "auto"
+
+
 def main() -> int:
     args = parse_args()
     args.out_dir.mkdir(parents=True, exist_ok=True)
@@ -107,13 +151,17 @@ def main() -> int:
         append_event(event_log, {"event": "imports_complete", "rollouts": len(rows), "final_only": bool(args.final_only)})
         tokenizer = AutoTokenizer.from_pretrained(str(args.model), trust_remote_code=True, local_files_only=True)
         append_event(event_log, {"event": "tokenizer_loaded"})
+        target_device, device_info = select_device(torch, args.device, args.min_cuda_free_mb)
+        dtype = resolve_dtype(torch, args.torch_dtype, target_device)
+        append_event(event_log, {"event": "device_selected", **device_info, "torch_dtype": str(dtype)})
         model = AutoModelForCausalLM.from_pretrained(
             str(args.model),
-            torch_dtype="auto",
+            torch_dtype=dtype,
             low_cpu_mem_usage=True,
             trust_remote_code=True,
             local_files_only=True,
         )
+        model.to(target_device)
         model.eval()
         device = next(model.parameters()).device
         append_event(event_log, {"event": "model_loaded", "device": str(device)})
@@ -201,6 +249,9 @@ def main() -> int:
             "generated_at_utc": utc_now(),
             "model_path": str(args.model),
             "device": str(device),
+            "requested_device": args.device,
+            "device_info": device_info,
+            "torch_dtype": str(dtype),
             "layer": args.layer,
             "activation_site": "post_block_residual",
             "hidden_size": hidden_size,

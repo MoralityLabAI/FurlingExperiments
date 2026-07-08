@@ -9,7 +9,11 @@ param(
   [string]$OutDir = "",
   [int]$Layer = 23,
   [int]$MaxLength = 2048,
-  [int]$LimitRows = 0
+  [int]$LimitRows = 0,
+  [switch]$FinalOnly,
+  [string]$Device = "auto",
+  [string]$TorchDtype = "auto",
+  [int]$MinCudaFreeMb = 1800
 )
 
 $ErrorActionPreference = "Stop"
@@ -22,6 +26,10 @@ if (-not $OutDir) {
 }
 $WorkerPath = Join-Path $RepoRoot "scripts\run_self_mode_rollout_capture.py"
 $WrapperPath = Join-Path $RepoRoot "scripts\run_capped_mode_capture.ps1"
+$ExtraArgs = @("--device", $Device, "--torch-dtype", $TorchDtype, "--min-cuda-free-mb", [string]$MinCudaFreeMb)
+if ($FinalOnly) {
+  $ExtraArgs += "--final-only"
+}
 
 & $WrapperPath `
   -RunId $RunId `
@@ -35,4 +43,5 @@ $WrapperPath = Join-Path $RepoRoot "scripts\run_capped_mode_capture.ps1"
   -OutDir $OutDir `
   -Layer $Layer `
   -MaxLength $MaxLength `
-  -LimitRows $LimitRows
+  -LimitRows $LimitRows `
+  -WorkerExtraArgs $ExtraArgs

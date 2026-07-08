@@ -10,7 +10,8 @@ param(
   [string]$OutDir = "",
   [int]$Layer = 23,
   [int]$MaxLength = 512,
-  [int]$LimitRows = 0
+  [int]$LimitRows = 0,
+  [string[]]$WorkerExtraArgs = @()
 )
 
 $ErrorActionPreference = "Stop"
@@ -127,8 +128,11 @@ $args = @(
   "--max-length", [string]$MaxLength,
   "--limit-rows", [string]$LimitRows
 )
+if ($WorkerExtraArgs.Count -gt 0) {
+  $args += $WorkerExtraArgs
+}
 
-Write-Event @{ event = "start"; run_id = $RunId; memory_limit_mb = $MemoryLimitMb; cpu_rate_permille = $CpuRatePermille; timeout_seconds = $TimeoutSeconds; data = $DataPath; layer = $Layer; max_length = $MaxLength; limit_rows = $LimitRows }
+Write-Event @{ event = "start"; run_id = $RunId; memory_limit_mb = $MemoryLimitMb; cpu_rate_permille = $CpuRatePermille; timeout_seconds = $TimeoutSeconds; data = $DataPath; layer = $Layer; max_length = $MaxLength; limit_rows = $LimitRows; worker_extra_args = $WorkerExtraArgs }
 $proc = Start-Process -FilePath $PythonPath -ArgumentList $args -PassThru -WindowStyle Hidden -RedirectStandardOutput $Stdout -RedirectStandardError $Stderr
 (@{ root_pid = $proc.Id; owned_pids = @($proc.Id) } | ConvertTo-Json -Depth 4) | Set-Content -LiteralPath $PidFile -Encoding UTF8
 [JobObject]::AssignProcessToJobObject($job, $proc.Handle) | Out-Null
