@@ -79,6 +79,39 @@ The scripted generator uses the same environment and exports completed adaptive 
 python scripts\generate_self_mode_relationship_rollouts.py
 ```
 
+## Capture And SAE Scoring
+
+Adaptive rollout capture:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\run_capped_self_mode_rollout_capture.ps1
+```
+
+Default outputs:
+
+- `artifacts/qwen08b_self_mode_rollout_capture/activation_vectors_layer_23.npy`
+- `artifacts/qwen08b_self_mode_rollout_capture/self_mode_vector_index.jsonl`
+- `artifacts/qwen08b_self_mode_rollout_capture/summary.json`
+
+SAE dose-response scoring:
+
+```powershell
+python scripts\score_self_mode_sae_features.py
+```
+
+Default outputs:
+
+- `artifacts/qwen08b_self_mode_sae_score/self_mode_feature_scores.jsonl`
+- `artifacts/qwen08b_self_mode_sae_score/self_mode_feature_candidates.jsonl`
+- `artifacts/qwen08b_self_mode_sae_score/summary.json`
+
+The scorer projects captured vectors through the existing layer-23 micro-SAE and scores two ordinal axes:
+
+- `relationship`: none -> weak -> medium -> strong
+- `self_reference`: none -> assistant role -> continuity frame -> identity frame
+
+Promotion requires same-sign discovery, heldout, and length/token-residualized slopes, plus label-shuffle q control inside matched groups.
+
 ## Measurement Plan
 
 For each row, capture:

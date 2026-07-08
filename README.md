@@ -47,6 +47,12 @@ implementation in `C:\projects\VPD`.
   capture over cumulative ladder context (Qwen3.5-0.8B).
 - `scripts/run_mode_capture.py` - layer-23 residual capture over response-mode
   triplets (Qwen3.5-0.8B).
+- `scripts/run_self_mode_rollout_capture.py` - layer-23 residual capture over
+  adaptive self-mode relationship rollouts (Qwen3.5-0.8B).
+- `scripts/run_capped_self_mode_rollout_capture.ps1` - Job Object wrapper for
+  capped self-mode rollout capture.
+- `scripts/score_self_mode_sae_features.py` - SAE dose-response scoring for
+  relationship and self-reference axes.
 - `scripts/score_mode_features.py` - recusal-vs-refusal SAE feature scoring
   with shuffle and length/token-position controls.
 - `scripts/score_ladder_feature_trajectories.py` - SAE projection plus per-arm

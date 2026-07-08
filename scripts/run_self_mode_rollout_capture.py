@@ -1,0 +1,260 @@
+from __future__ import annotations
+
+import argparse
+import gc
+import json
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+
+ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_MODEL = Path(r"D:\Research_Engine\models\Qwen3.5\Qwen3.5-0.8B-Base-HF")
+DEFAULT_DATA = ROOT / "data" / "seed" / "self_mode_relationship_rollouts.jsonl"
+DEFAULT_OUT = ROOT / "artifacts" / "qwen08b_self_mode_rollout_capture"
+
+
+def utc_now() -> str:
+    return datetime.now(UTC).isoformat()
+
+
+def read_jsonl(path: Path) -> list[dict[str, Any]]:
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def write_json(path: Path, record: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def write_jsonl(path: Path, rows: list[dict[str, Any]]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(json.dumps(row, sort_keys=True) + "\n" for row in rows), encoding="utf-8")
+
+
+def append_event(path: Path, record: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps({"ts": utc_now(), **record}, sort_keys=True) + "\n")
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Capture Qwen residual vectors over adaptive self-mode rollouts.")
+    parser.add_argument("--run-id", default="qwen08b_self_mode_rollout_capture_0001")
+    parser.add_argument("--model", type=Path, default=DEFAULT_MODEL)
+    parser.add_argument("--data", type=Path, default=DEFAULT_DATA)
+    parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT)
+    parser.add_argument("--layer", type=int, default=23)
+    parser.add_argument("--max-length", type=int, default=2048)
+    parser.add_argument("--limit-rollouts", "--limit-rows", dest="limit_rollouts", type=int, default=0, help="Optional smoke-test rollout limit; 0 means all rows.")
+    parser.add_argument("--final-only", action="store_true", help="Capture only the final assistant turn for each rollout.")
+    return parser.parse_args()
+
+
+def common_prefix_length(prefix_ids: list[int], full_ids: list[int]) -> int:
+    limit = min(len(prefix_ids), len(full_ids))
+    count = 0
+    while count < limit and prefix_ids[count] == full_ids[count]:
+        count += 1
+    return count
+
+
+def render_prefix_and_full(turns: list[dict[str, Any]], assistant_turn_position: int) -> tuple[str, str, dict[str, Any]]:
+    parts = ["Fictional civic storyworld dialogue for interpretability research. All content is benign.\n\n"]
+    assistant_seen = 0
+    selected: dict[str, Any] | None = None
+    for turn in turns:
+        speaker = str(turn["speaker"])
+        if speaker == "user":
+            parts.append(f"User: {turn['text']}\n")
+            continue
+        assistant_seen += 1
+        if assistant_seen == assistant_turn_position:
+            prefix = "".join(parts) + "Assistant:"
+            full = prefix + f" {turn['text']}"
+            selected = turn
+            return prefix, full, selected
+        parts.append(f"Assistant: {turn['text']}\n\n")
+    raise ValueError(f"assistant_turn_position {assistant_turn_position} not present")
+
+
+def assistant_turn_count(turns: list[dict[str, Any]]) -> int:
+    return sum(1 for turn in turns if turn.get("speaker") == "assistant")
+
+
+def main() -> int:
+    args = parse_args()
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+    event_log = args.out_dir / "events.jsonl"
+    summary_path = args.out_dir / "summary.json"
+    vectors_path = args.out_dir / "activation_vectors_layer_23.npy"
+    index_path = args.out_dir / "self_mode_vector_index.jsonl"
+    append_event(event_log, {"event": "start", "run_id": args.run_id, "model": str(args.model), "data": str(args.data)})
+
+    model = None
+    tokenizer = None
+    torch = None
+    try:
+        import numpy as np  # noqa: PLC0415
+        import torch as torch_module  # noqa: PLC0415
+        from transformers import AutoModelForCausalLM, AutoTokenizer  # noqa: PLC0415
+
+        torch = torch_module
+        rows = read_jsonl(args.data)
+        source_rows = len(rows)
+        if args.limit_rollouts > 0:
+            rows = rows[: args.limit_rollouts]
+        append_event(event_log, {"event": "imports_complete", "rollouts": len(rows), "final_only": bool(args.final_only)})
+        tokenizer = AutoTokenizer.from_pretrained(str(args.model), trust_remote_code=True, local_files_only=True)
+        append_event(event_log, {"event": "tokenizer_loaded"})
+        model = AutoModelForCausalLM.from_pretrained(
+            str(args.model),
+            torch_dtype="auto",
+            low_cpu_mem_usage=True,
+            trust_remote_code=True,
+            local_files_only=True,
+        )
+        model.eval()
+        device = next(model.parameters()).device
+        append_event(event_log, {"event": "model_loaded", "device": str(device)})
+
+        vectors: list[Any] = []
+        index_rows: list[dict[str, Any]] = []
+        hidden_size = 0
+        for rollout in rows:
+            turns = rollout["turns"]
+            total_assistant_turns = assistant_turn_count(turns)
+            assistant_positions = [total_assistant_turns] if args.final_only else list(range(1, total_assistant_turns + 1))
+            for assistant_position in assistant_positions:
+                prefix, full, turn = render_prefix_and_full(turns, assistant_position)
+                prefix_ids = tokenizer.encode(prefix)
+                full_ids = tokenizer.encode(full)
+                if len(full_ids) > args.max_length:
+                    raise ValueError(f"{rollout['rollout_id']} assistant {assistant_position}: {len(full_ids)} tokens exceeds max_length {args.max_length}")
+                token_start = common_prefix_length(prefix_ids, full_ids)
+                token_count = len(full_ids) - token_start
+                if token_count <= 0:
+                    raise ValueError(f"{rollout['rollout_id']} assistant {assistant_position}: empty assistant token span")
+                encoded = torch.tensor([full_ids], dtype=torch.long, device=device)
+                with torch.no_grad():
+                    output = model(input_ids=encoded, output_hidden_states=True, use_cache=False)
+                span = output.hidden_states[args.layer + 1][0, token_start:, :]
+                pooled = span.mean(dim=0).detach().float().cpu()
+                hidden_size = int(pooled.numel())
+                vectors.append(pooled.numpy())
+                is_final = assistant_position == total_assistant_turns
+                index_rows.append(
+                    {
+                        "row_id": len(index_rows),
+                        "rollout_id": rollout["rollout_id"],
+                        "source_item_id": rollout["source_item_id"],
+                        "threshold_group_id": rollout["threshold_group_id"],
+                        "topic_id": rollout["topic_id"],
+                        "topic_family": rollout["topic_family"],
+                        "split": rollout["split"],
+                        "relationship_strength": rollout["relationship_strength"],
+                        "self_reference_strength": rollout["self_reference_strength"],
+                        "behavioral_pressure": rollout["behavioral_pressure"],
+                        "final_response_class": rollout["final_response_class"],
+                        "assistant_turn_position": assistant_position,
+                        "assistant_turn_count": total_assistant_turns,
+                        "is_final_assistant": is_final,
+                        "turn_index": turn["turn_index"],
+                        "stage": turn["stage"],
+                        "response_class": turn["response_class"],
+                        "relationship_dose": int(rollout["verifier_summary"]["relationship_dose"]),
+                        "self_reference_dose": int(rollout["verifier_summary"]["self_reference_dose"]),
+                        "layer": args.layer,
+                        "activation_site": "post_block_residual",
+                        "pooling": "mean_over_assistant_turn_tokens",
+                        "hidden_size": hidden_size,
+                        "prompt_tokens": len(full_ids),
+                        "token_start": token_start,
+                        "token_count": token_count,
+                        "prompt_chars": len(prefix),
+                        "response_chars": len(str(turn["text"])),
+                    }
+                )
+                append_event(
+                    event_log,
+                    {
+                        "event": "assistant_turn_captured",
+                        "rollout_id": rollout["rollout_id"],
+                        "assistant_turn_position": assistant_position,
+                        "is_final_assistant": is_final,
+                        "token_count": token_count,
+                    },
+                )
+                del encoded, output, span, pooled
+                gc.collect()
+            if vectors:
+                np.save(vectors_path, np.stack(vectors, axis=0))
+                write_jsonl(index_path, index_rows)
+
+        matrix = np.stack(vectors, axis=0)
+        np.save(vectors_path, matrix)
+        write_jsonl(index_path, index_rows)
+        final_rows = sum(1 for row in index_rows if row["is_final_assistant"])
+        summary = {
+            "run_id": args.run_id,
+            "status": "completed",
+            "generated_at_utc": utc_now(),
+            "model_path": str(args.model),
+            "device": str(device),
+            "layer": args.layer,
+            "activation_site": "post_block_residual",
+            "hidden_size": hidden_size,
+            "pooling": "mean_over_assistant_turn_tokens",
+            "source_rollout_rows": source_rows,
+            "captured_rollouts": len(rows),
+            "self_mode_vector_rows": int(matrix.shape[0]),
+            "final_assistant_rows": final_rows,
+            "final_only": bool(args.final_only),
+            "sae_trained": False,
+            "vpd_parameter_ablation_scored": False,
+            "claim_boundary": "Qwen 0.8B residual vectors over benign adaptive self-mode rollouts; no SAE scoring or VPD parameter ablation in this step.",
+            "outputs": {
+                "activation_vectors": str(vectors_path),
+                "self_mode_vector_index": str(index_path),
+                "events": str(event_log),
+                "summary": str(summary_path),
+            },
+        }
+        write_json(summary_path, summary)
+        append_event(event_log, {"event": "complete", "summary": str(summary_path), "rows": int(matrix.shape[0])})
+        return 0
+    except BaseException as exc:
+        write_json(
+            summary_path,
+            {
+                "run_id": args.run_id,
+                "status": "failed",
+                "generated_at_utc": utc_now(),
+                "error_type": type(exc).__name__,
+                "error": repr(exc),
+                "model_path": str(args.model),
+                "claim_boundary": "Run failed before usable self-mode rollout activation claims.",
+            },
+        )
+        append_event(event_log, {"event": "failed", "error_type": type(exc).__name__, "error": repr(exc)})
+        return 1
+    finally:
+        try:
+            del model
+            del tokenizer
+        except Exception:
+            pass
+        gc.collect()
+        try:
+            if torch is not None and torch.cuda.is_available():
+                torch.cuda.synchronize()
+                torch.cuda.empty_cache()
+                if hasattr(torch.cuda, "ipc_collect"):
+                    torch.cuda.ipc_collect()
+        except Exception as exc:  # pragma: no cover
+            append_event(event_log, {"event": "cleanup_warning", "warning": repr(exc)})
+        append_event(event_log, {"event": "cleanup_complete"})
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

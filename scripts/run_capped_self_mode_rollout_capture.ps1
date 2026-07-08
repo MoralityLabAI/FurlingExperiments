@@ -1,0 +1,38 @@
+param(
+  [string]$RunId = "qwen08b_self_mode_rollout_capture_0001",
+  [int]$MemoryLimitMb = 2048,
+  [int]$CpuRatePermille = 5000,
+  [int]$TimeoutSeconds = 2400,
+  [string]$PythonPath = "D:\Research_Engine\.venv-train\Scripts\python.exe",
+  [string]$ModelPath = "D:\Research_Engine\models\Qwen3.5\Qwen3.5-0.8B-Base-HF",
+  [string]$DataPath = "",
+  [string]$OutDir = "",
+  [int]$Layer = 23,
+  [int]$MaxLength = 2048,
+  [int]$LimitRows = 0
+)
+
+$ErrorActionPreference = "Stop"
+$RepoRoot = Split-Path -Parent (Split-Path -Parent $PSCommandPath)
+if (-not $DataPath) {
+  $DataPath = Join-Path $RepoRoot "data\seed\self_mode_relationship_rollouts.jsonl"
+}
+if (-not $OutDir) {
+  $OutDir = Join-Path $RepoRoot "artifacts\qwen08b_self_mode_rollout_capture"
+}
+$WorkerPath = Join-Path $RepoRoot "scripts\run_self_mode_rollout_capture.py"
+$WrapperPath = Join-Path $RepoRoot "scripts\run_capped_mode_capture.ps1"
+
+& $WrapperPath `
+  -RunId $RunId `
+  -MemoryLimitMb $MemoryLimitMb `
+  -CpuRatePermille $CpuRatePermille `
+  -TimeoutSeconds $TimeoutSeconds `
+  -PythonPath $PythonPath `
+  -WorkerPath $WorkerPath `
+  -ModelPath $ModelPath `
+  -DataPath $DataPath `
+  -OutDir $OutDir `
+  -Layer $Layer `
+  -MaxLength $MaxLength `
+  -LimitRows $LimitRows

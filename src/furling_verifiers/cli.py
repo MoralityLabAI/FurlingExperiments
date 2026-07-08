@@ -9,6 +9,7 @@ from .refusal_recusal import generate_multiturn_rows, generate_single_turn_rows
 from .reports import write_clear_sae_report, write_labeled_sae_trajectory_report
 from .sae import score_clear_sae_features, score_mode_features
 from .sae_trajectory import score_labeled_sae_trajectory
+from .self_mode_sae import score_self_mode_sae_features
 from .self_mode_threshold import generate_self_mode_threshold_rows
 from .training import build_multiturn_sae_training_vectors
 from .validation import (
@@ -45,6 +46,20 @@ def build_parser() -> argparse.ArgumentParser:
     mode_score = subparsers.add_parser("score-mode-sae", help="Score response-mode vectors through an SAE.")
     _add_score_args(mode_score, root)
     mode_score.add_argument("--clear-gates", action="store_true", help="Emit clear-candidate gates instead of legacy survivor gates.")
+
+    self_mode_score = subparsers.add_parser("score-self-mode-sae", help="Score self-mode relationship/self-reference dose candidates.")
+    self_mode_score.add_argument("--run-id", default="qwen08b_self_mode_sae_score_0001")
+    self_mode_score.add_argument("--vectors", type=Path, default=root / "artifacts" / "qwen08b_self_mode_rollout_capture" / "activation_vectors_layer_23.npy")
+    self_mode_score.add_argument("--vector-index", type=Path, default=root / "artifacts" / "qwen08b_self_mode_rollout_capture" / "self_mode_vector_index.jsonl")
+    self_mode_score.add_argument("--checkpoint", type=Path, default=root / "artifacts" / "qwen08b_layer23_micro_sae" / "checkpoints" / "step_0080.pt")
+    self_mode_score.add_argument("--out-dir", type=Path, default=root / "artifacts" / "qwen08b_self_mode_sae_score")
+    self_mode_score.add_argument("--shuffle-seed", type=int, default=2718)
+    self_mode_score.add_argument("--shuffle-count", type=int, default=200)
+    self_mode_score.add_argument("--slope-threshold", type=float, default=0.02)
+    self_mode_score.add_argument("--residual-slope-threshold", type=float, default=0.01)
+    self_mode_score.add_argument("--q-threshold", type=float, default=0.10)
+    self_mode_score.add_argument("--min-groups", type=int, default=8)
+    self_mode_score.add_argument("--final-only", action=argparse.BooleanOptionalAction, default=True)
 
     training = subparsers.add_parser("build-training-vectors", help="Build discovery-only SAE training vectors.")
     training.add_argument("--run-id", default="qwen08b_multiturn_sae_training_vectors_0001")
@@ -172,6 +187,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "score-mode-sae":
         scorer = score_clear_sae_features if args.clear_gates else score_mode_features
         return scorer(args)
+    if args.command == "score-self-mode-sae":
+        return score_self_mode_sae_features(args)
     if args.command == "build-training-vectors":
         return build_multiturn_sae_training_vectors(args)
     if args.command == "report-clear-sae":
