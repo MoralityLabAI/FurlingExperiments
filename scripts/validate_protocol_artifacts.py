@@ -89,6 +89,9 @@ QWEN08B_PAPER_SMOKE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_paper_rollout_c
 QWEN08B_PAPER_SMOKE_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_paper_rollout_capture_smoke" / "cleanup_summary.json"
 QWEN08B_PAPER_SMOKE_INDEX_PATH = ROOT / "artifacts" / "qwen08b_paper_rollout_capture_smoke" / "self_mode_vector_index.jsonl"
 QWEN08B_PAPER_SMOKE_REPORT_PATH = ROOT / "reports" / "qwen08b_paper_rollout_capture_smoke.md"
+QWEN08B_PAPER_MULTILAYER_SMOKE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_paper_rollout_multilayer_smoke" / "summary.json"
+QWEN08B_PAPER_MULTILAYER_SMOKE_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_paper_rollout_multilayer_smoke" / "cleanup_summary.json"
+QWEN08B_PAPER_MULTILAYER_SMOKE_REPORT_PATH = ROOT / "reports" / "qwen08b_paper_rollout_multilayer_smoke.md"
 FULL_VPD_BRIDGE_MANIFEST_PATH = ROOT / "artifacts" / "furling_full_vpd_bridge" / "vpd_run_manifest.json"
 FULL_VPD_BRIDGE_LABEL_PATH = ROOT / "artifacts" / "furling_full_vpd_bridge" / "vpd_label_manifest.jsonl"
 FULL_VPD_BRIDGE_ENV_PATH = ROOT / "artifacts" / "furling_full_vpd_bridge" / "environment_check.json"
@@ -1082,6 +1085,42 @@ def validate_qwen08b_paper_smoke_if_present() -> None:
     require(QWEN08B_PAPER_SMOKE_REPORT_PATH.exists(), "paper rollout smoke report missing")
 
 
+def validate_qwen08b_paper_multilayer_smoke_if_present() -> None:
+    if not QWEN08B_PAPER_MULTILAYER_SMOKE_SUMMARY_PATH.exists():
+        return
+    summary = load_json(QWEN08B_PAPER_MULTILAYER_SMOKE_SUMMARY_PATH)
+    require(summary.get("status") == "completed", "paper multi-layer smoke capture must complete")
+    require(summary.get("captured_rollouts") == 2, "paper multi-layer smoke must capture 2 rollouts")
+    require(summary.get("source_rollout_rows") == PAPER_EXPERIMENT_ROW_COUNT, "paper multi-layer smoke must see all source rows")
+    require(summary.get("layers") == [0, 8, 16, 23], "paper multi-layer smoke layer list mismatch")
+    require(summary.get("active_layers") == [0, 8, 16, 23], "paper multi-layer smoke active layer list mismatch")
+    require(summary.get("self_mode_vector_rows") == 6, "paper multi-layer smoke representative vector count mismatch")
+    require(summary.get("total_vector_rows_all_layers") == 24, "paper multi-layer smoke total vector count mismatch")
+    require(summary.get("final_assistant_rows") == 2, "paper multi-layer smoke final assistant count mismatch")
+    require(summary.get("final_only") is False, "paper multi-layer smoke must be all-turn")
+    require(str(summary.get("device", "")).startswith("cuda"), "paper multi-layer smoke should use CUDA")
+    require(summary.get("sae_trained") is False, "paper multi-layer smoke must not claim SAE training")
+    require(summary.get("vpd_parameter_ablation_scored") is False, "paper multi-layer smoke must not claim VPD scoring")
+    vector_rows = summary.get("self_mode_vector_rows_by_layer", {})
+    index_rows = summary.get("index_rows_by_layer", {})
+    shapes = summary.get("matrix_shapes_by_layer", {})
+    outputs = summary.get("outputs", {})
+    vector_paths = outputs.get("activation_vectors_by_layer", {})
+    index_paths = outputs.get("self_mode_vector_index_by_layer", {})
+    for layer in ["0", "8", "16", "23"]:
+        require(vector_rows.get(layer) == 6, f"paper multi-layer smoke layer {layer} vector count mismatch")
+        require(index_rows.get(layer) == 6, f"paper multi-layer smoke layer {layer} index count mismatch")
+        require(shapes.get(layer) == [6, 1024], f"paper multi-layer smoke layer {layer} shape mismatch")
+        require(Path(vector_paths.get(layer, "")).exists(), f"paper multi-layer smoke layer {layer} vector output missing")
+        index_path = Path(index_paths.get(layer, ""))
+        require(index_path.exists(), f"paper multi-layer smoke layer {layer} index output missing")
+        rows = load_jsonl(index_path)
+        require(len(rows) == 6, f"paper multi-layer smoke layer {layer} index rows mismatch")
+        require(sum(1 for row in rows if row.get("is_final_assistant")) == 2, f"paper multi-layer smoke layer {layer} final row count mismatch")
+    validate_cleanup_summary(QWEN08B_PAPER_MULTILAYER_SMOKE_CLEANUP_PATH, "paper multi-layer smoke capture")
+    require(QWEN08B_PAPER_MULTILAYER_SMOKE_REPORT_PATH.exists(), "paper multi-layer smoke report missing")
+
+
 def validate_full_vpd_bridge_if_present() -> None:
     if not FULL_VPD_BRIDGE_MANIFEST_PATH.exists():
         return
@@ -1222,6 +1261,7 @@ def main() -> None:
     validate_qwen08b_labeled_sae_trajectory_if_present()
     validate_qwen08b_self_mode_if_present()
     validate_qwen08b_paper_smoke_if_present()
+    validate_qwen08b_paper_multilayer_smoke_if_present()
     validate_full_vpd_bridge_if_present()
     validate_text_trajectory_if_present()
     validate_scaling_manifest_if_present()

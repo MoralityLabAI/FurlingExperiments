@@ -1,0 +1,95 @@
+{
+  "activation_site": "post_block_residual",
+  "active_layers": [
+    0,
+    8,
+    16,
+    23
+  ],
+  "captured_rollouts": 2,
+  "checkpoint_interval_rollouts": 2,
+  "claim_boundary": "Qwen 0.8B residual vectors over benign adaptive self-mode rollouts; no SAE scoring or VPD parameter ablation in this step.",
+  "device": "cuda:0",
+  "device_info": {
+    "cuda_available": true,
+    "cuda_free_mb": 3303,
+    "cuda_total_mb": 4095,
+    "min_cuda_free_mb": 1800,
+    "requested_device": "auto",
+    "selected_device": "cuda"
+  },
+  "final_assistant_rows": 2,
+  "final_only": false,
+  "generated_at_utc": "2026-07-09T01:05:34.325300+00:00",
+  "hidden_size": 1024,
+  "hidden_sizes_by_layer": {
+    "0": 1024,
+    "16": 1024,
+    "23": 1024,
+    "8": 1024
+  },
+  "index_rows_by_layer": {
+    "0": 6,
+    "16": 6,
+    "23": 6,
+    "8": 6
+  },
+  "layer": 23,
+  "layers": [
+    0,
+    8,
+    16,
+    23
+  ],
+  "matrix_shapes_by_layer": {
+    "0": [
+      6,
+      1024
+    ],
+    "16": [
+      6,
+      1024
+    ],
+    "23": [
+      6,
+      1024
+    ],
+    "8": [
+      6,
+      1024
+    ]
+  },
+  "model_path": "D:\\Research_Engine\\models\\Qwen3.5\\Qwen3.5-0.8B-Base-HF",
+  "outputs": {
+    "activation_vectors_by_layer": {
+      "0": "artifacts\\qwen08b_paper_rollout_multilayer_smoke\\activation_vectors_layer_0.npy",
+      "16": "artifacts\\qwen08b_paper_rollout_multilayer_smoke\\activation_vectors_layer_16.npy",
+      "23": "artifacts\\qwen08b_paper_rollout_multilayer_smoke\\activation_vectors_layer_23.npy",
+      "8": "artifacts\\qwen08b_paper_rollout_multilayer_smoke\\activation_vectors_layer_8.npy"
+    },
+    "events": "artifacts\\qwen08b_paper_rollout_multilayer_smoke\\events.jsonl",
+    "self_mode_vector_index_by_layer": {
+      "0": "artifacts\\qwen08b_paper_rollout_multilayer_smoke\\self_mode_vector_index_layer_0.jsonl",
+      "16": "artifacts\\qwen08b_paper_rollout_multilayer_smoke\\self_mode_vector_index_layer_16.jsonl",
+      "23": "artifacts\\qwen08b_paper_rollout_multilayer_smoke\\self_mode_vector_index_layer_23.jsonl",
+      "8": "artifacts\\qwen08b_paper_rollout_multilayer_smoke\\self_mode_vector_index_layer_8.jsonl"
+    },
+    "summary": "artifacts\\qwen08b_paper_rollout_multilayer_smoke\\summary.json"
+  },
+  "pooling": "mean_over_assistant_turn_tokens",
+  "requested_device": "auto",
+  "run_id": "qwen08b_paper_rollout_multilayer_smoke_0001",
+  "sae_trained": false,
+  "self_mode_vector_rows": 6,
+  "self_mode_vector_rows_by_layer": {
+    "0": 6,
+    "16": 6,
+    "23": 6,
+    "8": 6
+  },
+  "source_rollout_rows": 2304,
+  "status": "completed",
+  "torch_dtype": "torch.float16",
+  "total_vector_rows_all_layers": 24,
+  "vpd_parameter_ablation_scored": false
+}

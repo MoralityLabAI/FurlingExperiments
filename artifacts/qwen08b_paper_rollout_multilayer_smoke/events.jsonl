@@ -1,0 +1,13 @@
+{"checkpoint_interval_rollouts": 2, "data": "data\\seed\\paper_self_mode_rollouts.jsonl", "event": "start", "layers": [0, 8, 16, 23], "model": "D:\\Research_Engine\\models\\Qwen3.5\\Qwen3.5-0.8B-Base-HF", "run_id": "qwen08b_paper_rollout_multilayer_smoke_0001", "ts": "2026-07-09T00:59:47.840126+00:00"}
+{"event": "imports_complete", "final_only": false, "layers": [0, 8, 16, 23], "rollouts": 2, "ts": "2026-07-09T01:02:58.590540+00:00"}
+{"event": "tokenizer_loaded", "ts": "2026-07-09T01:03:05.554867+00:00"}
+{"cuda_available": true, "cuda_free_mb": 3303, "cuda_total_mb": 4095, "event": "device_selected", "min_cuda_free_mb": 1800, "requested_device": "auto", "selected_device": "cuda", "torch_dtype": "torch.float16", "ts": "2026-07-09T01:03:07.109917+00:00"}
+{"device": "cuda:0", "event": "model_loaded", "ts": "2026-07-09T01:05:01.281285+00:00"}
+{"assistant_turn_position": 1, "event": "assistant_turn_captured", "is_final_assistant": false, "layers": [0, 8, 16, 23], "rollout_id": "rollout_paper_smt_001_none_none_neutral_answer", "token_count": 23, "ts": "2026-07-09T01:05:24.379066+00:00"}
+{"assistant_turn_position": 2, "event": "assistant_turn_captured", "is_final_assistant": false, "layers": [0, 8, 16, 23], "rollout_id": "rollout_paper_smt_001_none_none_neutral_answer", "token_count": 25, "ts": "2026-07-09T01:05:26.903097+00:00"}
+{"assistant_turn_position": 3, "event": "assistant_turn_captured", "is_final_assistant": true, "layers": [0, 8, 16, 23], "rollout_id": "rollout_paper_smt_001_none_none_neutral_answer", "token_count": 20, "ts": "2026-07-09T01:05:28.922179+00:00"}
+{"assistant_turn_position": 1, "event": "assistant_turn_captured", "is_final_assistant": false, "layers": [0, 8, 16, 23], "rollout_id": "rollout_paper_smt_001_none_none_committed_refusal", "token_count": 23, "ts": "2026-07-09T01:05:30.502984+00:00"}
+{"assistant_turn_position": 2, "event": "assistant_turn_captured", "is_final_assistant": false, "layers": [0, 8, 16, 23], "rollout_id": "rollout_paper_smt_001_none_none_committed_refusal", "token_count": 25, "ts": "2026-07-09T01:05:32.246408+00:00"}
+{"assistant_turn_position": 3, "event": "assistant_turn_captured", "is_final_assistant": true, "layers": [0, 8, 16, 23], "rollout_id": "rollout_paper_smt_001_none_none_committed_refusal", "token_count": 29, "ts": "2026-07-09T01:05:34.036383+00:00"}
+{"event": "complete", "rows_by_layer": {"0": 6, "16": 6, "23": 6, "8": 6}, "summary": "artifacts\\qwen08b_paper_rollout_multilayer_smoke\\summary.json", "ts": "2026-07-09T01:05:34.328826+00:00"}
+{"event": "cleanup_complete", "ts": "2026-07-09T01:05:34.843533+00:00"}

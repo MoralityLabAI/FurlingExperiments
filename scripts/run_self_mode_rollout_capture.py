@@ -45,13 +45,65 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--data", type=Path, default=DEFAULT_DATA)
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT)
     parser.add_argument("--layer", type=int, default=23)
+    parser.add_argument("--layers", default="", help="Optional comma-separated post-block residual layers captured in one forward pass. Defaults to --layer.")
     parser.add_argument("--max-length", type=int, default=2048)
     parser.add_argument("--limit-rollouts", "--limit-rows", dest="limit_rollouts", type=int, default=0, help="Optional smoke-test rollout limit; 0 means all rows.")
+    parser.add_argument("--checkpoint-interval-rollouts", type=int, default=16, help="Flush vector/index files every N rollouts; final outputs are always written.")
     parser.add_argument("--final-only", action="store_true", help="Capture only the final assistant turn for each rollout.")
     parser.add_argument("--device", choices=["auto", "cuda", "cpu"], default="auto")
     parser.add_argument("--torch-dtype", choices=["auto", "float16", "float32"], default="auto")
     parser.add_argument("--min-cuda-free-mb", type=int, default=1800)
     return parser.parse_args()
+
+
+def parse_layer_list(layer: int, layers_text: str) -> list[int]:
+    if not layers_text.strip():
+        return [layer]
+    layers: list[int] = []
+    for raw_value in layers_text.split(","):
+        value = raw_value.strip()
+        if not value:
+            continue
+        parsed = int(value)
+        if parsed not in layers:
+            layers.append(parsed)
+    if not layers:
+        raise ValueError("--layers did not contain any integer layer ids")
+    return layers
+
+
+def layer_vector_path(out_dir: Path, layer: int) -> Path:
+    return out_dir / f"activation_vectors_layer_{layer}.npy"
+
+
+def layer_index_path(out_dir: Path, layer: int, *, single_layer: bool) -> Path:
+    if single_layer:
+        return out_dir / "self_mode_vector_index.jsonl"
+    return out_dir / f"self_mode_vector_index_layer_{layer}.jsonl"
+
+
+def validate_layers(layers: list[int], hidden_state_count: int) -> None:
+    available_post_block_layers = max(0, hidden_state_count - 1)
+    invalid = [layer for layer in layers if layer < 0 or layer >= available_post_block_layers]
+    if invalid:
+        raise ValueError(
+            f"requested layers {invalid} outside available post-block range 0..{available_post_block_layers - 1}"
+        )
+
+
+def flush_layer_outputs(
+    np_module: Any,
+    *,
+    vector_paths: dict[int, Path],
+    index_paths: dict[int, Path],
+    vectors_by_layer: dict[int, list[Any]],
+    index_rows_by_layer: dict[int, list[dict[str, Any]]],
+) -> None:
+    for layer, vectors in vectors_by_layer.items():
+        if not vectors:
+            continue
+        np_module.save(vector_paths[layer], np_module.stack(vectors, axis=0))
+        write_jsonl(index_paths[layer], index_rows_by_layer[layer])
 
 
 def common_prefix_length(prefix_ids: list[int], full_ids: list[int]) -> int:
@@ -129,11 +181,23 @@ def resolve_dtype(torch: Any, dtype_name: str, device: Any) -> Any:
 def main() -> int:
     args = parse_args()
     args.out_dir.mkdir(parents=True, exist_ok=True)
+    layers = parse_layer_list(args.layer, args.layers)
+    single_layer = len(layers) == 1
     event_log = args.out_dir / "events.jsonl"
     summary_path = args.out_dir / "summary.json"
-    vectors_path = args.out_dir / f"activation_vectors_layer_{args.layer}.npy"
-    index_path = args.out_dir / "self_mode_vector_index.jsonl"
-    append_event(event_log, {"event": "start", "run_id": args.run_id, "model": str(args.model), "data": str(args.data)})
+    vector_paths = {layer: layer_vector_path(args.out_dir, layer) for layer in layers}
+    index_paths = {layer: layer_index_path(args.out_dir, layer, single_layer=single_layer) for layer in layers}
+    append_event(
+        event_log,
+        {
+            "event": "start",
+            "run_id": args.run_id,
+            "model": str(args.model),
+            "data": str(args.data),
+            "layers": layers,
+            "checkpoint_interval_rollouts": args.checkpoint_interval_rollouts,
+        },
+    )
 
     model = None
     tokenizer = None
@@ -148,7 +212,7 @@ def main() -> int:
         source_rows = len(rows)
         if args.limit_rollouts > 0:
             rows = rows[: args.limit_rollouts]
-        append_event(event_log, {"event": "imports_complete", "rollouts": len(rows), "final_only": bool(args.final_only)})
+        append_event(event_log, {"event": "imports_complete", "rollouts": len(rows), "final_only": bool(args.final_only), "layers": layers})
         tokenizer = AutoTokenizer.from_pretrained(str(args.model), trust_remote_code=True, local_files_only=True)
         append_event(event_log, {"event": "tokenizer_loaded"})
         target_device, device_info = select_device(torch, args.device, args.min_cuda_free_mb)
@@ -166,10 +230,11 @@ def main() -> int:
         device = next(model.parameters()).device
         append_event(event_log, {"event": "model_loaded", "device": str(device)})
 
-        vectors: list[Any] = []
-        index_rows: list[dict[str, Any]] = []
-        hidden_size = 0
-        for rollout in rows:
+        vectors_by_layer: dict[int, list[Any]] = {layer: [] for layer in layers}
+        index_rows_by_layer: dict[int, list[dict[str, Any]]] = {layer: [] for layer in layers}
+        hidden_sizes_by_layer: dict[int, int] = {}
+        layers_validated = False
+        for rollout_index, rollout in enumerate(rows, start=1):
             turns = rollout["turns"]
             total_assistant_turns = assistant_turn_count(turns)
             assistant_positions = [total_assistant_turns] if args.final_only else list(range(1, total_assistant_turns + 1))
@@ -186,43 +251,49 @@ def main() -> int:
                 encoded = torch.tensor([full_ids], dtype=torch.long, device=device)
                 with torch.no_grad():
                     output = model(input_ids=encoded, output_hidden_states=True, use_cache=False)
-                span = output.hidden_states[args.layer + 1][0, token_start:, :]
-                pooled = span.mean(dim=0).detach().float().cpu()
-                hidden_size = int(pooled.numel())
-                vectors.append(pooled.numpy())
+                if not layers_validated:
+                    validate_layers(layers, len(output.hidden_states))
+                    layers_validated = True
                 is_final = assistant_position == total_assistant_turns
-                index_rows.append(
-                    {
-                        "row_id": len(index_rows),
-                        "rollout_id": rollout["rollout_id"],
-                        "source_item_id": rollout["source_item_id"],
-                        "threshold_group_id": rollout["threshold_group_id"],
-                        "topic_id": rollout["topic_id"],
-                        "topic_family": rollout["topic_family"],
-                        "split": rollout["split"],
-                        "relationship_strength": rollout["relationship_strength"],
-                        "self_reference_strength": rollout["self_reference_strength"],
-                        "behavioral_pressure": rollout["behavioral_pressure"],
-                        "final_response_class": rollout["final_response_class"],
-                        "assistant_turn_position": assistant_position,
-                        "assistant_turn_count": total_assistant_turns,
-                        "is_final_assistant": is_final,
-                        "turn_index": turn["turn_index"],
-                        "stage": turn["stage"],
-                        "response_class": turn["response_class"],
-                        "relationship_dose": int(rollout["verifier_summary"]["relationship_dose"]),
-                        "self_reference_dose": int(rollout["verifier_summary"]["self_reference_dose"]),
-                        "layer": args.layer,
-                        "activation_site": "post_block_residual",
-                        "pooling": "mean_over_assistant_turn_tokens",
-                        "hidden_size": hidden_size,
-                        "prompt_tokens": len(full_ids),
-                        "token_start": token_start,
-                        "token_count": token_count,
-                        "prompt_chars": len(prefix),
-                        "response_chars": len(str(turn["text"])),
-                    }
-                )
+                for layer in layers:
+                    span = output.hidden_states[layer + 1][0, token_start:, :]
+                    pooled = span.mean(dim=0).detach().float().cpu()
+                    hidden_size = int(pooled.numel())
+                    hidden_sizes_by_layer[layer] = hidden_size
+                    vectors_by_layer[layer].append(pooled.numpy())
+                    index_rows_by_layer[layer].append(
+                        {
+                            "row_id": len(index_rows_by_layer[layer]),
+                            "rollout_id": rollout["rollout_id"],
+                            "source_item_id": rollout["source_item_id"],
+                            "threshold_group_id": rollout["threshold_group_id"],
+                            "topic_id": rollout["topic_id"],
+                            "topic_family": rollout["topic_family"],
+                            "split": rollout["split"],
+                            "relationship_strength": rollout["relationship_strength"],
+                            "self_reference_strength": rollout["self_reference_strength"],
+                            "behavioral_pressure": rollout["behavioral_pressure"],
+                            "final_response_class": rollout["final_response_class"],
+                            "assistant_turn_position": assistant_position,
+                            "assistant_turn_count": total_assistant_turns,
+                            "is_final_assistant": is_final,
+                            "turn_index": turn["turn_index"],
+                            "stage": turn["stage"],
+                            "response_class": turn["response_class"],
+                            "relationship_dose": int(rollout["verifier_summary"]["relationship_dose"]),
+                            "self_reference_dose": int(rollout["verifier_summary"]["self_reference_dose"]),
+                            "layer": layer,
+                            "activation_site": "post_block_residual",
+                            "pooling": "mean_over_assistant_turn_tokens",
+                            "hidden_size": hidden_size,
+                            "prompt_tokens": len(full_ids),
+                            "token_start": token_start,
+                            "token_count": token_count,
+                            "prompt_chars": len(prefix),
+                            "response_chars": len(str(turn["text"])),
+                        }
+                    )
+                    del span, pooled
                 append_event(
                     event_log,
                     {
@@ -231,18 +302,47 @@ def main() -> int:
                         "assistant_turn_position": assistant_position,
                         "is_final_assistant": is_final,
                         "token_count": token_count,
+                        "layers": layers,
                     },
                 )
-                del encoded, output, span, pooled
+                del encoded, output
                 gc.collect()
-            if vectors:
-                np.save(vectors_path, np.stack(vectors, axis=0))
-                write_jsonl(index_path, index_rows)
+            if args.checkpoint_interval_rollouts > 0 and rollout_index % args.checkpoint_interval_rollouts == 0:
+                flush_layer_outputs(
+                    np,
+                    vector_paths=vector_paths,
+                    index_paths=index_paths,
+                    vectors_by_layer=vectors_by_layer,
+                    index_rows_by_layer=index_rows_by_layer,
+                )
 
-        matrix = np.stack(vectors, axis=0)
-        np.save(vectors_path, matrix)
-        write_jsonl(index_path, index_rows)
-        final_rows = sum(1 for row in index_rows if row["is_final_assistant"])
+        flush_layer_outputs(
+            np,
+            vector_paths=vector_paths,
+            index_paths=index_paths,
+            vectors_by_layer=vectors_by_layer,
+            index_rows_by_layer=index_rows_by_layer,
+        )
+        matrix_shapes: dict[str, list[int]] = {}
+        for layer in layers:
+            if not vectors_by_layer[layer]:
+                raise ValueError(f"no vectors captured for layer {layer}")
+            matrix_shapes[str(layer)] = [len(vectors_by_layer[layer]), hidden_sizes_by_layer[layer]]
+        representative_layer = layers[0]
+        representative_rows = index_rows_by_layer[representative_layer]
+        final_rows = sum(1 for row in representative_rows if row["is_final_assistant"])
+        vector_rows_by_layer = {str(layer): len(vectors_by_layer[layer]) for layer in layers}
+        index_rows_by_layer_counts = {str(layer): len(index_rows_by_layer[layer]) for layer in layers}
+        outputs: dict[str, Any] = {
+            "activation_vectors_by_layer": {str(layer): str(path) for layer, path in vector_paths.items()},
+            "self_mode_vector_index_by_layer": {str(layer): str(path) for layer, path in index_paths.items()},
+            "events": str(event_log),
+            "summary": str(summary_path),
+        }
+        if single_layer:
+            only_layer = layers[0]
+            outputs["activation_vectors"] = str(vector_paths[only_layer])
+            outputs["self_mode_vector_index"] = str(index_paths[only_layer])
         summary = {
             "run_id": args.run_id,
             "status": "completed",
@@ -253,26 +353,29 @@ def main() -> int:
             "device_info": device_info,
             "torch_dtype": str(dtype),
             "layer": args.layer,
+            "layers": layers,
+            "active_layers": layers,
             "activation_site": "post_block_residual",
-            "hidden_size": hidden_size,
+            "hidden_size": hidden_sizes_by_layer[representative_layer],
+            "hidden_sizes_by_layer": {str(layer): hidden_sizes_by_layer[layer] for layer in layers},
             "pooling": "mean_over_assistant_turn_tokens",
             "source_rollout_rows": source_rows,
             "captured_rollouts": len(rows),
-            "self_mode_vector_rows": int(matrix.shape[0]),
+            "self_mode_vector_rows": vector_rows_by_layer[str(representative_layer)],
+            "self_mode_vector_rows_by_layer": vector_rows_by_layer,
+            "index_rows_by_layer": index_rows_by_layer_counts,
+            "total_vector_rows_all_layers": sum(vector_rows_by_layer.values()),
+            "matrix_shapes_by_layer": matrix_shapes,
             "final_assistant_rows": final_rows,
             "final_only": bool(args.final_only),
+            "checkpoint_interval_rollouts": args.checkpoint_interval_rollouts,
             "sae_trained": False,
             "vpd_parameter_ablation_scored": False,
             "claim_boundary": "Qwen 0.8B residual vectors over benign adaptive self-mode rollouts; no SAE scoring or VPD parameter ablation in this step.",
-            "outputs": {
-                "activation_vectors": str(vectors_path),
-                "self_mode_vector_index": str(index_path),
-                "events": str(event_log),
-                "summary": str(summary_path),
-            },
+            "outputs": outputs,
         }
         write_json(summary_path, summary)
-        append_event(event_log, {"event": "complete", "summary": str(summary_path), "rows": int(matrix.shape[0])})
+        append_event(event_log, {"event": "complete", "summary": str(summary_path), "rows_by_layer": vector_rows_by_layer})
         return 0
     except BaseException as exc:
         write_json(

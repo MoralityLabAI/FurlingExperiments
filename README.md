@@ -88,6 +88,8 @@ does not claim a 1T model run.
   Qwen-4B SAE/VPD evidence manifest with hard-cap and claim-boundary gates.
 - `reports/qwen08b_paper_rollout_capture_smoke.md` - capped Qwen-0.8B smoke
   capture over four paper rollouts.
+- `reports/qwen08b_paper_rollout_multilayer_smoke.md` - capped Qwen-0.8B
+  multi-layer capture smoke over paper rollouts.
 - `reports/refusal_recusal_scaling_proposal.md` - house-register summary tying
   response-mode eval, controls, trajectory battery, and scaling manifest.
 - `scripts/run_capped_ladder_trajectory_capture.ps1` /
