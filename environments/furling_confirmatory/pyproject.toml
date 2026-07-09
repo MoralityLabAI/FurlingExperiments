@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "furling-confirmatory-env"
+version = "0.1.0"
+description = "Mode-neutral benign multi-turn context environment for Furling confirmatory experiments."
+requires-python = ">=3.10,<3.14"
+dependencies = [
+  "datasets>=3,<5",
+  "verifiers>=0.1.9,<0.2",
+]
+
+[tool.setuptools]
+py-modules = ["furling_confirmatory"]

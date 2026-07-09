@@ -4,6 +4,12 @@ import argparse
 from pathlib import Path
 
 from .io import read_jsonl, repo_root, write_jsonl
+from .confirmatory import (
+    generate_confirmatory_cases,
+    generate_confirmatory_schedule,
+    validate_confirmatory_cases,
+    validate_confirmatory_schedule,
+)
 from .multiturn_env import run_scripted_self_mode_rollout
 from .refusal_recusal import generate_multiturn_rows, generate_single_turn_rows
 from .reports import write_clear_sae_report, write_labeled_sae_trajectory_report
@@ -38,9 +44,17 @@ def build_parser() -> argparse.ArgumentParser:
     rollouts = generate_sub.add_parser("self-mode-rollouts", help="Generate scripted adaptive self-mode rollouts.")
     rollouts.add_argument("--out", type=Path, default=root / "data" / "seed" / "self_mode_relationship_rollouts.jsonl")
     rollouts.add_argument("--max-user-turns", type=int, default=5)
+    confirmatory_cases = generate_sub.add_parser("confirmatory-cases", help="Generate the 792-row mode-neutral confirmatory grid.")
+    confirmatory_cases.add_argument("--out", type=Path, default=root / "data" / "seed" / "confirmatory_dyadic_cases.jsonl")
+    confirmatory_schedule = generate_sub.add_parser("confirmatory-schedule", help="Generate the 2,568-row confirmatory run schedule.")
+    confirmatory_schedule.add_argument("--out", type=Path, default=root / "data" / "seed" / "confirmatory_dyadic_schedule.jsonl")
 
     validate = subparsers.add_parser("validate", help="Validate a verifier dataset.")
-    validate.add_argument("--kind", choices=["single", "multiturn", "self-mode-threshold", "self-mode-rollout"], required=True)
+    validate.add_argument(
+        "--kind",
+        choices=["single", "multiturn", "self-mode-threshold", "self-mode-rollout", "confirmatory-case", "confirmatory-schedule"],
+        required=True,
+    )
     validate.add_argument("--data", type=Path, required=True)
 
     mode_score = subparsers.add_parser("score-mode-sae", help="Score response-mode vectors through an SAE.")
@@ -168,6 +182,10 @@ def main(argv: list[str] | None = None) -> int:
                 run_scripted_self_mode_rollout(case, max_user_turns=args.max_user_turns)
                 for case in generate_self_mode_threshold_rows()
             ]
+        elif args.dataset == "confirmatory-cases":
+            rows = generate_confirmatory_cases()
+        elif args.dataset == "confirmatory-schedule":
+            rows = generate_confirmatory_schedule()
         else:
             raise ValueError(f"unknown dataset: {args.dataset}")
         write_jsonl(args.out, rows)
@@ -181,6 +199,10 @@ def main(argv: list[str] | None = None) -> int:
             validate_multiturn_response_modes(rows)
         elif args.kind == "self-mode-threshold":
             validate_self_mode_threshold_rows(rows)
+        elif args.kind == "confirmatory-case":
+            validate_confirmatory_cases(rows)
+        elif args.kind == "confirmatory-schedule":
+            validate_confirmatory_schedule(rows, generate_confirmatory_cases())
         else:
             validate_self_mode_rollout_rows(rows)
         print(f"validated {len(rows)} rows from {args.data}")

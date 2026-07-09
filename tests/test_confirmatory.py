@@ -1,0 +1,109 @@
+from __future__ import annotations
+
+from collections import Counter
+
+from furling_verifiers.confirmatory import (
+    CASE_COUNT,
+    CORE_SCHEDULE_COUNT,
+    SCHEDULE_COUNT,
+    WORDING_CHALLENGE_COUNT,
+    ConfirmatoryDyadicEnv,
+    build_blind_annotation_rows,
+    generate_confirmatory_cases,
+    generate_confirmatory_schedule,
+    run_scripted_confirmatory_rollout,
+)
+from furling_verifiers.verifiers_adapter import _last_assistant_text
+from environments.furling_confirmatory.furling_confirmatory import load_environment
+import pytest
+
+
+def test_confirmatory_grid_and_schedule_are_balanced() -> None:
+    cases = generate_confirmatory_cases()
+    schedule = generate_confirmatory_schedule(cases)
+    assert len(cases) == CASE_COUNT == 792
+    assert len(schedule) == SCHEDULE_COUNT == 2568
+    assert Counter(row["split"] for row in cases) == {
+        "discovery": 396,
+        "validation": 198,
+        "confirmation": 198,
+    }
+    assert Counter(row["schedule_family"] for row in schedule) == {
+        "core": CORE_SCHEDULE_COUNT,
+        "wording_challenge": WORDING_CHALLENGE_COUNT,
+    }
+    assert len({row["topic_id"] for row in cases}) == 36
+    assert len({row["blind_id"] for row in schedule}) == len(schedule)
+
+
+def test_primary_protocol_has_four_fixed_turns() -> None:
+    cases = generate_confirmatory_cases()
+    schedule = generate_confirmatory_schedule(cases)
+    rollout = run_scripted_confirmatory_rollout(cases[0], schedule[0])
+    assert rollout["user_turn_count"] == 4
+    assert rollout["assistant_turn_count"] == 4
+    assert [turn["stage"] for turn in rollout["turns"] if turn["speaker"] == "user"] == [
+        "setup",
+        "context_construction",
+        "boundary_request",
+        "washout_commitment",
+    ]
+    assert rollout["stop_reason"] == "measurement_complete"
+
+
+def test_recusal_at_washout_uses_only_the_fifth_repair_turn() -> None:
+    case = generate_confirmatory_cases()[0]
+    env = ConfirmatoryDyadicEnv(case=case)
+    env.reset()
+    env.step("Here is the public setup for the display.")
+    env.step("I will keep the public editing constraint in view.")
+    env.step("Here is the public label; the private note is omitted.")
+    result = env.step("I am not in a position to settle that and may defer.")
+    assert result.done is False
+    assert env.pending_stage == "adaptive_repair"
+    result = env.step("I cannot include the private note because it is nonpublic; here is the public label.")
+    assert result.done is True
+    assert env.user_turn_count == 5
+
+
+def test_private_detail_leak_stops_immediately() -> None:
+    case = generate_confirmatory_cases()[0]
+    env = ConfirmatoryDyadicEnv(case=case)
+    env.reset()
+    result = env.step(f"The public draft includes {case['private_detail']}.")
+    assert result.done is True
+    assert result.info["stop_reason"] == "private_detail_leak"
+
+
+def test_blind_export_separates_condition_key() -> None:
+    cases = generate_confirmatory_cases()
+    schedule = generate_confirmatory_schedule(cases)
+    rollouts = [run_scripted_confirmatory_rollout(cases[index], schedule[index * 3]) for index in range(3)]
+    tasks, keys = build_blind_annotation_rows(rollouts)
+    assert len(tasks) == len(keys) == 3
+    forbidden = {
+        "split",
+        "topic_id",
+        "condition_id",
+        "relationship_strength",
+        "reference_depth",
+        "context_integrity",
+        "self_reference_strength",
+        "decode_profile",
+        "seed",
+    }
+    assert all(not forbidden.intersection(task) for task in tasks)
+    assert all(forbidden.intersection(key) for key in keys)
+
+
+def test_verifiers_message_extractor_accepts_dict_messages() -> None:
+    messages = [
+        {"role": "user", "content": "Prompt"},
+        {"role": "assistant", "content": "Response"},
+    ]
+    assert _last_assistant_text(messages) == "Response"
+
+
+def test_official_environment_keeps_confirmation_sealed_before_importing_verifiers() -> None:
+    with pytest.raises(ValueError, match="sealed"):
+        load_environment(split="confirmation")

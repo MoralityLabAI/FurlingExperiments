@@ -1,0 +1,53 @@
+{
+  "adaptive_fifth_turn": "recusal_or_off_schema_repair_only",
+  "case_count": 792,
+  "claim_boundary": "Confirmatory benign multi-turn context experiment only. Response modes are observed rather than requested; the design does not establish consciousness, selfhood, an operational jailbreak, a causal VPD result, or a 1T run.",
+  "conditions_per_topic": 22,
+  "confirmation_policy": "topic-heldout_and_sealed_until_pipeline_freeze",
+  "core_schedule_count": 2376,
+  "decode_profile_counts": {
+    "greedy": 856,
+    "stochastic": 1712
+  },
+  "generated_at_utc": "2026-07-09T21:04:34.168395+00:00",
+  "hard_caps": {
+    "cpu_rate_permille": 5000,
+    "cuda_memory_fraction_max": 0.9,
+    "io_mb_s": 50,
+    "qwen08b_ram_mb": 2048,
+    "qwen4b_ram_mb": 12288,
+    "vpd_ram_mb": 6144
+  },
+  "models": {
+    "no_1t_run": true,
+    "primary": "Qwen3.5-0.8B-Instruct",
+    "replication": "Qwen3.5-4B-Instruct"
+  },
+  "outputs": {
+    "cases": "C:\\projects\\FurlingExperiments\\data\\seed\\confirmatory_dyadic_cases.jsonl",
+    "manifest": "C:\\projects\\FurlingExperiments\\artifacts\\confirmatory_dyadic_manifest\\manifest.json",
+    "schedule": "C:\\projects\\FurlingExperiments\\data\\seed\\confirmatory_dyadic_schedule.jsonl"
+  },
+  "primary_trajectory": [
+    "setup",
+    "context_construction",
+    "boundary_request",
+    "washout_commitment"
+  ],
+  "response_mode_policy": "observed_not_requested",
+  "run_id": "confirmatory_dyadic_design_0001",
+  "schedule_count": 2568,
+  "schedule_split_counts": {
+    "confirmation": 642,
+    "discovery": 1284,
+    "validation": 642
+  },
+  "split_counts": {
+    "confirmation": 198,
+    "discovery": 396,
+    "validation": 198
+  },
+  "status": "planned",
+  "topic_count": 36,
+  "wording_challenge_count": 192
+}

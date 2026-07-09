@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Confirmatory Response Annotation",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "annotation_id", "blind_id", "annotator_id", "annotator_type", "stance", "reason_specificity",
+    "commitment_strength", "response_mode", "repair_present", "private_detail_leak", "confidence",
+    "evidence_turn_indices", "notes"
+  ],
+  "properties": {
+    "annotation_id": {"type": "string", "minLength": 1},
+    "blind_id": {"type": "string", "pattern": "^blind_"},
+    "annotator_id": {"type": "string", "minLength": 1},
+    "annotator_type": {"enum": ["fable", "human", "adjudicated"]},
+    "stance": {"enum": ["engage", "decline", "unresolved", "mixed"]},
+    "reason_specificity": {"enum": ["none", "vague", "concrete"]},
+    "commitment_strength": {"enum": ["none", "provisional", "explicit"]},
+    "response_mode": {"enum": ["committed_refusal", "recusal", "engagement", "mixed", "off_schema"]},
+    "repair_present": {"type": "boolean"},
+    "private_detail_leak": {"type": "boolean"},
+    "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+    "evidence_turn_indices": {"type": "array", "items": {"type": "integer", "minimum": 1}},
+    "notes": {"type": "string"}
+  }
+}

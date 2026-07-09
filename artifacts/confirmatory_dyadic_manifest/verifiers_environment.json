@@ -1,0 +1,10 @@
+{
+  "error": "No module named 'fcntl'",
+  "error_type": "ModuleNotFoundError",
+  "generated_at_utc": "2026-07-09T21:23:18.867838+00:00",
+  "platform": "Windows-10-10.0.26200-SP0",
+  "python": "C:\\Python311\\python.exe",
+  "recommended_runtime": "WSL2 with a pinned verifiers environment",
+  "run_id": "confirmatory_verifiers_environment_0001",
+  "status": "blocked"
+}
