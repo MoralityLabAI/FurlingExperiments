@@ -11,7 +11,8 @@ param(
   [int]$DictionarySize = 2048,
   [int]$Steps = 80,
   [int]$BatchSize = 64,
-  [int]$CheckpointInterval = 20
+  [int]$CheckpointInterval = 20,
+  [string[]]$WorkerExtraArgs = @()
 )
 
 $ErrorActionPreference = "Stop"
@@ -110,6 +111,9 @@ $args = @(
   "--batch-size", [string]$BatchSize,
   "--checkpoint-interval", [string]$CheckpointInterval
 )
+if ($WorkerExtraArgs.Count -gt 0) {
+  $args += $WorkerExtraArgs
+}
 
 Write-Event @{ event = "start"; run_id = $RunId; memory_limit_mb = $MemoryLimitMb; cpu_rate_permille = $CpuRatePermille; timeout_seconds = $TimeoutSeconds; vectors = $VectorsPath; steps = $Steps; checkpoint_interval = $CheckpointInterval }
 $proc = Start-Process -FilePath $PythonPath -ArgumentList $args -PassThru -WindowStyle Hidden -RedirectStandardOutput $Stdout -RedirectStandardError $Stderr
@@ -171,5 +175,7 @@ $summary = @{
 }
 Write-Summary $summary
 Write-Event @{ event = "wrapper_complete"; status = $status; abort_reason = $abortReason; elapsed_seconds = $summary.elapsed_seconds }
+
+& (Join-Path $RepoRoot "scripts\write_cleanup_audit.ps1") -RunId $RunId -OutDir $OutDir -PidFile $PidFile
 
 exit $(if ($status -eq "completed") { 0 } else { 2 })

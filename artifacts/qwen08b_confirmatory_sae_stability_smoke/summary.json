@@ -1,0 +1,34 @@
+{
+  "checkpoint_fingerprints": [
+    {
+      "path": "artifacts\\qwen08b_confirmatory_stable_sae_smoke_audited\\checkpoints\\step_00020.pt",
+      "sha256": "253cc4c3bf48d1651fd00183e72d0312881e31c8d73915210d8d6195c6f4d1a7"
+    },
+    {
+      "path": "artifacts\\qwen08b_confirmatory_stable_sae_smoke_seed37\\checkpoints\\step_00020.pt",
+      "sha256": "ec23d3d5ce95e0205100056631e7ce169a14b9a9e652352660b3ea4f0886d984"
+    },
+    {
+      "path": "artifacts\\qwen08b_confirmatory_stable_sae_smoke_seed73\\checkpoints\\step_00020.pt",
+      "sha256": "d6a80849760871382ce7d102533e5b6aff0495a22f735ae3369665fe4e882d1e"
+    }
+  ],
+  "chunk_strategy": "decoder cosine blocks of 256 features",
+  "claim_boundary": "Cross-seed SAE feature matching by decoder cosine and held-out activation correlation. A stable family is a reproducibility candidate, not a semantic or causal VPD claim.",
+  "correlation_threshold": 0.7,
+  "cosine_threshold": 0.8,
+  "generated_at_utc": "2026-07-09T21:27:00.426620+00:00",
+  "layer": 23,
+  "pair_audits_completed": 3,
+  "pairwise_match_count": 0,
+  "run_id": "qwen08b_confirmatory_l23_sae_stability_smoke_0001",
+  "seeds": [
+    13,
+    37,
+    73
+  ],
+  "stable_family_count": 0,
+  "status": "completed",
+  "steps_completed": 3,
+  "validation_rows": 158
+}

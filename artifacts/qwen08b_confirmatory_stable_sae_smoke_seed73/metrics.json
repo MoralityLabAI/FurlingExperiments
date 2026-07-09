@@ -1,0 +1,26 @@
+[
+  {
+    "dead_feature_fraction": 0.825927734375,
+    "explained_variance_proxy": -0.0706677762178809,
+    "mean_l0": 32.0,
+    "reconstruction_mse": 1.0121844365046575,
+    "step": 1,
+    "train_loss": 1.047699213027954
+  },
+  {
+    "dead_feature_fraction": 0.831787109375,
+    "explained_variance_proxy": -0.007672524919119406,
+    "mean_l0": 32.0,
+    "reconstruction_mse": 0.9526301897489108,
+    "step": 10,
+    "train_loss": 0.9249590635299683
+  },
+  {
+    "dead_feature_fraction": 0.85400390625,
+    "explained_variance_proxy": 0.1004727904912992,
+    "mean_l0": 32.0,
+    "reconstruction_mse": 0.8503921215350811,
+    "step": 20,
+    "train_loss": 0.78842693567276
+  }
+]

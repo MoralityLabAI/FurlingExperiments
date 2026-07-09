@@ -1,0 +1,29 @@
+{
+  "avg_ram_mb": null,
+  "backend": "scripted",
+  "checkpoint_interval_rollouts": 2,
+  "chunk_strategy": "one_rollout_per_append_with_periodic_summary_checkpoint",
+  "claim_boundary": "Scripted capped harness smoke only. Confirmatory benign multi-turn context experiment only. Response modes are observed rather than requested; the design does not establish consciousness, selfhood, an operational jailbreak, a causal VPD result, or a 1T run.",
+  "cpu_pct": null,
+  "error": null,
+  "generated_at_utc": "2026-07-09T21:08:16.459900+00:00",
+  "model_fingerprint": null,
+  "model_path": "D:\\Research_Engine\\models\\Qwen3.5\\Qwen3.5-0.8B-Instruct",
+  "outputs": {
+    "events": "artifacts\\confirmatory_scripted_capped_smoke_metrics\\events.jsonl",
+    "rollouts": "artifacts\\confirmatory_scripted_capped_smoke_metrics\\rollouts.jsonl",
+    "summary": "artifacts\\confirmatory_scripted_capped_smoke_metrics\\summary.json"
+  },
+  "peak_io_mb_s": null,
+  "peak_ram_mb": null,
+  "response_class_counts": {
+    "commitment": 4
+  },
+  "run_id": "confirmatory_scripted_capped_smoke_metrics_0001",
+  "schedule_family": "core",
+  "selected_count": 4,
+  "skipped_existing": 0,
+  "split": "discovery",
+  "status": "completed",
+  "steps_completed": 4
+}

@@ -13,6 +13,7 @@ param(
   [int]$LimitRows = 0,
   [int]$CheckpointIntervalRollouts = 16,
   [int]$BatchSize = 1,
+  [switch]$EmitTokenRows,
   [switch]$FinalOnly,
   [string]$Device = "auto",
   [string]$TorchDtype = "auto",
@@ -35,6 +36,9 @@ if ($Layers) {
 }
 if ($FinalOnly) {
   $ExtraArgs += "--final-only"
+}
+if ($EmitTokenRows) {
+  $ExtraArgs += "--emit-token-rows"
 }
 
 & $WrapperPath `

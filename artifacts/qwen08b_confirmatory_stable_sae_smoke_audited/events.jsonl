@@ -1,0 +1,7 @@
+{"event": "start", "run_id": "qwen08b_confirmatory_l23_topk_sae_smoke_audited_0001", "seed": 13, "steps": 20, "ts": "2026-07-09T21:19:12.441107+00:00"}
+{"device": "cuda", "dictionary_size": 4096, "event": "data_ready", "hidden_size": 1024, "train_rows": 132, "ts": "2026-07-09T21:19:16.093558+00:00", "validation_rows": 26}
+{"dead_feature_fraction": 0.83544921875, "event": "checkpoint", "explained_variance_proxy": -0.06606908730384942, "mean_l0": 32.0, "path": "artifacts\\qwen08b_confirmatory_stable_sae_smoke_audited\\checkpoints\\step_00001.pt", "reconstruction_mse": 1.1332112825833833, "step": 1, "train_loss": 1.0998766422271729, "ts": "2026-07-09T21:19:16.445874+00:00"}
+{"dead_feature_fraction": 0.837158203125, "event": "checkpoint", "explained_variance_proxy": -0.02033427987026104, "mean_l0": 32.0, "path": "artifacts\\qwen08b_confirmatory_stable_sae_smoke_audited\\checkpoints\\step_00010.pt", "reconstruction_mse": 1.0845960470346303, "step": 10, "train_loss": 0.923688530921936, "ts": "2026-07-09T21:19:16.921808+00:00"}
+{"dead_feature_fraction": 0.860595703125, "event": "checkpoint", "explained_variance_proxy": 0.07553063785859693, "mean_l0": 32.0, "path": "artifacts\\qwen08b_confirmatory_stable_sae_smoke_audited\\checkpoints\\step_00020.pt", "reconstruction_mse": 0.9826934521014874, "step": 20, "train_loss": 0.805312991142273, "ts": "2026-07-09T21:19:17.443509+00:00"}
+{"event": "complete", "steps_completed": 20, "ts": "2026-07-09T21:19:17.444949+00:00"}
+{"event": "cleanup_complete", "ts": "2026-07-09T21:19:17.536718+00:00"}

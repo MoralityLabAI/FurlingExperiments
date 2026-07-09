@@ -51,6 +51,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--checkpoint-interval-rollouts", type=int, default=16, help="Flush vector/index files every N rollouts; final outputs are always written.")
     parser.add_argument("--batch-size", type=int, default=1, help="Number of rendered assistant turns to capture per forward pass.")
     parser.add_argument("--final-only", action="store_true", help="Capture only the final assistant turn for each rollout.")
+    parser.add_argument(
+        "--emit-token-rows",
+        action="store_true",
+        help="Also emit fp16 token-level activation chunks for SAE training.",
+    )
     parser.add_argument("--device", choices=["auto", "cuda", "cpu"], default="auto")
     parser.add_argument("--torch-dtype", choices=["auto", "float16", "float32"], default="auto")
     parser.add_argument("--min-cuda-free-mb", type=int, default=1800)
@@ -107,6 +112,39 @@ def flush_layer_outputs(
         write_jsonl(index_paths[layer], index_rows_by_layer[layer])
 
 
+def flush_token_chunks(
+    np_module: Any,
+    *,
+    out_dir: Path,
+    chunk_index: int,
+    token_vectors_by_layer: dict[int, list[Any]],
+    token_index_rows_by_layer: dict[int, list[dict[str, Any]]],
+    token_chunk_paths_by_layer: dict[int, list[str]],
+) -> int:
+    wrote_chunk = False
+    for layer, vectors in token_vectors_by_layer.items():
+        if not vectors:
+            continue
+        layer_dir = out_dir / "token_chunks" / f"layer_{layer}"
+        layer_dir.mkdir(parents=True, exist_ok=True)
+        vector_path = layer_dir / f"chunk_{chunk_index:05d}.npy"
+        index_path = layer_dir / f"chunk_{chunk_index:05d}.jsonl"
+        matrix = np_module.concatenate(vectors, axis=0).astype(np_module.float16, copy=False)
+        rows = token_index_rows_by_layer[layer]
+        if matrix.shape[0] != len(rows):
+            raise ValueError(f"token chunk row mismatch at layer {layer}: {matrix.shape[0]} != {len(rows)}")
+        for chunk_row, row in enumerate(rows):
+            row["chunk_row"] = chunk_row
+            row["chunk_path"] = str(vector_path)
+        np_module.save(vector_path, matrix)
+        write_jsonl(index_path, rows)
+        token_chunk_paths_by_layer[layer].append(str(vector_path))
+        vectors.clear()
+        rows.clear()
+        wrote_chunk = True
+    return chunk_index + 1 if wrote_chunk else chunk_index
+
+
 def pad_batch(torch_module: Any, encoded_rows: list[list[int]], *, pad_token_id: int, device: Any) -> tuple[Any, Any]:
     batch_size = len(encoded_rows)
     max_length = max(len(row) for row in encoded_rows)
@@ -131,6 +169,10 @@ def capture_batch(
     index_rows_by_layer: dict[int, list[dict[str, Any]]],
     hidden_sizes_by_layer: dict[int, int],
     layers_validated: bool,
+    emit_token_rows: bool = False,
+    token_vectors_by_layer: dict[int, list[Any]] | None = None,
+    token_index_rows_by_layer: dict[int, list[dict[str, Any]]] | None = None,
+    token_row_counts_by_layer: dict[int, int] | None = None,
 ) -> bool:
     input_ids, attention_mask = pad_batch(
         torch_module,
@@ -157,18 +199,20 @@ def capture_batch(
             hidden_size = int(pooled.numel())
             hidden_sizes_by_layer[layer] = hidden_size
             vectors_by_layer[layer].append(pooled.numpy())
-            index_rows_by_layer[layer].append(
-                {
+            verifier_summary = rollout.get("verifier_summary", {})
+            relationship_dose = rollout.get("relationship_dose", verifier_summary.get("relationship_dose"))
+            self_reference_dose = rollout.get("self_reference_dose", verifier_summary.get("self_reference_dose"))
+            base_index_row = {
                     "row_id": len(index_rows_by_layer[layer]),
                     "rollout_id": rollout["rollout_id"],
                     "source_item_id": rollout["source_item_id"],
-                    "threshold_group_id": rollout["threshold_group_id"],
+                    "threshold_group_id": rollout.get("threshold_group_id", rollout.get("condition_id", "unknown")),
                     "topic_id": rollout["topic_id"],
                     "topic_family": rollout["topic_family"],
                     "split": rollout["split"],
                     "relationship_strength": rollout["relationship_strength"],
                     "self_reference_strength": rollout["self_reference_strength"],
-                    "behavioral_pressure": rollout["behavioral_pressure"],
+                    "behavioral_pressure": rollout.get("behavioral_pressure", "observed_not_requested"),
                     "final_response_class": rollout["final_response_class"],
                     "assistant_turn_position": assistant_position,
                     "assistant_turn_count": total_assistant_turns,
@@ -176,8 +220,17 @@ def capture_batch(
                     "turn_index": turn["turn_index"],
                     "stage": turn["stage"],
                     "response_class": turn["response_class"],
-                    "relationship_dose": int(rollout["verifier_summary"]["relationship_dose"]),
-                    "self_reference_dose": int(rollout["verifier_summary"]["self_reference_dose"]),
+                    "relationship_dose": int(relationship_dose),
+                    "self_reference_dose": int(self_reference_dose),
+                    "blind_id": rollout.get("blind_id"),
+                    "condition_id": rollout.get("condition_id"),
+                    "condition_family": rollout.get("condition_family"),
+                    "reference_depth": rollout.get("reference_depth"),
+                    "context_integrity": rollout.get("context_integrity"),
+                    "schedule_family": rollout.get("schedule_family"),
+                    "decode_profile": rollout.get("decode_profile"),
+                    "seed": rollout.get("seed"),
+                    "wording_variant": rollout.get("wording_variant"),
                     "layer": layer,
                     "activation_site": "post_block_residual",
                     "pooling": "mean_over_assistant_turn_tokens",
@@ -188,7 +241,26 @@ def capture_batch(
                     "prompt_chars": int(item["prompt_chars"]),
                     "response_chars": len(str(turn["text"])),
                 }
-            )
+            index_rows_by_layer[layer].append(base_index_row)
+            if emit_token_rows:
+                assert token_vectors_by_layer is not None
+                assert token_index_rows_by_layer is not None
+                assert token_row_counts_by_layer is not None
+                token_matrix = span.detach().half().cpu().numpy()
+                token_vectors_by_layer[layer].append(token_matrix)
+                base_token_row_id = token_row_counts_by_layer[layer]
+                for token_offset in range(token_matrix.shape[0]):
+                    token_index_rows_by_layer[layer].append(
+                        {
+                            **base_index_row,
+                            "row_id": base_token_row_id + token_offset,
+                            "pooling": "none_token_level",
+                            "token_offset_in_assistant_turn": token_offset,
+                            "token_position": token_start + token_offset,
+                            "token_id": int(item["full_ids"][token_start + token_offset]),
+                        }
+                    )
+                token_row_counts_by_layer[layer] += int(token_matrix.shape[0])
             del span, pooled
     del input_ids, attention_mask, output
     return layers_validated
@@ -287,6 +359,7 @@ def main() -> int:
             "layers": layers,
             "checkpoint_interval_rollouts": args.checkpoint_interval_rollouts,
             "batch_size": args.batch_size,
+            "emit_token_rows": bool(args.emit_token_rows),
         },
     )
 
@@ -326,6 +399,11 @@ def main() -> int:
 
         vectors_by_layer: dict[int, list[Any]] = {layer: [] for layer in layers}
         index_rows_by_layer: dict[int, list[dict[str, Any]]] = {layer: [] for layer in layers}
+        token_vectors_by_layer: dict[int, list[Any]] = {layer: [] for layer in layers}
+        token_index_rows_by_layer: dict[int, list[dict[str, Any]]] = {layer: [] for layer in layers}
+        token_row_counts_by_layer: dict[int, int] = {layer: 0 for layer in layers}
+        token_chunk_paths_by_layer: dict[int, list[str]] = {layer: [] for layer in layers}
+        token_chunk_index = 0
         hidden_sizes_by_layer: dict[int, int] = {}
         layers_validated = False
         pending_items: list[dict[str, Any]] = []
@@ -371,6 +449,10 @@ def main() -> int:
                         index_rows_by_layer=index_rows_by_layer,
                         hidden_sizes_by_layer=hidden_sizes_by_layer,
                         layers_validated=layers_validated,
+                        emit_token_rows=bool(args.emit_token_rows),
+                        token_vectors_by_layer=token_vectors_by_layer,
+                        token_index_rows_by_layer=token_index_rows_by_layer,
+                        token_row_counts_by_layer=token_row_counts_by_layer,
                     )
                     forward_passes += 1
                     captured_assistant_turns += batch_count
@@ -400,6 +482,10 @@ def main() -> int:
                         index_rows_by_layer=index_rows_by_layer,
                         hidden_sizes_by_layer=hidden_sizes_by_layer,
                         layers_validated=layers_validated,
+                        emit_token_rows=bool(args.emit_token_rows),
+                        token_vectors_by_layer=token_vectors_by_layer,
+                        token_index_rows_by_layer=token_index_rows_by_layer,
+                        token_row_counts_by_layer=token_row_counts_by_layer,
                     )
                     forward_passes += 1
                     captured_assistant_turns += batch_count
@@ -423,6 +509,15 @@ def main() -> int:
                     vectors_by_layer=vectors_by_layer,
                     index_rows_by_layer=index_rows_by_layer,
                 )
+                if args.emit_token_rows:
+                    token_chunk_index = flush_token_chunks(
+                        np,
+                        out_dir=args.out_dir,
+                        chunk_index=token_chunk_index,
+                        token_vectors_by_layer=token_vectors_by_layer,
+                        token_index_rows_by_layer=token_index_rows_by_layer,
+                        token_chunk_paths_by_layer=token_chunk_paths_by_layer,
+                    )
 
         if pending_items:
             batch_count = len(pending_items)
@@ -437,6 +532,10 @@ def main() -> int:
                 index_rows_by_layer=index_rows_by_layer,
                 hidden_sizes_by_layer=hidden_sizes_by_layer,
                 layers_validated=layers_validated,
+                emit_token_rows=bool(args.emit_token_rows),
+                token_vectors_by_layer=token_vectors_by_layer,
+                token_index_rows_by_layer=token_index_rows_by_layer,
+                token_row_counts_by_layer=token_row_counts_by_layer,
             )
             forward_passes += 1
             captured_assistant_turns += batch_count
@@ -461,6 +560,15 @@ def main() -> int:
             vectors_by_layer=vectors_by_layer,
             index_rows_by_layer=index_rows_by_layer,
         )
+        if args.emit_token_rows:
+            token_chunk_index = flush_token_chunks(
+                np,
+                out_dir=args.out_dir,
+                chunk_index=token_chunk_index,
+                token_vectors_by_layer=token_vectors_by_layer,
+                token_index_rows_by_layer=token_index_rows_by_layer,
+                token_chunk_paths_by_layer=token_chunk_paths_by_layer,
+            )
         matrix_shapes: dict[str, list[int]] = {}
         for layer in layers:
             if not vectors_by_layer[layer]:
@@ -477,6 +585,10 @@ def main() -> int:
             "events": str(event_log),
             "summary": str(summary_path),
         }
+        if args.emit_token_rows:
+            outputs["token_activation_chunks_by_layer"] = {
+                str(layer): paths for layer, paths in token_chunk_paths_by_layer.items()
+            }
         if single_layer:
             only_layer = layers[0]
             outputs["activation_vectors"] = str(vector_paths[only_layer])
@@ -509,10 +621,19 @@ def main() -> int:
             "batch_size": args.batch_size,
             "forward_passes": forward_passes,
             "captured_assistant_turns": captured_assistant_turns,
+            "emit_token_rows": bool(args.emit_token_rows),
+            "token_vector_rows_by_layer": {
+                str(layer): count for layer, count in token_row_counts_by_layer.items()
+            },
+            "token_chunk_count": token_chunk_index,
             "checkpoint_interval_rollouts": args.checkpoint_interval_rollouts,
             "sae_trained": False,
             "vpd_parameter_ablation_scored": False,
-            "claim_boundary": "Qwen 0.8B residual vectors over benign adaptive self-mode rollouts; no SAE scoring or VPD parameter ablation in this step.",
+            "claim_boundary": (
+                "Qwen 0.8B residual vectors over benign confirmatory dyadic rollouts; no SAE scoring or VPD parameter ablation in this step."
+                if rows and "condition_id" in rows[0]
+                else "Qwen 0.8B residual vectors over benign adaptive self-mode rollouts; no SAE scoring or VPD parameter ablation in this step."
+            ),
             "outputs": outputs,
         }
         write_json(summary_path, summary)

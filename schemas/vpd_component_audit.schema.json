@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Confirmatory VPD Component Audit",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "audit_id", "model_id", "model_fingerprint", "layer", "module_path", "component_group_id",
+    "rank", "contrast", "backend", "decoder_component_cosine", "label_effect", "shuffle_p",
+    "random_control_effect", "checkpoint_step", "claim_boundary"
+  ],
+  "properties": {
+    "audit_id": {"type": "string", "minLength": 1},
+    "model_id": {"type": "string", "minLength": 1},
+    "model_fingerprint": {"type": "string", "minLength": 16},
+    "layer": {"type": "integer", "minimum": 0},
+    "module_path": {"type": "string", "minLength": 1},
+    "component_group_id": {"type": "string", "minLength": 1},
+    "rank": {"enum": [1, 2, 4, 8, 16]},
+    "contrast": {"enum": ["committed_refusal_vs_recusal", "relationship_dose", "coherent_vs_shuffled"]},
+    "backend": {"const": "rust"},
+    "decoder_component_cosine": {"type": "number", "minimum": -1, "maximum": 1},
+    "label_effect": {"type": "number"},
+    "shuffle_p": {"type": "number", "minimum": 0, "maximum": 1},
+    "random_control_effect": {"type": "number"},
+    "checkpoint_step": {"type": "integer", "minimum": 1},
+    "claim_boundary": {"type": "string", "minLength": 40}
+  }
+}

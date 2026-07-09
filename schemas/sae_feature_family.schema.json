@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Cross-Seed SAE Feature Family",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "feature_family_id", "layer", "members", "seed_count", "mean_decoder_cosine",
+    "mean_activation_correlation", "stable_two_of_three", "claim_boundary"
+  ],
+  "properties": {
+    "feature_family_id": {"type": "string", "minLength": 1},
+    "layer": {"type": "integer", "minimum": 0},
+    "members": {"type": "array", "minItems": 2, "items": {"type": "string"}},
+    "seed_count": {"type": "integer", "minimum": 2},
+    "mean_decoder_cosine": {"type": "number", "minimum": -1, "maximum": 1},
+    "mean_activation_correlation": {"type": "number", "minimum": -1, "maximum": 1},
+    "stable_two_of_three": {"type": "boolean"},
+    "claim_boundary": {"type": "string", "minLength": 40}
+  }
+}

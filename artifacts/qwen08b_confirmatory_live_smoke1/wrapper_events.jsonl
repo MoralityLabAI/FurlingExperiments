@@ -1,0 +1,3 @@
+﻿{"ts":"2026-07-09T21:08:40.2337089Z","memory_limit_mb":2048,"data":"C:\\projects\\FurlingExperiments\\data\\seed\\confirmatory_dyadic_schedule.jsonl","cpu_rate_permille":5000,"timeout_seconds":900,"event":"start","limit_rows":1,"run_id":"qwen08b_confirmatory_live_smoke1_0001","max_length":2048,"worker_extra_args":["--cases","C:\\projects\\FurlingExperiments\\data\\seed\\confirmatory_dyadic_cases.jsonl","--backend","hf","--split","discovery","--schedule-family","core","--checkpoint-interval","1","--max-new-tokens","64","--device","auto","--no-resume"],"layer":23}
+{"ts":"2026-07-09T21:08:40.3012690Z","event":"process_started","pid":6668}
+{"ts":"2026-07-09T21:11:34.3700131Z","abort_reason":null,"status":"completed","elapsed_seconds":174.016,"event":"wrapper_complete"}

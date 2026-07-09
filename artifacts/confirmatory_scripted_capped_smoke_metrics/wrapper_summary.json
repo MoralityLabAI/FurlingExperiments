@@ -1,0 +1,21 @@
+﻿{
+    "stderr":  "artifacts\\confirmatory_scripted_capped_smoke_metrics\\worker.stderr.log",
+    "worker_summary":  "artifacts\\confirmatory_scripted_capped_smoke_metrics\\summary.json",
+    "steps_completed":  4,
+    "generated_at_utc":  "2026-07-09T21:08:18.6647543Z",
+    "elapsed_seconds":  2.356,
+    "pid_file":  "artifacts\\confirmatory_scripted_capped_smoke_metrics\\owned_pids.json",
+    "memory_limit_mb":  2048,
+    "io_limit_note":  "Windows Job Object wrapper hard-enforces memory and CPU; IO is recorded as a declared cap but not hard-enforced in this v1 wrapper.",
+    "avg_ram_mb":  0,
+    "peak_ram_mb":  0,
+    "cpu_pct":  0,
+    "run_id":  "confirmatory_scripted_capped_smoke_metrics_0001",
+    "io_limit_enforced":  false,
+    "io_limit_mb_s":  50,
+    "stdout":  "artifacts\\confirmatory_scripted_capped_smoke_metrics\\worker.stdout.log",
+    "peak_io_mb_s":  0,
+    "status":  "completed",
+    "abort_reason":  null,
+    "cpu_rate_permille":  5000
+}

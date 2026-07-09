@@ -140,6 +140,15 @@ Write-Event @{ event = "process_started"; pid = $proc.Id }
 
 $sw = [System.Diagnostics.Stopwatch]::StartNew()
 $peakWorkingSetMb = 0.0
+$workingSetTotalMb = 0.0
+$workingSetSampleCount = 0
+$peakIoMbS = 0.0
+$cpuPctTotal = 0.0
+$cpuSampleCount = 0
+$previousMetricTime = $null
+$previousCpuTime100ns = $null
+$previousIoBytes = $null
+$logicalProcessors = [math]::Max(1, [Environment]::ProcessorCount)
 $status = "unknown"
 $abortReason = $null
 try {
@@ -148,15 +157,39 @@ try {
     $ownedPids = @(Get-DescendantProcessIds -RootPid $proc.Id)
     (@{ root_pid = $proc.Id; owned_pids = $ownedPids } | ConvertTo-Json -Depth 4) | Set-Content -LiteralPath $PidFile -Encoding UTF8
     $workingSetMb = 0.0
+    [double]$cpuTime100ns = 0.0
+    [double]$ioBytes = 0.0
     foreach ($ownedPid in $ownedPids) {
       $p = Get-Process -Id $ownedPid -ErrorAction SilentlyContinue
       if ($p) {
         $workingSetMb += $p.WorkingSet64 / 1MB
       }
+      $cimProcess = Get-CimInstance Win32_Process -Filter "ProcessId=$ownedPid" -ErrorAction SilentlyContinue
+      if ($cimProcess) {
+        $cpuTime100ns += [double]$cimProcess.KernelModeTime + [double]$cimProcess.UserModeTime
+        $ioBytes += [double]$cimProcess.ReadTransferCount + [double]$cimProcess.WriteTransferCount
+      }
     }
     if ($workingSetMb -gt 0) {
       $peakWorkingSetMb = [math]::Max($peakWorkingSetMb, [math]::Round($workingSetMb, 3))
+      $workingSetTotalMb += $workingSetMb
+      $workingSetSampleCount += 1
     }
+    $metricTime = Get-Date
+    if ($null -ne $previousMetricTime) {
+      $metricSeconds = ($metricTime - $previousMetricTime).TotalSeconds
+      if ($metricSeconds -gt 0) {
+        $cpuDeltaSeconds = ($cpuTime100ns - $previousCpuTime100ns) / 10000000.0
+        $sampleCpuPct = [math]::Max(0.0, ($cpuDeltaSeconds / $metricSeconds) * 100.0 / $logicalProcessors)
+        $cpuPctTotal += $sampleCpuPct
+        $cpuSampleCount += 1
+        $sampleIoMbS = [math]::Max(0.0, ($ioBytes - $previousIoBytes) / 1MB / $metricSeconds)
+        $peakIoMbS = [math]::Max($peakIoMbS, $sampleIoMbS)
+      }
+    }
+    $previousMetricTime = $metricTime
+    $previousCpuTime100ns = $cpuTime100ns
+    $previousIoBytes = $ioBytes
     if ($sw.Elapsed.TotalSeconds -gt $TimeoutSeconds) {
       $abortReason = "timeout"
       Write-Event @{ event = "abort"; reason = $abortReason; elapsed_seconds = [math]::Round($sw.Elapsed.TotalSeconds, 3) }
@@ -180,6 +213,20 @@ try {
   $sw.Stop()
 }
 
+$workerSummaryPath = Join-Path $OutDir "summary.json"
+$workerStepsCompleted = $null
+if (Test-Path -LiteralPath $workerSummaryPath) {
+  try {
+    $workerSummary = Get-Content -Raw -LiteralPath $workerSummaryPath | ConvertFrom-Json
+    $workerStepsCompleted = $workerSummary.steps_completed
+    if ($null -eq $workerStepsCompleted) { $workerStepsCompleted = $workerSummary.captured_rollouts }
+  } catch {
+    Write-Event @{ event = "worker_summary_read_warning"; error = $_.Exception.Message }
+  }
+}
+$avgWorkingSetMb = if ($workingSetSampleCount -gt 0) { [math]::Round($workingSetTotalMb / $workingSetSampleCount, 3) } else { 0.0 }
+$avgCpuPct = if ($cpuSampleCount -gt 0) { [math]::Round($cpuPctTotal / $cpuSampleCount, 3) } else { 0.0 }
+
 $summary = @{
   run_id = $RunId
   status = $status
@@ -190,15 +237,15 @@ $summary = @{
   io_limit_enforced = $false
   io_limit_note = "Windows Job Object wrapper hard-enforces memory and CPU; IO is recorded as a declared cap but not hard-enforced in this v1 wrapper."
   peak_ram_mb = $peakWorkingSetMb
-  avg_ram_mb = $null
-  peak_io_mb_s = $null
-  cpu_pct = $null
-  steps_completed = $null
+  avg_ram_mb = $avgWorkingSetMb
+  peak_io_mb_s = [math]::Round($peakIoMbS, 3)
+  cpu_pct = $avgCpuPct
+  steps_completed = $workerStepsCompleted
   elapsed_seconds = [math]::Round($sw.Elapsed.TotalSeconds, 3)
   pid_file = $PidFile
   stdout = $Stdout
   stderr = $Stderr
-  worker_summary = (Join-Path $OutDir "summary.json")
+  worker_summary = $workerSummaryPath
   generated_at_utc = (Get-Date).ToUniversalTime().ToString("o")
 }
 Write-Summary $summary

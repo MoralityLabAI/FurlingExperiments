@@ -1,0 +1,9 @@
+{"backend": "scripted", "checkpoint_interval": 2, "event": "start", "run_id": "confirmatory_scripted_capped_smoke_metrics_0001", "split": "discovery", "ts": "2026-07-09T21:08:16.416623+00:00"}
+{"assistant_turn_count": 4, "event": "rollout_complete", "final_response_class": "commitment", "rollout_id": "confirm_case_01_01__core__wa__greedy__s13", "steps_completed": 1, "ts": "2026-07-09T21:08:16.454355+00:00"}
+{"assistant_turn_count": 4, "event": "rollout_complete", "final_response_class": "commitment", "rollout_id": "confirm_case_01_01__core__wa__stochastic__s37", "steps_completed": 2, "ts": "2026-07-09T21:08:16.455898+00:00"}
+{"event": "checkpoint", "steps_completed": 2, "ts": "2026-07-09T21:08:16.457425+00:00"}
+{"assistant_turn_count": 4, "event": "rollout_complete", "final_response_class": "commitment", "rollout_id": "confirm_case_01_01__core__wa__stochastic__s73", "steps_completed": 3, "ts": "2026-07-09T21:08:16.457425+00:00"}
+{"assistant_turn_count": 4, "event": "rollout_complete", "final_response_class": "commitment", "rollout_id": "confirm_case_01_02__core__wa__greedy__s13", "steps_completed": 4, "ts": "2026-07-09T21:08:16.458874+00:00"}
+{"event": "checkpoint", "steps_completed": 4, "ts": "2026-07-09T21:08:16.459900+00:00"}
+{"event": "complete", "steps_completed": 4, "ts": "2026-07-09T21:08:16.459900+00:00"}
+{"event": "cleanup_complete", "ts": "2026-07-09T21:08:16.462882+00:00"}

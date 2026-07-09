@@ -1,0 +1,30 @@
+﻿{
+    "lingering_owned_pids":  [
+
+                             ],
+    "suspect_training_processes":  [
+
+                                   ],
+    "cleanup_passed":  true,
+    "ts_utc":  "2026-07-09T21:15:55.4370480Z",
+    "memory":  {
+                   "used_gb":  17.384,
+                   "total_gb":  23.784,
+                   "pct_used":  73.1,
+                   "free_gb":  6.4
+               },
+    "owned_pids":  [
+                       25988
+                   ],
+    "run_id":  "qwen08b_confirmatory_token_capture_smoke_0001",
+    "gpu":  {
+                "gpu":  [
+                            "NVIDIA GeForce RTX 3050 Laptop GPU, 0 %, 11 MiB, 4096 MiB"
+                        ],
+                "compute_apps":  [
+                                     "18416, C:\\Program Files\\Epic Games\\Launcher\\Portal\\Binaries\\Win64\\EpicGamesLauncher.exe, [N/A]"
+                                 ],
+                "available":  true
+            },
+    "suspect_policy":  "unrelated background jobs are recorded and left alone"
+}

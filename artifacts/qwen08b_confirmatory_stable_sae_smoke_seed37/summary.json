@@ -1,0 +1,36 @@
+{
+  "avg_ram_mb": null,
+  "capture_summary": "artifacts\\qwen08b_confirmatory_token_capture_smoke\\summary.json",
+  "checkpoint_interval": "explicit_checkpoint_steps",
+  "checkpoint_steps": [
+    1,
+    10,
+    20
+  ],
+  "chunk_strategy": "activation_chunks_loaded_to_bounded_row_cap",
+  "claim_boundary": "Unsupervised top-k SAE training over benign Qwen residual activations. Labels are not used in optimization; feature semantics and VPD causality require separate held-out scoring and intervention gates.",
+  "cpu_pct": null,
+  "dictionary_size": 4096,
+  "expansion": 4,
+  "final_metrics": {
+    "dead_feature_fraction": 0.862548828125,
+    "explained_variance_proxy": 0.12132033580045765,
+    "mean_l0": 32.0,
+    "reconstruction_mse": 1.002665299635667,
+    "step": 20,
+    "train_loss": 0.7878990173339844
+  },
+  "generated_at_utc": "2026-07-09T21:21:00.046331+00:00",
+  "hidden_size": 1024,
+  "labels_used_in_optimization": false,
+  "layer": 23,
+  "peak_io_mb_s": null,
+  "peak_ram_mb": null,
+  "run_id": "qwen08b_confirmatory_l23_topk_sae_smoke_seed37_0001",
+  "seed": 37,
+  "status": "completed",
+  "steps_completed": 20,
+  "top_k": 32,
+  "train_rows": 132,
+  "validation_rows": 26
+}

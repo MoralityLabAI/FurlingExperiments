@@ -1,0 +1,3 @@
+﻿{"ts":"2026-07-09T21:15:36.8546180Z","memory_limit_mb":2048,"data":"artifacts\\qwen08b_confirmatory_live_smoke1\\rollouts.jsonl","cpu_rate_permille":5000,"timeout_seconds":1200,"event":"start","limit_rows":1,"run_id":"qwen08b_confirmatory_token_capture_smoke_0001","max_length":2048,"worker_extra_args":["--device","auto","--torch-dtype","auto","--min-cuda-free-mb","1800","--checkpoint-interval-rollouts","1","--batch-size","1","--layers","0,8,16,23","--emit-token-rows"],"layer":23}
+{"ts":"2026-07-09T21:15:36.9223079Z","event":"process_started","pid":25988}
+{"ts":"2026-07-09T21:15:55.3055218Z","abort_reason":null,"status":"completed","elapsed_seconds":18.33,"event":"wrapper_complete"}
