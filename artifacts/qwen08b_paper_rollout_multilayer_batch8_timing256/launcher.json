@@ -1,0 +1,6 @@
+﻿{
+    "out_dir":  "artifacts\\qwen08b_paper_rollout_multilayer_batch8_timing256",
+    "run_id":  "qwen08b_paper_rollout_multilayer_batch8_timing256_0001",
+    "launcher_pid":  21172,
+    "started_at_utc":  "2026-07-09T15:34:46.4707856Z"
+}
