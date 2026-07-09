@@ -1,0 +1,7 @@
+{"event": "start", "run_id": "qwen08b_paper_self_mode_sae_score_final_0001", "shuffle_count": 200, "ts": "2026-07-09T17:34:12.064329+00:00"}
+{"event": "codes_projected", "features": 2048, "rows": 6912, "ts": "2026-07-09T17:34:14.416245+00:00"}
+{"event": "residualized", "features": 2048, "rows": 2304, "ts": "2026-07-09T17:34:14.825810+00:00"}
+{"axis": "relationship", "discovery_group_count": 432, "event": "axis_scored", "heldout_group_count": 144, "ts": "2026-07-09T17:34:18.028214+00:00"}
+{"axis": "self_reference", "discovery_group_count": 432, "event": "axis_scored", "heldout_group_count": 144, "ts": "2026-07-09T17:34:21.048142+00:00"}
+{"candidate_count": 37, "event": "complete", "summary": "artifacts\\qwen08b_paper_self_mode_sae_score_final\\summary.json", "ts": "2026-07-09T17:34:21.188743+00:00"}
+{"event": "cleanup_complete", "ts": "2026-07-09T17:34:21.372029+00:00"}

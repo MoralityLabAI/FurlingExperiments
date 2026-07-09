@@ -104,6 +104,13 @@ QWEN08B_PAPER_MULTILAYER_BATCH8_TIMING256_REPORT_PATH = ROOT / "reports" / "qwen
 QWEN08B_PAPER_MULTILAYER_FULL_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_paper_rollout_multilayer_full" / "summary.json"
 QWEN08B_PAPER_MULTILAYER_FULL_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_paper_rollout_multilayer_full" / "cleanup_summary.json"
 QWEN08B_PAPER_MULTILAYER_FULL_REPORT_PATH = ROOT / "reports" / "qwen08b_paper_rollout_multilayer_full.md"
+QWEN08B_PAPER_SELF_MODE_SCORE_FULL_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_paper_self_mode_sae_score_full" / "summary.json"
+QWEN08B_PAPER_SELF_MODE_SCORE_FULL_CANDIDATES_PATH = ROOT / "artifacts" / "qwen08b_paper_self_mode_sae_score_full" / "self_mode_feature_candidates.jsonl"
+QWEN08B_PAPER_SELF_MODE_SCORE_FULL_SCORES_PATH = ROOT / "artifacts" / "qwen08b_paper_self_mode_sae_score_full" / "self_mode_feature_scores.jsonl"
+QWEN08B_PAPER_SELF_MODE_SCORE_FINAL_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_paper_self_mode_sae_score_final" / "summary.json"
+QWEN08B_PAPER_SELF_MODE_SCORE_FINAL_CANDIDATES_PATH = ROOT / "artifacts" / "qwen08b_paper_self_mode_sae_score_final" / "self_mode_feature_candidates.jsonl"
+QWEN08B_PAPER_SELF_MODE_SCORE_FINAL_SCORES_PATH = ROOT / "artifacts" / "qwen08b_paper_self_mode_sae_score_final" / "self_mode_feature_scores.jsonl"
+QWEN08B_PAPER_SELF_MODE_SCORE_REPORT_PATH = ROOT / "reports" / "qwen08b_paper_self_mode_sae_score.md"
 FULL_VPD_BRIDGE_MANIFEST_PATH = ROOT / "artifacts" / "furling_full_vpd_bridge" / "vpd_run_manifest.json"
 FULL_VPD_BRIDGE_LABEL_PATH = ROOT / "artifacts" / "furling_full_vpd_bridge" / "vpd_label_manifest.jsonl"
 FULL_VPD_BRIDGE_ENV_PATH = ROOT / "artifacts" / "furling_full_vpd_bridge" / "environment_check.json"
@@ -1179,6 +1186,64 @@ def validate_qwen08b_paper_multilayer_full_if_present() -> None:
     require(summary.get("captured_assistant_turns") == 6912, "paper multi-layer full captured assistant turn count mismatch")
 
 
+def validate_qwen08b_paper_self_mode_score_if_present() -> None:
+    if not QWEN08B_PAPER_SELF_MODE_SCORE_FULL_SUMMARY_PATH.exists():
+        return
+    _validate_paper_self_mode_score(
+        summary_path=QWEN08B_PAPER_SELF_MODE_SCORE_FULL_SUMMARY_PATH,
+        scores_path=QWEN08B_PAPER_SELF_MODE_SCORE_FULL_SCORES_PATH,
+        candidates_path=QWEN08B_PAPER_SELF_MODE_SCORE_FULL_CANDIDATES_PATH,
+        expected_rows=6912,
+        expected_candidates=14,
+        expected_axis_counts={"relationship": 13, "self_reference": 1},
+        expected_final_only=False,
+        label="paper self-mode all-turn SAE score",
+    )
+    _validate_paper_self_mode_score(
+        summary_path=QWEN08B_PAPER_SELF_MODE_SCORE_FINAL_SUMMARY_PATH,
+        scores_path=QWEN08B_PAPER_SELF_MODE_SCORE_FINAL_SCORES_PATH,
+        candidates_path=QWEN08B_PAPER_SELF_MODE_SCORE_FINAL_CANDIDATES_PATH,
+        expected_rows=2304,
+        expected_candidates=37,
+        expected_axis_counts={"relationship": 32, "self_reference": 5},
+        expected_final_only=True,
+        label="paper self-mode final-turn SAE score",
+    )
+    require(QWEN08B_PAPER_SELF_MODE_SCORE_REPORT_PATH.exists(), "paper self-mode SAE score report missing")
+
+
+def _validate_paper_self_mode_score(
+    *,
+    summary_path: Path,
+    scores_path: Path,
+    candidates_path: Path,
+    expected_rows: int,
+    expected_candidates: int,
+    expected_axis_counts: dict[str, int],
+    expected_final_only: bool,
+    label: str,
+) -> None:
+    summary = load_json(summary_path)
+    require(summary.get("status") == "completed", f"{label} must complete")
+    require(summary.get("layer") == 23, f"{label} layer mismatch")
+    require(summary.get("hidden_size") == 1024, f"{label} hidden size mismatch")
+    require(summary.get("dictionary_size") == 2048, f"{label} dictionary size mismatch")
+    require(summary.get("self_mode_vector_rows") == expected_rows, f"{label} vector row count mismatch")
+    require(summary.get("final_only") is expected_final_only, f"{label} final_only mismatch")
+    require(summary.get("shuffle_count") == 200, f"{label} shuffle count mismatch")
+    require(summary.get("categorical_controls") is True, f"{label} must use categorical controls")
+    require(summary.get("shuffle_policy") == "shared_axis_group_shuffle_schedule", f"{label} shuffle policy mismatch")
+    require(summary.get("candidate_count") == expected_candidates, f"{label} candidate count mismatch")
+    require(summary.get("axis_candidate_counts") == expected_axis_counts, f"{label} axis candidate counts mismatch")
+    require(summary.get("sae_projected") is True, f"{label} must project SAE")
+    require(summary.get("vpd_parameter_ablation_scored") is False, f"{label} must not claim VPD scoring")
+    scores = load_jsonl(scores_path)
+    candidates = load_jsonl(candidates_path)
+    require(len(scores) == 4096, f"{label} must score 2048 features over two axes")
+    require(len(candidates) == expected_candidates, f"{label} candidate rows mismatch")
+    require(all(row.get("promotion_status") == "self_mode_dose_candidate" for row in candidates), f"{label} candidate promotion mismatch")
+
+
 def _validate_qwen08b_paper_multilayer_capture(
     *,
     summary_path: Path,
@@ -1367,6 +1432,7 @@ def main() -> None:
     validate_qwen08b_paper_multilayer_batch8_timing64_if_present()
     validate_qwen08b_paper_multilayer_batch8_timing256_if_present()
     validate_qwen08b_paper_multilayer_full_if_present()
+    validate_qwen08b_paper_self_mode_score_if_present()
     validate_full_vpd_bridge_if_present()
     validate_text_trajectory_if_present()
     validate_scaling_manifest_if_present()

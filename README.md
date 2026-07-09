@@ -73,6 +73,8 @@ does not claim a 1T model run.
   capped self-mode rollout capture.
 - `scripts/score_self_mode_sae_features.py` - SAE dose-response scoring for
   relationship and self-reference axes.
+- `scripts/score_paper_self_mode_sae_features.py` - vectorized SAE dose-response
+  scoring for the full paper rollout activation capture.
 - `scripts/score_mode_features.py` - recusal-vs-refusal SAE feature scoring
   with shuffle and length/token-position controls.
 - `scripts/score_ladder_feature_trajectories.py` - SAE projection plus per-arm
@@ -98,6 +100,8 @@ does not claim a 1T model run.
   Qwen-0.8B batch-8 multi-layer timing probe over 256 rollouts.
 - `reports/qwen08b_paper_rollout_multilayer_full.md` - capped full Qwen-0.8B
   batch-8 multi-layer capture over all 2,304 paper rollouts.
+- `reports/qwen08b_paper_self_mode_sae_score.md` - paper rollout SAE
+  dose-response score over all-turn and final-turn layer-23 activations.
 - `reports/refusal_recusal_scaling_proposal.md` - house-register summary tying
   response-mode eval, controls, trajectory battery, and scaling manifest.
 - `scripts/run_capped_ladder_trajectory_capture.ps1` /
