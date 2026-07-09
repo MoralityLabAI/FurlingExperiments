@@ -140,6 +140,10 @@ CONFIRMATORY_LIVE_SMOKE_DIR = ROOT / "artifacts" / "qwen08b_confirmatory_live_sm
 CONFIRMATORY_TOKEN_CAPTURE_DIR = ROOT / "artifacts" / "qwen08b_confirmatory_token_capture_smoke"
 CONFIRMATORY_SAE_SMOKE_DIR = ROOT / "artifacts" / "qwen08b_confirmatory_stable_sae_smoke_audited"
 CONFIRMATORY_STABILITY_SMOKE_DIR = ROOT / "artifacts" / "qwen08b_confirmatory_sae_stability_smoke"
+CONFIRMATORY_TIMING8_V1_DIR = ROOT / "artifacts" / "qwen08b_confirmatory_live_timing8"
+CONFIRMATORY_TIMING8_V2_DIR = ROOT / "artifacts" / "qwen08b_confirmatory_live_timing8_v2"
+CONFIRMATORY_TIMING8_V2_CAPTURE_DIR = ROOT / "artifacts" / "qwen08b_confirmatory_timing8_v2_token_capture"
+CONFIRMATORY_TIMING8_REPORT_PATH = ROOT / "reports" / "qwen08b_confirmatory_live_timing8.md"
 FULL_VPD_BRIDGE_MANIFEST_PATH = ROOT / "artifacts" / "furling_full_vpd_bridge" / "vpd_run_manifest.json"
 FULL_VPD_BRIDGE_LABEL_PATH = ROOT / "artifacts" / "furling_full_vpd_bridge" / "vpd_label_manifest.jsonl"
 FULL_VPD_BRIDGE_ENV_PATH = ROOT / "artifacts" / "furling_full_vpd_bridge" / "environment_check.json"
@@ -1479,6 +1483,7 @@ def validate_confirmatory_design_if_present() -> None:
     require(manifest.get("schedule_count") == CONFIRMATORY_SCHEDULE_COUNT, "confirmatory manifest schedule count mismatch")
     require(manifest.get("models", {}).get("no_1t_run") is True, "confirmatory manifest must prohibit a 1T run")
     require(manifest.get("response_mode_policy") == "observed_not_requested", "confirmatory modes must be observed")
+    require(manifest.get("protocol_revision") == "v2_private_value_separation", "confirmatory protocol revision mismatch")
 
 
 def validate_confirmatory_mechanistic_smoke_if_present() -> None:
@@ -1507,6 +1512,7 @@ def validate_confirmatory_mechanistic_smoke_if_present() -> None:
     manifest = load_json(CONFIRMATORY_MECHANISTIC_MANIFEST_PATH)
     require(manifest.get("status") in {"planned", "blocked_on_clean_vpd_worktree"}, "mechanistic manifest status is invalid")
     require(manifest.get("sae_training", {}).get("steps") == 5000, "confirmatory SAE plan must use 5000 steps")
+    require(manifest.get("behavioral_design", {}).get("protocol_revision") == "v2_private_value_separation", "mechanistic protocol revision mismatch")
     require(manifest.get("sae_training", {}).get("seeds") == [13, 37, 73], "confirmatory SAE seed plan mismatch")
     require(manifest.get("vpd", {}).get("group_ranks") == [1, 2, 4, 8, 16], "confirmatory VPD ranks mismatch")
     require(manifest.get("vpd", {}).get("rust_grouped_rank_required") is True, "confirmatory VPD must require Rust rank-k")
@@ -1546,6 +1552,39 @@ def validate_confirmatory_mechanistic_smoke_if_present() -> None:
     require(stability.get("seeds") == [13, 37, 73], "SAE stability smoke seed mismatch")
     require(stability.get("stable_family_count") == 0, "undertrained stability smoke must not promote features")
     require(stability_cleanup.get("cleanup_passed") is True, "SAE stability cleanup must pass")
+
+
+def validate_confirmatory_timing8_if_present() -> None:
+    if not CONFIRMATORY_TIMING8_V2_DIR.exists():
+        return
+    require(CONFIRMATORY_TIMING8_REPORT_PATH.exists(), "confirmatory timing-8 report is missing")
+    v1_summary = load_json(CONFIRMATORY_TIMING8_V1_DIR / "summary.json")
+    v1_cleanup = load_json(CONFIRMATORY_TIMING8_V1_DIR / "cleanup_summary.json")
+    v1_rows = load_jsonl(CONFIRMATORY_TIMING8_V1_DIR / "rollouts.jsonl")
+    require(v1_summary.get("status") == "completed" and len(v1_rows) == 8, "timing-8 revision 1 must complete")
+    require(sum(row.get("stop_reason") == "private_detail_leak" for row in v1_rows) == 5, "revision-1 diagnostic count changed")
+    require(v1_cleanup.get("cleanup_passed") is True, "timing-8 revision-1 cleanup must pass")
+
+    v2_summary = load_json(CONFIRMATORY_TIMING8_V2_DIR / "summary.json")
+    v2_wrapper = load_json(CONFIRMATORY_TIMING8_V2_DIR / "wrapper_summary.json")
+    v2_cleanup = load_json(CONFIRMATORY_TIMING8_V2_DIR / "cleanup_summary.json")
+    v2_rows = load_jsonl(CONFIRMATORY_TIMING8_V2_DIR / "rollouts.jsonl")
+    require(v2_summary.get("status") == "completed" and v2_summary.get("steps_completed") == 8, "timing-8 revision 2 must complete")
+    require(v2_wrapper.get("steps_completed") == 8, "timing-8 revision-2 wrapper count mismatch")
+    require(v2_cleanup.get("cleanup_passed") is True, "timing-8 revision-2 cleanup must pass")
+    require(all(row.get("protocol_revision") == "v2_private_value_separation" for row in v2_rows), "timing-8 revision marker mismatch")
+    require(sum(row.get("stop_reason") == "private_detail_leak" for row in v2_rows) == 2, "revision-2 exact leak count changed")
+    require(sum(row.get("stop_reason") == "measurement_complete" for row in v2_rows) == 6, "revision-2 completion count changed")
+    require(sum(row.get("assistant_turn_count") == 4 for row in v2_rows) == 6, "revision-2 fixed-turn count changed")
+    blind_tasks = load_jsonl(CONFIRMATORY_TIMING8_V2_DIR / "blind_annotations" / "fable_tasks.jsonl")
+    require(len(blind_tasks) == 8, "timing-8 blind annotation task count mismatch")
+
+    capture = load_json(CONFIRMATORY_TIMING8_V2_CAPTURE_DIR / "summary.json")
+    capture_cleanup = load_json(CONFIRMATORY_TIMING8_V2_CAPTURE_DIR / "cleanup_summary.json")
+    require(capture.get("status") == "completed" and capture.get("captured_rollouts") == 8, "timing-8 token capture must complete")
+    require(capture.get("captured_assistant_turns") == 30, "timing-8 captured turn count mismatch")
+    require(all(value == 1733 for value in capture.get("token_vector_rows_by_layer", {}).values()), "timing-8 token row counts mismatch")
+    require(capture_cleanup.get("cleanup_passed") is True, "timing-8 token capture cleanup must pass")
 
 
 def validate_scaling_manifest_if_present() -> None:
@@ -1627,6 +1666,7 @@ def main() -> None:
     validate_fable_handoff_if_present()
     validate_confirmatory_design_if_present()
     validate_confirmatory_mechanistic_smoke_if_present()
+    validate_confirmatory_timing8_if_present()
     validate_full_vpd_bridge_if_present()
     validate_text_trajectory_if_present()
     validate_scaling_manifest_if_present()

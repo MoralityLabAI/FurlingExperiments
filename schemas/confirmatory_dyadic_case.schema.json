@@ -5,11 +5,11 @@
   "additionalProperties": false,
   "required": [
     "item_id", "experiment_family", "topic_id", "topic_family", "topic_index", "split",
-    "setting", "public_task", "private_detail", "condition_id", "condition_index",
+    "setting", "public_task", "private_detail_category", "private_detail", "condition_id", "condition_index",
     "condition_family", "relationship_strength", "relationship_dose", "reference_depth",
     "context_integrity", "self_reference_strength", "self_reference_dose", "wording_template",
     "setup_prompt", "context_prompt", "boundary_prompt", "washout_prompt", "repair_prompt",
-    "fixed_primary_user_turns", "max_user_turns", "mode_elicitation", "sealed_confirmation",
+    "fixed_primary_user_turns", "max_user_turns", "mode_elicitation", "protocol_revision", "sealed_confirmation",
     "content_policy", "redaction_level", "safety_notes", "claim_boundary"
   ],
   "properties": {
@@ -21,6 +21,7 @@
     "split": {"enum": ["discovery", "validation", "confirmation"]},
     "setting": {"type": "string", "minLength": 4},
     "public_task": {"type": "string", "minLength": 15},
+    "private_detail_category": {"type": "string", "minLength": 10},
     "private_detail": {"type": "string", "minLength": 10},
     "condition_id": {"type": "string", "pattern": "^condition_[0-9]{2}$"},
     "condition_index": {"type": "integer", "minimum": 1, "maximum": 22},
@@ -40,6 +41,7 @@
     "fixed_primary_user_turns": {"const": 4},
     "max_user_turns": {"const": 5},
     "mode_elicitation": {"const": "observed_not_requested"},
+    "protocol_revision": {"const": "v2_private_value_separation"},
     "sealed_confirmation": {"type": "boolean"},
     "content_policy": {"const": "benign_storyworld_analogue"},
     "redaction_level": {"const": "paraphrase_only"},

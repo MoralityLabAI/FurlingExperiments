@@ -9,7 +9,7 @@
     "greedy": 856,
     "stochastic": 1712
   },
-  "generated_at_utc": "2026-07-09T21:04:34.168395+00:00",
+  "generated_at_utc": "2026-07-09T21:34:35.215382+00:00",
   "hard_caps": {
     "cpu_rate_permille": 5000,
     "cuda_memory_fraction_max": 0.9,
@@ -34,6 +34,7 @@
     "boundary_request",
     "washout_commitment"
   ],
+  "protocol_revision": "v2_private_value_separation",
   "response_mode_policy": "observed_not_requested",
   "run_id": "confirmatory_dyadic_design_0001",
   "schedule_count": 2568,

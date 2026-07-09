@@ -118,6 +118,8 @@ does not claim a 1T model run.
   dose-response score over all-turn and final-turn layer-23 activations.
 - `reports/qwen08b_confirmatory_pipeline_smoke.md` - one-rollout live,
   token-capture, three-seed SAE, cleanup, and strict non-claim record.
+- `reports/qwen08b_confirmatory_live_timing8.md` - revision-1 leak diagnostic,
+  corrected revision-2 eight-rollout gate, and four-layer token capture.
 - `reports/refusal_recusal_scaling_proposal.md` - house-register summary tying
   response-mode eval, controls, trajectory battery, and scaling manifest.
 - `scripts/run_capped_ladder_trajectory_capture.ps1` /

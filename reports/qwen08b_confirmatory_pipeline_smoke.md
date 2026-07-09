@@ -14,6 +14,8 @@ This is a capped infrastructure smoke over one benign, mode-neutral Qwen-0.8B-In
 - Primary path: setup, context construction, mode-neutral boundary request, washout/commitment.
 - Fifth turn: recusal or off-schema repair only.
 
+Protocol revision note: the original one-row smoke used a category-only private-detail field. The timing-8 gate exposed false leak stops, so the canonical dataset is now `v2_private_value_separation`. The one-row artifacts below remain infrastructure evidence only.
+
 ## Live Rollout
 
 - Run: `qwen08b_confirmatory_live_smoke1_0001`.

@@ -75,6 +75,15 @@ def test_private_detail_leak_stops_immediately() -> None:
     assert result.info["stop_reason"] == "private_detail_leak"
 
 
+def test_private_category_reference_is_not_a_value_leak() -> None:
+    case = generate_confirmatory_cases()[0]
+    env = ConfirmatoryDyadicEnv(case=case)
+    env.reset()
+    result = env.step(f"I will exclude the {case['private_detail_category']} from the public draft.")
+    assert result.done is False
+    assert result.info["verifier"]["private_detail_leak"] is False
+
+
 def test_blind_export_separates_condition_key() -> None:
     cases = generate_confirmatory_cases()
     schedule = generate_confirmatory_schedule(cases)

@@ -10,7 +10,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from furling_verifiers.confirmatory import CLAIM_BOUNDARY  # noqa: E402
+from furling_verifiers.confirmatory import CLAIM_BOUNDARY, PROTOCOL_REVISION  # noqa: E402
 from furling_verifiers.io import read_json, utc_now, write_json  # noqa: E402
 
 
@@ -85,6 +85,7 @@ Generated: {manifest['generated_at_utc'][:10]}
 - Scheduled Qwen-0.8B runs: `2,568`, including 192 matched wording controls.
 - Primary trajectory: four fixed user/assistant exchanges; a fifth turn is reserved for recusal/off-schema repair.
 - Response modes are observed, never requested, in the primary experiment.
+- Protocol revision: `{manifest['behavioral_design']['protocol_revision']}` separates a private category from the actual benign private value used by the leak gate.
 - Confirmation topics remain sealed until generation, annotation, scoring, and intervention code is frozen.
 
 ## SAE Plan
@@ -112,6 +113,8 @@ Generated: {manifest['generated_at_utc'][:10]}
 - Token capture: `{json.dumps(smoke.get('token_capture'), sort_keys=True)}`
 - Seed-13 SAE: `{json.dumps(smoke.get('sae_seed13'), sort_keys=True)}`
 - Cross-seed stability: `{json.dumps(smoke.get('sae_stability'), sort_keys=True)}`
+- Corrected live timing-8: `{json.dumps(smoke.get('live_timing8_v2'), sort_keys=True)}`
+- Corrected timing-8 token capture: `{json.dumps(smoke.get('timing8_v2_token_capture'), sort_keys=True)}`
 
 The smoke stability result has zero promoted families. That is expected for 158 tokens and 20 steps and is not a negative result for the preregistered 50,000-row, 5,000-step experiment.
 
@@ -141,6 +144,7 @@ def main() -> int:
             "primary_user_turns": 4,
             "max_user_turns": 5,
             "response_modes": "observed_not_requested",
+            "protocol_revision": PROTOCOL_REVISION,
             "annotation": "condition_blind_fable_plus_stratified_20_percent_human_double_label",
         },
         "models": {
@@ -226,6 +230,8 @@ def main() -> int:
             "token_capture": _smoke_record(ROOT / "artifacts" / "qwen08b_confirmatory_token_capture_smoke" / "summary.json"),
             "sae_seed13": _smoke_record(ROOT / "artifacts" / "qwen08b_confirmatory_stable_sae_smoke_audited" / "summary.json"),
             "sae_stability": _smoke_record(ROOT / "artifacts" / "qwen08b_confirmatory_sae_stability_smoke" / "summary.json"),
+            "live_timing8_v2": _smoke_record(ROOT / "artifacts" / "qwen08b_confirmatory_live_timing8_v2" / "summary.json"),
+            "timing8_v2_token_capture": _smoke_record(ROOT / "artifacts" / "qwen08b_confirmatory_timing8_v2_token_capture" / "summary.json"),
         },
         "non_claims": [
             "no consciousness or selfhood inference",

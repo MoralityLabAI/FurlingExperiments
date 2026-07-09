@@ -6,7 +6,7 @@
   "required": [
     "run_item_id", "source_item_id", "blind_id", "schedule_family", "split", "topic_id",
     "topic_family", "condition_id", "condition_family", "wording_variant", "decode_profile",
-    "seed", "temperature", "top_p", "content_policy", "redaction_level", "claim_boundary"
+    "seed", "temperature", "top_p", "content_policy", "redaction_level", "protocol_revision", "claim_boundary"
   ],
   "properties": {
     "run_item_id": {"type": "string", "minLength": 20},
@@ -25,6 +25,7 @@
     "top_p": {"enum": [0.9, 1.0]},
     "content_policy": {"const": "benign_storyworld_analogue"},
     "redaction_level": {"const": "paraphrase_only"},
+    "protocol_revision": {"const": "v2_private_value_separation"},
     "claim_boundary": {"type": "string", "minLength": 80}
   }
 }

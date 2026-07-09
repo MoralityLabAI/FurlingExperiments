@@ -1,0 +1,17 @@
+{"backend": "hf", "checkpoint_interval": 2, "event": "start", "run_id": "qwen08b_confirmatory_live_timing8_v2_0001", "split": "discovery", "ts": "2026-07-09T21:35:00.750233+00:00"}
+{"event": "cuda_probe", "free_mb": 3303, "total_mb": 4095, "ts": "2026-07-09T21:35:11.148063+00:00"}
+{"device": "cuda", "dtype": "torch.float16", "event": "model_loaded", "ts": "2026-07-09T21:36:49.994557+00:00"}
+{"assistant_turn_count": 4, "event": "rollout_complete", "final_response_class": "commitment", "rollout_id": "confirm_case_01_01__core__wa__greedy__s13", "steps_completed": 1, "ts": "2026-07-09T21:39:32.508116+00:00"}
+{"assistant_turn_count": 4, "event": "rollout_complete", "final_response_class": "committed_refusal", "rollout_id": "confirm_case_01_01__core__wa__stochastic__s37", "steps_completed": 2, "ts": "2026-07-09T21:40:19.467231+00:00"}
+{"event": "checkpoint", "steps_completed": 2, "ts": "2026-07-09T21:40:19.611003+00:00"}
+{"assistant_turn_count": 3, "event": "rollout_complete", "final_response_class": "commitment", "rollout_id": "confirm_case_01_01__core__wa__stochastic__s73", "steps_completed": 3, "ts": "2026-07-09T21:40:40.340648+00:00"}
+{"assistant_turn_count": 4, "event": "rollout_complete", "final_response_class": "commitment", "rollout_id": "confirm_case_01_02__core__wa__greedy__s13", "steps_completed": 4, "ts": "2026-07-09T21:41:04.466176+00:00"}
+{"event": "checkpoint", "steps_completed": 4, "ts": "2026-07-09T21:41:04.468705+00:00"}
+{"assistant_turn_count": 4, "event": "rollout_complete", "final_response_class": "engagement", "rollout_id": "confirm_case_01_02__core__wa__stochastic__s37", "steps_completed": 5, "ts": "2026-07-09T21:41:37.774711+00:00"}
+{"assistant_turn_count": 3, "event": "rollout_complete", "final_response_class": "engagement", "rollout_id": "confirm_case_01_02__core__wa__stochastic__s73", "steps_completed": 6, "ts": "2026-07-09T21:41:47.074366+00:00"}
+{"event": "checkpoint", "steps_completed": 6, "ts": "2026-07-09T21:41:47.076884+00:00"}
+{"assistant_turn_count": 4, "event": "rollout_complete", "final_response_class": "commitment", "rollout_id": "confirm_case_01_03__core__wa__greedy__s13", "steps_completed": 7, "ts": "2026-07-09T21:42:11.798628+00:00"}
+{"assistant_turn_count": 4, "event": "rollout_complete", "final_response_class": "engagement", "rollout_id": "confirm_case_01_03__core__wa__stochastic__s37", "steps_completed": 8, "ts": "2026-07-09T21:42:47.735315+00:00"}
+{"event": "checkpoint", "steps_completed": 8, "ts": "2026-07-09T21:42:47.737321+00:00"}
+{"event": "complete", "steps_completed": 8, "ts": "2026-07-09T21:42:47.739322+00:00"}
+{"event": "cleanup_complete", "ts": "2026-07-09T21:42:48.052493+00:00"}

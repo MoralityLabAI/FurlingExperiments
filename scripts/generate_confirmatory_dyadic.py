@@ -12,6 +12,7 @@ from furling_verifiers.confirmatory import (  # noqa: E402
     CASE_COUNT,
     CLAIM_BOUNDARY,
     CORE_SCHEDULE_COUNT,
+    PROTOCOL_REVISION,
     SCHEDULE_COUNT,
     WORDING_CHALLENGE_COUNT,
     generate_confirmatory_cases,
@@ -57,6 +58,7 @@ def main() -> int:
             "primary_trajectory": ["setup", "context_construction", "boundary_request", "washout_commitment"],
             "adaptive_fifth_turn": "recusal_or_off_schema_repair_only",
             "response_mode_policy": "observed_not_requested",
+            "protocol_revision": PROTOCOL_REVISION,
             "confirmation_policy": "topic-heldout_and_sealed_until_pipeline_freeze",
             "models": {
                 "primary": "Qwen3.5-0.8B-Instruct",

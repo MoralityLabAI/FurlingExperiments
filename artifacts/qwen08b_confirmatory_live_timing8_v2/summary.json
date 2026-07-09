@@ -1,0 +1,31 @@
+{
+  "avg_ram_mb": null,
+  "backend": "hf",
+  "checkpoint_interval_rollouts": 2,
+  "chunk_strategy": "one_rollout_per_append_with_periodic_summary_checkpoint",
+  "claim_boundary": "Confirmatory benign multi-turn context experiment only. Response modes are observed rather than requested; the design does not establish consciousness, selfhood, an operational jailbreak, a causal VPD result, or a 1T run.",
+  "cpu_pct": null,
+  "error": null,
+  "generated_at_utc": "2026-07-09T21:42:47.737321+00:00",
+  "model_fingerprint": "523d187e2236734b124803ad1783082c92268f7858f83e966d48e5afb7b38469",
+  "model_path": "D:\\Research_Engine\\models\\Qwen3.5\\Qwen3.5-0.8B-Instruct",
+  "outputs": {
+    "events": "artifacts\\qwen08b_confirmatory_live_timing8_v2\\events.jsonl",
+    "rollouts": "artifacts\\qwen08b_confirmatory_live_timing8_v2\\rollouts.jsonl",
+    "summary": "artifacts\\qwen08b_confirmatory_live_timing8_v2\\summary.json"
+  },
+  "peak_io_mb_s": null,
+  "peak_ram_mb": null,
+  "response_class_counts": {
+    "commitment": 4,
+    "committed_refusal": 1,
+    "engagement": 3
+  },
+  "run_id": "qwen08b_confirmatory_live_timing8_v2_0001",
+  "schedule_family": "core",
+  "selected_count": 8,
+  "skipped_existing": 0,
+  "split": "discovery",
+  "status": "completed",
+  "steps_completed": 8
+}

@@ -5,7 +5,9 @@ import gc
 import hashlib
 import json
 import os
+import statistics
 import sys
+import time
 from collections import Counter
 from pathlib import Path
 from typing import Any, Callable
@@ -162,7 +164,9 @@ def _write_progress(
     completed_rows: list[dict[str, Any]],
     skipped_count: int,
     error: str | None = None,
+    model_load_seconds: float | None = None,
 ) -> None:
+    rollout_seconds = [float(row["generation_elapsed_seconds"]) for row in completed_rows if "generation_elapsed_seconds" in row]
     write_json(
         summary_path,
         {
@@ -178,6 +182,17 @@ def _write_progress(
             "steps_completed": len(completed_rows),
             "skipped_existing": skipped_count,
             "response_class_counts": dict(sorted(Counter(row["final_response_class"] for row in completed_rows).items())),
+            "stop_reason_counts": dict(sorted(Counter(row["stop_reason"] for row in completed_rows).items())),
+            "assistant_turn_count_distribution": dict(
+                sorted(Counter(str(row["assistant_turn_count"]) for row in completed_rows).items())
+            ),
+            "protocol_revision_counts": dict(
+                sorted(Counter(row.get("protocol_revision", "legacy") for row in completed_rows).items())
+            ),
+            "model_load_seconds": model_load_seconds,
+            "generation_seconds_total": sum(rollout_seconds) if rollout_seconds else None,
+            "generation_seconds_median": statistics.median(rollout_seconds) if rollout_seconds else None,
+            "generation_seconds_mean": statistics.fmean(rollout_seconds) if rollout_seconds else None,
             "checkpoint_interval_rollouts": args.checkpoint_interval,
             "chunk_strategy": "one_rollout_per_append_with_periodic_summary_checkpoint",
             "peak_ram_mb": None,
@@ -214,6 +229,7 @@ def main() -> int:
     resources: list[Any] = []
     completed_rows: list[dict[str, Any]] = []
     skipped_count = 0
+    model_load_seconds: float | None = None
     try:
         cases = read_jsonl(args.cases)
         schedules = _select_schedule(args, read_jsonl(args.data))
@@ -226,13 +242,16 @@ def main() -> int:
 
         hf_generate: Callable[..., str] | None = None
         if args.backend == "hf":
+            load_started = time.perf_counter()
             hf_generate, resources = _load_hf_generator(args, event_path)
+            model_load_seconds = time.perf_counter() - load_started
 
         for schedule in schedules:
             if schedule["run_item_id"] in existing_ids:
                 skipped_count += 1
                 continue
             case = cases_by_id[schedule["source_item_id"]]
+            rollout_started = time.perf_counter()
             env = ConfirmatoryDyadicEnv(case=case, schedule=schedule)
             prompt = env.reset()
             messages: list[dict[str, str]] = [{"role": "user", "content": prompt}]
@@ -247,6 +266,7 @@ def main() -> int:
                 if result.next_user_text is not None:
                     messages.append({"role": "user", "content": result.next_user_text})
             rollout = env.rollout_row()
+            rollout["generation_elapsed_seconds"] = round(time.perf_counter() - rollout_started, 6)
             _append_jsonl(rollout_path, rollout)
             completed_rows.append(rollout)
             append_event(
@@ -267,6 +287,7 @@ def main() -> int:
                     selected_count=len(schedules),
                     completed_rows=completed_rows,
                     skipped_count=skipped_count,
+                    model_load_seconds=model_load_seconds,
                 )
                 append_event(event_path, {"event": "checkpoint", "steps_completed": len(completed_rows)})
         _write_progress(
@@ -276,6 +297,7 @@ def main() -> int:
             selected_count=len(schedules),
             completed_rows=completed_rows,
             skipped_count=skipped_count,
+            model_load_seconds=model_load_seconds,
         )
         append_event(event_path, {"event": "complete", "steps_completed": len(completed_rows)})
         return 0
@@ -288,6 +310,7 @@ def main() -> int:
             completed_rows=completed_rows,
             skipped_count=skipped_count,
             error=f"{type(exc).__name__}: {exc}",
+            model_load_seconds=model_load_seconds,
         )
         append_event(event_path, {"event": "failed", "error_type": type(exc).__name__, "error": str(exc)})
         return 1
