@@ -96,6 +96,8 @@ does not claim a 1T model run.
   Qwen-0.8B batch-8 multi-layer timing probe over 64 rollouts.
 - `reports/qwen08b_paper_rollout_multilayer_batch8_timing256.md` - capped
   Qwen-0.8B batch-8 multi-layer timing probe over 256 rollouts.
+- `reports/qwen08b_paper_rollout_multilayer_full.md` - capped full Qwen-0.8B
+  batch-8 multi-layer capture over all 2,304 paper rollouts.
 - `reports/refusal_recusal_scaling_proposal.md` - house-register summary tying
   response-mode eval, controls, trajectory battery, and scaling manifest.
 - `scripts/run_capped_ladder_trajectory_capture.ps1` /

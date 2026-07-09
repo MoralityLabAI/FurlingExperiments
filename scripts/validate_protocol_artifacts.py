@@ -101,6 +101,9 @@ QWEN08B_PAPER_MULTILAYER_BATCH8_TIMING64_REPORT_PATH = ROOT / "reports" / "qwen0
 QWEN08B_PAPER_MULTILAYER_BATCH8_TIMING256_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_paper_rollout_multilayer_batch8_timing256" / "summary.json"
 QWEN08B_PAPER_MULTILAYER_BATCH8_TIMING256_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_paper_rollout_multilayer_batch8_timing256" / "cleanup_summary.json"
 QWEN08B_PAPER_MULTILAYER_BATCH8_TIMING256_REPORT_PATH = ROOT / "reports" / "qwen08b_paper_rollout_multilayer_batch8_timing256.md"
+QWEN08B_PAPER_MULTILAYER_FULL_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_paper_rollout_multilayer_full" / "summary.json"
+QWEN08B_PAPER_MULTILAYER_FULL_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_paper_rollout_multilayer_full" / "cleanup_summary.json"
+QWEN08B_PAPER_MULTILAYER_FULL_REPORT_PATH = ROOT / "reports" / "qwen08b_paper_rollout_multilayer_full.md"
 FULL_VPD_BRIDGE_MANIFEST_PATH = ROOT / "artifacts" / "furling_full_vpd_bridge" / "vpd_run_manifest.json"
 FULL_VPD_BRIDGE_LABEL_PATH = ROOT / "artifacts" / "furling_full_vpd_bridge" / "vpd_label_manifest.jsonl"
 FULL_VPD_BRIDGE_ENV_PATH = ROOT / "artifacts" / "furling_full_vpd_bridge" / "environment_check.json"
@@ -1158,6 +1161,24 @@ def validate_qwen08b_paper_multilayer_batch8_timing256_if_present() -> None:
     require(summary.get("captured_assistant_turns") == 768, "paper multi-layer batch8 timing256 captured assistant turn count mismatch")
 
 
+def validate_qwen08b_paper_multilayer_full_if_present() -> None:
+    if not QWEN08B_PAPER_MULTILAYER_FULL_SUMMARY_PATH.exists():
+        return
+    _validate_qwen08b_paper_multilayer_capture(
+        summary_path=QWEN08B_PAPER_MULTILAYER_FULL_SUMMARY_PATH,
+        cleanup_path=QWEN08B_PAPER_MULTILAYER_FULL_CLEANUP_PATH,
+        report_path=QWEN08B_PAPER_MULTILAYER_FULL_REPORT_PATH,
+        expected_rollouts=2304,
+        expected_vectors_per_layer=6912,
+        expected_total_vectors=27648,
+        label="paper multi-layer full",
+    )
+    summary = load_json(QWEN08B_PAPER_MULTILAYER_FULL_SUMMARY_PATH)
+    require(summary.get("batch_size") == 8, "paper multi-layer full batch size mismatch")
+    require(summary.get("forward_passes") == 864, "paper multi-layer full forward pass count mismatch")
+    require(summary.get("captured_assistant_turns") == 6912, "paper multi-layer full captured assistant turn count mismatch")
+
+
 def _validate_qwen08b_paper_multilayer_capture(
     *,
     summary_path: Path,
@@ -1345,6 +1366,7 @@ def main() -> None:
     validate_qwen08b_paper_multilayer_timing8_if_present()
     validate_qwen08b_paper_multilayer_batch8_timing64_if_present()
     validate_qwen08b_paper_multilayer_batch8_timing256_if_present()
+    validate_qwen08b_paper_multilayer_full_if_present()
     validate_full_vpd_bridge_if_present()
     validate_text_trajectory_if_present()
     validate_scaling_manifest_if_present()
