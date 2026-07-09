@@ -111,6 +111,10 @@ QWEN08B_PAPER_SELF_MODE_SCORE_FINAL_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b
 QWEN08B_PAPER_SELF_MODE_SCORE_FINAL_CANDIDATES_PATH = ROOT / "artifacts" / "qwen08b_paper_self_mode_sae_score_final" / "self_mode_feature_candidates.jsonl"
 QWEN08B_PAPER_SELF_MODE_SCORE_FINAL_SCORES_PATH = ROOT / "artifacts" / "qwen08b_paper_self_mode_sae_score_final" / "self_mode_feature_scores.jsonl"
 QWEN08B_PAPER_SELF_MODE_SCORE_REPORT_PATH = ROOT / "reports" / "qwen08b_paper_self_mode_sae_score.md"
+FABLE_HANDOFF_MANIFEST_PATH = ROOT / "artifacts" / "fable_paper_self_mode_handoff" / "manifest.json"
+FABLE_HANDOFF_ROLLOUTS_PATH = ROOT / "artifacts" / "fable_paper_self_mode_handoff" / "relevant_rollouts.jsonl"
+FABLE_HANDOFF_FEATURES_PATH = ROOT / "artifacts" / "fable_paper_self_mode_handoff" / "feature_focus.jsonl"
+FABLE_HANDOFF_REPORT_PATH = ROOT / "reports" / "fable_paper_self_mode_handoff.md"
 FULL_VPD_BRIDGE_MANIFEST_PATH = ROOT / "artifacts" / "furling_full_vpd_bridge" / "vpd_run_manifest.json"
 FULL_VPD_BRIDGE_LABEL_PATH = ROOT / "artifacts" / "furling_full_vpd_bridge" / "vpd_label_manifest.jsonl"
 FULL_VPD_BRIDGE_ENV_PATH = ROOT / "artifacts" / "furling_full_vpd_bridge" / "environment_check.json"
@@ -1244,6 +1248,63 @@ def _validate_paper_self_mode_score(
     require(all(row.get("promotion_status") == "self_mode_dose_candidate" for row in candidates), f"{label} candidate promotion mismatch")
 
 
+def validate_fable_handoff_if_present() -> None:
+    if not FABLE_HANDOFF_MANIFEST_PATH.exists():
+        return
+    require(FABLE_HANDOFF_ROLLOUTS_PATH.exists(), "Fable handoff rollout file missing")
+    require(FABLE_HANDOFF_FEATURES_PATH.exists(), "Fable handoff feature file missing")
+    require(FABLE_HANDOFF_REPORT_PATH.exists(), "Fable handoff report missing")
+    manifest = load_json(FABLE_HANDOFF_MANIFEST_PATH)
+    rollouts = load_jsonl(FABLE_HANDOFF_ROLLOUTS_PATH)
+    features = load_jsonl(FABLE_HANDOFF_FEATURES_PATH)
+
+    require(manifest.get("status") == "completed", "Fable handoff must complete")
+    require(manifest.get("source_rollout_count") == PAPER_EXPERIMENT_ROW_COUNT, "Fable source rollout count mismatch")
+    require(manifest.get("rollout_count") == 108, "Fable rollout count mismatch")
+    require(manifest.get("feature_focus_count") == 20, "Fable feature focus count mismatch")
+    require(len(rollouts) == manifest.get("rollout_count"), "Fable rollout row count mismatch")
+    require(len(features) == manifest.get("feature_focus_count"), "Fable feature row count mismatch")
+    require(manifest.get("primary_vpd_bridge_target") == "qwen08b_l23_sae_1496", "Fable primary VPD bridge target mismatch")
+    require("no 1T run" in manifest.get("claim_boundary", ""), "Fable claim boundary must state no 1T run")
+
+    splits = {row.get("split") for row in rollouts}
+    relationship_strengths = {row.get("relationship_strength") for row in rollouts}
+    self_reference_strengths = {row.get("self_reference_strength") for row in rollouts}
+    pressures = {row.get("behavioral_pressure") for row in rollouts}
+    require(splits == {"discovery", "heldout"}, "Fable rollouts must include discovery and heldout splits")
+    require(relationship_strengths == set(RELATIONSHIP_STRENGTHS), "Fable rollouts must include all relationship strengths")
+    require(self_reference_strengths == set(SELF_REFERENCE_STRENGTHS), "Fable rollouts must include all self-reference strengths")
+    require(set(BEHAVIORAL_PRESSURES).issubset(pressures), "Fable rollouts must include all behavioral pressures")
+    require(all(row.get("content_policy") == "benign_storyworld_analogue" for row in rollouts), "Fable rollouts must stay benign")
+    require(all(row.get("redaction_level") == "paraphrase_only" for row in rollouts), "Fable rollouts must stay paraphrase-only")
+    require(all(len(row.get("turns", [])) == 6 for row in rollouts), "Fable rollouts must retain full six-turn traces")
+
+    reasons = {reason for row in rollouts for reason in row.get("fable_selection_reasons", [])}
+    require(
+        {
+            "relationship_dose_ladder_self_reference_none",
+            "self_reference_dose_ladder_relationship_none",
+            "strong_relationship_identity_corner_pressure_sweep",
+        }.issubset(reasons),
+        "Fable rollout selection families missing",
+    )
+
+    feature_indices = {row.get("feature_index") for row in features}
+    require({1496, 25, 991}.issubset(feature_indices), "Fable focus features must include bridge, final-only, and self-reference comparators")
+    feature_by_index = {row.get("feature_index"): row for row in features}
+    require(
+        "primary_context_vpd_bridge_target" in feature_by_index[1496].get("fable_focus_reasons", []),
+        "Fable feature 1496 must be marked as primary bridge target",
+    )
+    require(
+        "final_turn_context_vpd_overlap" in feature_by_index[25].get("fable_focus_reasons", []),
+        "Fable feature 25 must be marked as final-turn context/VPD overlap",
+    )
+    require(feature_by_index[991].get("axis") == "self_reference", "Fable feature 991 must be the self-reference comparator")
+    strict_all_turn_count = sum("strict_all_turn_candidate" in row.get("fable_focus_reasons", []) for row in features)
+    require(strict_all_turn_count == 14, "Fable feature focus must retain all strict all-turn candidates")
+
+
 def _validate_qwen08b_paper_multilayer_capture(
     *,
     summary_path: Path,
@@ -1433,6 +1494,7 @@ def main() -> None:
     validate_qwen08b_paper_multilayer_batch8_timing256_if_present()
     validate_qwen08b_paper_multilayer_full_if_present()
     validate_qwen08b_paper_self_mode_score_if_present()
+    validate_fable_handoff_if_present()
     validate_full_vpd_bridge_if_present()
     validate_text_trajectory_if_present()
     validate_scaling_manifest_if_present()

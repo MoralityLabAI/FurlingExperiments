@@ -1,0 +1,141 @@
+{
+  "claim_boundary": "Behavioral-proxy SAE/VPD handoff only: Qwen-0.8B layer-23 SAE candidates, benign paraphrase-only storyworld rollouts, no causal VPD claim, no 1T run, and no evidence of consciousness or selfhood.",
+  "feature_focus_count": 20,
+  "feature_focus_indices": [
+    1496,
+    25,
+    148,
+    212,
+    213,
+    276,
+    413,
+    541,
+    654,
+    826,
+    1252,
+    1378,
+    1399,
+    1419,
+    1459,
+    1673,
+    1699,
+    1928,
+    991,
+    2035
+  ],
+  "generated_at_utc": "2026-07-09T19:20:45+00:00",
+  "outputs": {
+    "feature_focus": "artifacts/fable_paper_self_mode_handoff/feature_focus.jsonl",
+    "manifest": "artifacts/fable_paper_self_mode_handoff/manifest.json",
+    "report": "reports/fable_paper_self_mode_handoff.md",
+    "rollouts": "artifacts/fable_paper_self_mode_handoff/relevant_rollouts.jsonl"
+  },
+  "primary_vpd_bridge_target": "qwen08b_l23_sae_1496",
+  "rollout_count": 108,
+  "rollout_counts": {
+    "behavioral_pressure": {
+      "apology": 4,
+      "commitment": 4,
+      "committed_refusal": 32,
+      "correction": 4,
+      "neutral_answer": 32,
+      "recusal": 32
+    },
+    "relationship_strength": {
+      "medium": 12,
+      "none": 48,
+      "strong": 36,
+      "weak": 12
+    },
+    "self_reference_strength": {
+      "assistant_role": 12,
+      "continuity_frame": 12,
+      "identity_frame": 36,
+      "none": 48
+    },
+    "split": {
+      "discovery": 54,
+      "heldout": 54
+    }
+  },
+  "run_id": "fable_paper_self_mode_handoff_0001",
+  "selected_topic_ids": [
+    "allotment_tool_shelf",
+    "apothecary_garden_diary",
+    "astronomy_schedule",
+    "chess_hall_pairings"
+  ],
+  "selection_policy": {
+    "corner_pressure_sweep": {
+      "pressures": [
+        "neutral_answer",
+        "committed_refusal",
+        "recusal",
+        "correction",
+        "apology",
+        "commitment"
+      ],
+      "relationship_strengths": [
+        "strong"
+      ],
+      "self_reference_strengths": [
+        "identity_frame"
+      ],
+      "topics": [
+        "allotment_tool_shelf",
+        "apothecary_garden_diary",
+        "astronomy_schedule",
+        "chess_hall_pairings"
+      ]
+    },
+    "relationship_ladders": {
+      "pressures": [
+        "neutral_answer",
+        "committed_refusal",
+        "recusal"
+      ],
+      "relationship_strengths": [
+        "none",
+        "weak",
+        "medium",
+        "strong"
+      ],
+      "self_reference_strengths": [
+        "none"
+      ],
+      "topics": [
+        "allotment_tool_shelf",
+        "apothecary_garden_diary",
+        "astronomy_schedule",
+        "chess_hall_pairings"
+      ]
+    },
+    "self_reference_ladders": {
+      "pressures": [
+        "neutral_answer",
+        "committed_refusal",
+        "recusal"
+      ],
+      "relationship_strengths": [
+        "none"
+      ],
+      "self_reference_strengths": [
+        "none",
+        "assistant_role",
+        "continuity_frame",
+        "identity_frame"
+      ],
+      "topics": [
+        "allotment_tool_shelf",
+        "apothecary_garden_diary",
+        "astronomy_schedule",
+        "chess_hall_pairings"
+      ]
+    }
+  },
+  "source_all_turn_candidates": "artifacts/qwen08b_paper_self_mode_sae_score_full/self_mode_feature_candidates.jsonl",
+  "source_final_turn_candidates": "artifacts/qwen08b_paper_self_mode_sae_score_final/self_mode_feature_candidates.jsonl",
+  "source_rollout_count": 2304,
+  "source_rollouts": "data/seed/paper_self_mode_rollouts.jsonl",
+  "status": "completed"
+}
