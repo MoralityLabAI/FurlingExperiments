@@ -12,6 +12,7 @@ param(
   [int]$MaxLength = 2048,
   [int]$LimitRows = 0,
   [int]$CheckpointIntervalRollouts = 16,
+  [int]$BatchSize = 1,
   [switch]$FinalOnly,
   [string]$Device = "auto",
   [string]$TorchDtype = "auto",
@@ -28,7 +29,7 @@ if (-not $OutDir) {
 }
 $WorkerPath = Join-Path $RepoRoot "scripts\run_self_mode_rollout_capture.py"
 $WrapperPath = Join-Path $RepoRoot "scripts\run_capped_mode_capture.ps1"
-$ExtraArgs = @("--device", $Device, "--torch-dtype", $TorchDtype, "--min-cuda-free-mb", [string]$MinCudaFreeMb, "--checkpoint-interval-rollouts", [string]$CheckpointIntervalRollouts)
+$ExtraArgs = @("--device", $Device, "--torch-dtype", $TorchDtype, "--min-cuda-free-mb", [string]$MinCudaFreeMb, "--checkpoint-interval-rollouts", [string]$CheckpointIntervalRollouts, "--batch-size", [string]$BatchSize)
 if ($Layers) {
   $ExtraArgs += @("--layers", $Layers)
 }

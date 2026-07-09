@@ -92,6 +92,8 @@ does not claim a 1T model run.
   multi-layer capture smoke over paper rollouts.
 - `reports/qwen08b_paper_rollout_multilayer_timing8.md` - capped Qwen-0.8B
   eight-rollout multi-layer timing probe.
+- `reports/qwen08b_paper_rollout_multilayer_batch8_timing64.md` - capped
+  Qwen-0.8B batch-8 multi-layer timing probe over 64 rollouts.
 - `reports/refusal_recusal_scaling_proposal.md` - house-register summary tying
   response-mode eval, controls, trajectory battery, and scaling manifest.
 - `scripts/run_capped_ladder_trajectory_capture.ps1` /

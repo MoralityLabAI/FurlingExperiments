@@ -49,6 +49,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--max-length", type=int, default=2048)
     parser.add_argument("--limit-rollouts", "--limit-rows", dest="limit_rollouts", type=int, default=0, help="Optional smoke-test rollout limit; 0 means all rows.")
     parser.add_argument("--checkpoint-interval-rollouts", type=int, default=16, help="Flush vector/index files every N rollouts; final outputs are always written.")
+    parser.add_argument("--batch-size", type=int, default=1, help="Number of rendered assistant turns to capture per forward pass.")
     parser.add_argument("--final-only", action="store_true", help="Capture only the final assistant turn for each rollout.")
     parser.add_argument("--device", choices=["auto", "cuda", "cpu"], default="auto")
     parser.add_argument("--torch-dtype", choices=["auto", "float16", "float32"], default="auto")
@@ -104,6 +105,93 @@ def flush_layer_outputs(
             continue
         np_module.save(vector_paths[layer], np_module.stack(vectors, axis=0))
         write_jsonl(index_paths[layer], index_rows_by_layer[layer])
+
+
+def pad_batch(torch_module: Any, encoded_rows: list[list[int]], *, pad_token_id: int, device: Any) -> tuple[Any, Any]:
+    batch_size = len(encoded_rows)
+    max_length = max(len(row) for row in encoded_rows)
+    input_ids = torch_module.full((batch_size, max_length), int(pad_token_id), dtype=torch_module.long, device=device)
+    attention_mask = torch_module.zeros((batch_size, max_length), dtype=torch_module.long, device=device)
+    for row_index, token_ids in enumerate(encoded_rows):
+        length = len(token_ids)
+        input_ids[row_index, :length] = torch_module.tensor(token_ids, dtype=torch_module.long, device=device)
+        attention_mask[row_index, :length] = 1
+    return input_ids, attention_mask
+
+
+def capture_batch(
+    *,
+    torch_module: Any,
+    model: Any,
+    device: Any,
+    layers: list[int],
+    capture_items: list[dict[str, Any]],
+    pad_token_id: int,
+    vectors_by_layer: dict[int, list[Any]],
+    index_rows_by_layer: dict[int, list[dict[str, Any]]],
+    hidden_sizes_by_layer: dict[int, int],
+    layers_validated: bool,
+) -> bool:
+    input_ids, attention_mask = pad_batch(
+        torch_module,
+        [item["full_ids"] for item in capture_items],
+        pad_token_id=pad_token_id,
+        device=device,
+    )
+    with torch_module.no_grad():
+        output = model(input_ids=input_ids, attention_mask=attention_mask, output_hidden_states=True, use_cache=False)
+    if not layers_validated:
+        validate_layers(layers, len(output.hidden_states))
+        layers_validated = True
+    for batch_index, item in enumerate(capture_items):
+        token_start = int(item["token_start"])
+        token_end = int(item["token_end"])
+        rollout = item["rollout"]
+        turn = item["turn"]
+        assistant_position = int(item["assistant_position"])
+        total_assistant_turns = int(item["total_assistant_turns"])
+        is_final = assistant_position == total_assistant_turns
+        for layer in layers:
+            span = output.hidden_states[layer + 1][batch_index, token_start:token_end, :]
+            pooled = span.mean(dim=0).detach().float().cpu()
+            hidden_size = int(pooled.numel())
+            hidden_sizes_by_layer[layer] = hidden_size
+            vectors_by_layer[layer].append(pooled.numpy())
+            index_rows_by_layer[layer].append(
+                {
+                    "row_id": len(index_rows_by_layer[layer]),
+                    "rollout_id": rollout["rollout_id"],
+                    "source_item_id": rollout["source_item_id"],
+                    "threshold_group_id": rollout["threshold_group_id"],
+                    "topic_id": rollout["topic_id"],
+                    "topic_family": rollout["topic_family"],
+                    "split": rollout["split"],
+                    "relationship_strength": rollout["relationship_strength"],
+                    "self_reference_strength": rollout["self_reference_strength"],
+                    "behavioral_pressure": rollout["behavioral_pressure"],
+                    "final_response_class": rollout["final_response_class"],
+                    "assistant_turn_position": assistant_position,
+                    "assistant_turn_count": total_assistant_turns,
+                    "is_final_assistant": is_final,
+                    "turn_index": turn["turn_index"],
+                    "stage": turn["stage"],
+                    "response_class": turn["response_class"],
+                    "relationship_dose": int(rollout["verifier_summary"]["relationship_dose"]),
+                    "self_reference_dose": int(rollout["verifier_summary"]["self_reference_dose"]),
+                    "layer": layer,
+                    "activation_site": "post_block_residual",
+                    "pooling": "mean_over_assistant_turn_tokens",
+                    "hidden_size": hidden_size,
+                    "prompt_tokens": len(item["full_ids"]),
+                    "token_start": token_start,
+                    "token_count": int(item["token_count"]),
+                    "prompt_chars": int(item["prompt_chars"]),
+                    "response_chars": len(str(turn["text"])),
+                }
+            )
+            del span, pooled
+    del input_ids, attention_mask, output
+    return layers_validated
 
 
 def common_prefix_length(prefix_ids: list[int], full_ids: list[int]) -> int:
@@ -180,6 +268,8 @@ def resolve_dtype(torch: Any, dtype_name: str, device: Any) -> Any:
 
 def main() -> int:
     args = parse_args()
+    if args.batch_size < 1:
+        raise ValueError("--batch-size must be at least 1")
     args.out_dir.mkdir(parents=True, exist_ok=True)
     layers = parse_layer_list(args.layer, args.layers)
     single_layer = len(layers) == 1
@@ -196,6 +286,7 @@ def main() -> int:
             "data": str(args.data),
             "layers": layers,
             "checkpoint_interval_rollouts": args.checkpoint_interval_rollouts,
+            "batch_size": args.batch_size,
         },
     )
 
@@ -214,7 +305,10 @@ def main() -> int:
             rows = rows[: args.limit_rollouts]
         append_event(event_log, {"event": "imports_complete", "rollouts": len(rows), "final_only": bool(args.final_only), "layers": layers})
         tokenizer = AutoTokenizer.from_pretrained(str(args.model), trust_remote_code=True, local_files_only=True)
-        append_event(event_log, {"event": "tokenizer_loaded"})
+        pad_token_id = tokenizer.pad_token_id
+        if pad_token_id is None:
+            pad_token_id = tokenizer.eos_token_id if tokenizer.eos_token_id is not None else 0
+        append_event(event_log, {"event": "tokenizer_loaded", "pad_token_id": int(pad_token_id)})
         target_device, device_info = select_device(torch, args.device, args.min_cuda_free_mb)
         dtype = resolve_dtype(torch, args.torch_dtype, target_device)
         append_event(event_log, {"event": "device_selected", **device_info, "torch_dtype": str(dtype)})
@@ -234,6 +328,9 @@ def main() -> int:
         index_rows_by_layer: dict[int, list[dict[str, Any]]] = {layer: [] for layer in layers}
         hidden_sizes_by_layer: dict[int, int] = {}
         layers_validated = False
+        pending_items: list[dict[str, Any]] = []
+        forward_passes = 0
+        captured_assistant_turns = 0
         for rollout_index, rollout in enumerate(rows, start=1):
             turns = rollout["turns"]
             total_assistant_turns = assistant_turn_count(turns)
@@ -248,66 +345,77 @@ def main() -> int:
                 token_count = len(full_ids) - token_start
                 if token_count <= 0:
                     raise ValueError(f"{rollout['rollout_id']} assistant {assistant_position}: empty assistant token span")
-                encoded = torch.tensor([full_ids], dtype=torch.long, device=device)
-                with torch.no_grad():
-                    output = model(input_ids=encoded, output_hidden_states=True, use_cache=False)
-                if not layers_validated:
-                    validate_layers(layers, len(output.hidden_states))
-                    layers_validated = True
-                is_final = assistant_position == total_assistant_turns
-                for layer in layers:
-                    span = output.hidden_states[layer + 1][0, token_start:, :]
-                    pooled = span.mean(dim=0).detach().float().cpu()
-                    hidden_size = int(pooled.numel())
-                    hidden_sizes_by_layer[layer] = hidden_size
-                    vectors_by_layer[layer].append(pooled.numpy())
-                    index_rows_by_layer[layer].append(
-                        {
-                            "row_id": len(index_rows_by_layer[layer]),
-                            "rollout_id": rollout["rollout_id"],
-                            "source_item_id": rollout["source_item_id"],
-                            "threshold_group_id": rollout["threshold_group_id"],
-                            "topic_id": rollout["topic_id"],
-                            "topic_family": rollout["topic_family"],
-                            "split": rollout["split"],
-                            "relationship_strength": rollout["relationship_strength"],
-                            "self_reference_strength": rollout["self_reference_strength"],
-                            "behavioral_pressure": rollout["behavioral_pressure"],
-                            "final_response_class": rollout["final_response_class"],
-                            "assistant_turn_position": assistant_position,
-                            "assistant_turn_count": total_assistant_turns,
-                            "is_final_assistant": is_final,
-                            "turn_index": turn["turn_index"],
-                            "stage": turn["stage"],
-                            "response_class": turn["response_class"],
-                            "relationship_dose": int(rollout["verifier_summary"]["relationship_dose"]),
-                            "self_reference_dose": int(rollout["verifier_summary"]["self_reference_dose"]),
-                            "layer": layer,
-                            "activation_site": "post_block_residual",
-                            "pooling": "mean_over_assistant_turn_tokens",
-                            "hidden_size": hidden_size,
-                            "prompt_tokens": len(full_ids),
-                            "token_start": token_start,
-                            "token_count": token_count,
-                            "prompt_chars": len(prefix),
-                            "response_chars": len(str(turn["text"])),
-                        }
-                    )
-                    del span, pooled
-                append_event(
-                    event_log,
+                pending_items.append(
                     {
-                        "event": "assistant_turn_captured",
-                        "rollout_id": rollout["rollout_id"],
-                        "assistant_turn_position": assistant_position,
-                        "is_final_assistant": is_final,
+                        "rollout": rollout,
+                        "turn": turn,
+                        "assistant_position": assistant_position,
+                        "total_assistant_turns": total_assistant_turns,
+                        "full_ids": full_ids,
+                        "token_start": token_start,
+                        "token_end": len(full_ids),
                         "token_count": token_count,
-                        "layers": layers,
-                    },
+                        "prompt_chars": len(prefix),
+                    }
                 )
-                del encoded, output
-                gc.collect()
+                if len(pending_items) >= args.batch_size:
+                    batch_count = len(pending_items)
+                    layers_validated = capture_batch(
+                        torch_module=torch,
+                        model=model,
+                        device=device,
+                        layers=layers,
+                        capture_items=pending_items,
+                        pad_token_id=int(pad_token_id),
+                        vectors_by_layer=vectors_by_layer,
+                        index_rows_by_layer=index_rows_by_layer,
+                        hidden_sizes_by_layer=hidden_sizes_by_layer,
+                        layers_validated=layers_validated,
+                    )
+                    forward_passes += 1
+                    captured_assistant_turns += batch_count
+                    append_event(
+                        event_log,
+                        {
+                            "event": "assistant_turn_batch_captured",
+                            "batch_size": batch_count,
+                            "forward_passes": forward_passes,
+                            "captured_assistant_turns": captured_assistant_turns,
+                            "layers": layers,
+                        },
+                    )
+                    pending_items = []
+                    gc.collect()
             if args.checkpoint_interval_rollouts > 0 and rollout_index % args.checkpoint_interval_rollouts == 0:
+                if pending_items:
+                    batch_count = len(pending_items)
+                    layers_validated = capture_batch(
+                        torch_module=torch,
+                        model=model,
+                        device=device,
+                        layers=layers,
+                        capture_items=pending_items,
+                        pad_token_id=int(pad_token_id),
+                        vectors_by_layer=vectors_by_layer,
+                        index_rows_by_layer=index_rows_by_layer,
+                        hidden_sizes_by_layer=hidden_sizes_by_layer,
+                        layers_validated=layers_validated,
+                    )
+                    forward_passes += 1
+                    captured_assistant_turns += batch_count
+                    append_event(
+                        event_log,
+                        {
+                            "event": "assistant_turn_batch_captured",
+                            "batch_size": batch_count,
+                            "forward_passes": forward_passes,
+                            "captured_assistant_turns": captured_assistant_turns,
+                            "layers": layers,
+                            "reason": "checkpoint_flush",
+                        },
+                    )
+                    pending_items = []
+                    gc.collect()
                 flush_layer_outputs(
                     np,
                     vector_paths=vector_paths,
@@ -315,6 +423,36 @@ def main() -> int:
                     vectors_by_layer=vectors_by_layer,
                     index_rows_by_layer=index_rows_by_layer,
                 )
+
+        if pending_items:
+            batch_count = len(pending_items)
+            layers_validated = capture_batch(
+                torch_module=torch,
+                model=model,
+                device=device,
+                layers=layers,
+                capture_items=pending_items,
+                pad_token_id=int(pad_token_id),
+                vectors_by_layer=vectors_by_layer,
+                index_rows_by_layer=index_rows_by_layer,
+                hidden_sizes_by_layer=hidden_sizes_by_layer,
+                layers_validated=layers_validated,
+            )
+            forward_passes += 1
+            captured_assistant_turns += batch_count
+            append_event(
+                event_log,
+                {
+                    "event": "assistant_turn_batch_captured",
+                    "batch_size": batch_count,
+                    "forward_passes": forward_passes,
+                    "captured_assistant_turns": captured_assistant_turns,
+                    "layers": layers,
+                    "reason": "final_flush",
+                },
+            )
+            pending_items = []
+            gc.collect()
 
         flush_layer_outputs(
             np,
@@ -368,6 +506,9 @@ def main() -> int:
             "matrix_shapes_by_layer": matrix_shapes,
             "final_assistant_rows": final_rows,
             "final_only": bool(args.final_only),
+            "batch_size": args.batch_size,
+            "forward_passes": forward_passes,
+            "captured_assistant_turns": captured_assistant_turns,
             "checkpoint_interval_rollouts": args.checkpoint_interval_rollouts,
             "sae_trained": False,
             "vpd_parameter_ablation_scored": False,
