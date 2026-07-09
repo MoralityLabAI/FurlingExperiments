@@ -92,6 +92,9 @@ QWEN08B_PAPER_SMOKE_REPORT_PATH = ROOT / "reports" / "qwen08b_paper_rollout_capt
 QWEN08B_PAPER_MULTILAYER_SMOKE_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_paper_rollout_multilayer_smoke" / "summary.json"
 QWEN08B_PAPER_MULTILAYER_SMOKE_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_paper_rollout_multilayer_smoke" / "cleanup_summary.json"
 QWEN08B_PAPER_MULTILAYER_SMOKE_REPORT_PATH = ROOT / "reports" / "qwen08b_paper_rollout_multilayer_smoke.md"
+QWEN08B_PAPER_MULTILAYER_TIMING8_SUMMARY_PATH = ROOT / "artifacts" / "qwen08b_paper_rollout_multilayer_timing8" / "summary.json"
+QWEN08B_PAPER_MULTILAYER_TIMING8_CLEANUP_PATH = ROOT / "artifacts" / "qwen08b_paper_rollout_multilayer_timing8" / "cleanup_summary.json"
+QWEN08B_PAPER_MULTILAYER_TIMING8_REPORT_PATH = ROOT / "reports" / "qwen08b_paper_rollout_multilayer_timing8.md"
 FULL_VPD_BRIDGE_MANIFEST_PATH = ROOT / "artifacts" / "furling_full_vpd_bridge" / "vpd_run_manifest.json"
 FULL_VPD_BRIDGE_LABEL_PATH = ROOT / "artifacts" / "furling_full_vpd_bridge" / "vpd_label_manifest.jsonl"
 FULL_VPD_BRIDGE_ENV_PATH = ROOT / "artifacts" / "furling_full_vpd_bridge" / "environment_check.json"
@@ -1088,19 +1091,54 @@ def validate_qwen08b_paper_smoke_if_present() -> None:
 def validate_qwen08b_paper_multilayer_smoke_if_present() -> None:
     if not QWEN08B_PAPER_MULTILAYER_SMOKE_SUMMARY_PATH.exists():
         return
-    summary = load_json(QWEN08B_PAPER_MULTILAYER_SMOKE_SUMMARY_PATH)
-    require(summary.get("status") == "completed", "paper multi-layer smoke capture must complete")
-    require(summary.get("captured_rollouts") == 2, "paper multi-layer smoke must capture 2 rollouts")
-    require(summary.get("source_rollout_rows") == PAPER_EXPERIMENT_ROW_COUNT, "paper multi-layer smoke must see all source rows")
-    require(summary.get("layers") == [0, 8, 16, 23], "paper multi-layer smoke layer list mismatch")
-    require(summary.get("active_layers") == [0, 8, 16, 23], "paper multi-layer smoke active layer list mismatch")
-    require(summary.get("self_mode_vector_rows") == 6, "paper multi-layer smoke representative vector count mismatch")
-    require(summary.get("total_vector_rows_all_layers") == 24, "paper multi-layer smoke total vector count mismatch")
-    require(summary.get("final_assistant_rows") == 2, "paper multi-layer smoke final assistant count mismatch")
-    require(summary.get("final_only") is False, "paper multi-layer smoke must be all-turn")
-    require(str(summary.get("device", "")).startswith("cuda"), "paper multi-layer smoke should use CUDA")
-    require(summary.get("sae_trained") is False, "paper multi-layer smoke must not claim SAE training")
-    require(summary.get("vpd_parameter_ablation_scored") is False, "paper multi-layer smoke must not claim VPD scoring")
+    _validate_qwen08b_paper_multilayer_capture(
+        summary_path=QWEN08B_PAPER_MULTILAYER_SMOKE_SUMMARY_PATH,
+        cleanup_path=QWEN08B_PAPER_MULTILAYER_SMOKE_CLEANUP_PATH,
+        report_path=QWEN08B_PAPER_MULTILAYER_SMOKE_REPORT_PATH,
+        expected_rollouts=2,
+        expected_vectors_per_layer=6,
+        expected_total_vectors=24,
+        label="paper multi-layer smoke",
+    )
+
+
+def validate_qwen08b_paper_multilayer_timing8_if_present() -> None:
+    if not QWEN08B_PAPER_MULTILAYER_TIMING8_SUMMARY_PATH.exists():
+        return
+    _validate_qwen08b_paper_multilayer_capture(
+        summary_path=QWEN08B_PAPER_MULTILAYER_TIMING8_SUMMARY_PATH,
+        cleanup_path=QWEN08B_PAPER_MULTILAYER_TIMING8_CLEANUP_PATH,
+        report_path=QWEN08B_PAPER_MULTILAYER_TIMING8_REPORT_PATH,
+        expected_rollouts=8,
+        expected_vectors_per_layer=24,
+        expected_total_vectors=96,
+        label="paper multi-layer timing8",
+    )
+
+
+def _validate_qwen08b_paper_multilayer_capture(
+    *,
+    summary_path: Path,
+    cleanup_path: Path,
+    report_path: Path,
+    expected_rollouts: int,
+    expected_vectors_per_layer: int,
+    expected_total_vectors: int,
+    label: str,
+) -> None:
+    summary = load_json(summary_path)
+    require(summary.get("status") == "completed", f"{label} capture must complete")
+    require(summary.get("captured_rollouts") == expected_rollouts, f"{label} rollout count mismatch")
+    require(summary.get("source_rollout_rows") == PAPER_EXPERIMENT_ROW_COUNT, f"{label} must see all source rows")
+    require(summary.get("layers") == [0, 8, 16, 23], f"{label} layer list mismatch")
+    require(summary.get("active_layers") == [0, 8, 16, 23], f"{label} active layer list mismatch")
+    require(summary.get("self_mode_vector_rows") == expected_vectors_per_layer, f"{label} representative vector count mismatch")
+    require(summary.get("total_vector_rows_all_layers") == expected_total_vectors, f"{label} total vector count mismatch")
+    require(summary.get("final_assistant_rows") == expected_rollouts, f"{label} final assistant count mismatch")
+    require(summary.get("final_only") is False, f"{label} must be all-turn")
+    require(str(summary.get("device", "")).startswith("cuda"), f"{label} should use CUDA")
+    require(summary.get("sae_trained") is False, f"{label} must not claim SAE training")
+    require(summary.get("vpd_parameter_ablation_scored") is False, f"{label} must not claim VPD scoring")
     vector_rows = summary.get("self_mode_vector_rows_by_layer", {})
     index_rows = summary.get("index_rows_by_layer", {})
     shapes = summary.get("matrix_shapes_by_layer", {})
@@ -1108,17 +1146,17 @@ def validate_qwen08b_paper_multilayer_smoke_if_present() -> None:
     vector_paths = outputs.get("activation_vectors_by_layer", {})
     index_paths = outputs.get("self_mode_vector_index_by_layer", {})
     for layer in ["0", "8", "16", "23"]:
-        require(vector_rows.get(layer) == 6, f"paper multi-layer smoke layer {layer} vector count mismatch")
-        require(index_rows.get(layer) == 6, f"paper multi-layer smoke layer {layer} index count mismatch")
-        require(shapes.get(layer) == [6, 1024], f"paper multi-layer smoke layer {layer} shape mismatch")
-        require(Path(vector_paths.get(layer, "")).exists(), f"paper multi-layer smoke layer {layer} vector output missing")
+        require(vector_rows.get(layer) == expected_vectors_per_layer, f"{label} layer {layer} vector count mismatch")
+        require(index_rows.get(layer) == expected_vectors_per_layer, f"{label} layer {layer} index count mismatch")
+        require(shapes.get(layer) == [expected_vectors_per_layer, 1024], f"{label} layer {layer} shape mismatch")
+        require(Path(vector_paths.get(layer, "")).exists(), f"{label} layer {layer} vector output missing")
         index_path = Path(index_paths.get(layer, ""))
-        require(index_path.exists(), f"paper multi-layer smoke layer {layer} index output missing")
+        require(index_path.exists(), f"{label} layer {layer} index output missing")
         rows = load_jsonl(index_path)
-        require(len(rows) == 6, f"paper multi-layer smoke layer {layer} index rows mismatch")
-        require(sum(1 for row in rows if row.get("is_final_assistant")) == 2, f"paper multi-layer smoke layer {layer} final row count mismatch")
-    validate_cleanup_summary(QWEN08B_PAPER_MULTILAYER_SMOKE_CLEANUP_PATH, "paper multi-layer smoke capture")
-    require(QWEN08B_PAPER_MULTILAYER_SMOKE_REPORT_PATH.exists(), "paper multi-layer smoke report missing")
+        require(len(rows) == expected_vectors_per_layer, f"{label} layer {layer} index rows mismatch")
+        require(sum(1 for row in rows if row.get("is_final_assistant")) == expected_rollouts, f"{label} layer {layer} final row count mismatch")
+    validate_cleanup_summary(cleanup_path, f"{label} capture")
+    require(report_path.exists(), f"{label} report missing")
 
 
 def validate_full_vpd_bridge_if_present() -> None:
@@ -1262,6 +1300,7 @@ def main() -> None:
     validate_qwen08b_self_mode_if_present()
     validate_qwen08b_paper_smoke_if_present()
     validate_qwen08b_paper_multilayer_smoke_if_present()
+    validate_qwen08b_paper_multilayer_timing8_if_present()
     validate_full_vpd_bridge_if_present()
     validate_text_trajectory_if_present()
     validate_scaling_manifest_if_present()
