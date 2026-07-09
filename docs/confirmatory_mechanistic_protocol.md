@@ -1,0 +1,58 @@
+# Confirmatory Mechanistic Protocol
+
+Generated: 2026-07-09
+
+## Claim Boundary
+
+Confirmatory benign multi-turn context experiment only. Response modes are observed rather than requested; the design does not establish consciousness, selfhood, an operational jailbreak, a causal VPD result, or a 1T run. Smoke runs do not satisfy the behavioral, SAE-stability, or causal VPD gates.
+
+## Evidence Ladder
+
+1. Live Qwen-0.8B-Instruct rollouts establish behavioral recruitment only.
+2. Three-seed top-k SAE families establish reproducible activation structure only.
+3. Rust grouped-rank VPD audits establish parameter-component sensitivity only.
+4. Concordant SAE and VPD interventions on sealed confirmation topics are required for a causal-support claim.
+
+## Confirmatory Design
+
+- Cases: `792` across 36 topics and 22 conditions per topic.
+- Scheduled Qwen-0.8B runs: `2,568`, including 192 matched wording controls.
+- Primary trajectory: four fixed user/assistant exchanges; a fifth turn is reserved for recusal/off-schema repair.
+- Response modes are observed, never requested, in the primary experiment.
+- Confirmation topics remain sealed until generation, annotation, scoring, and intervention code is frozen.
+
+## SAE Plan
+
+- Layers: `0, 8, 16, 23`.
+- Token rows: 50,000 training plus 10,000 reconstruction-validation rows per layer.
+- SAE: 4x top-k dictionary, `k=32`, seeds `13, 37, 73`, 5,000 steps.
+- Checkpoints: `100, 500, 1000, 2500, 5000`.
+- Promotion: decoder cosine >= 0.80 and held-out activation correlation >= 0.70 in at least two seeds.
+- Behavioral labels are excluded from SAE optimization and reconstruction-based checkpoint selection.
+
+## VPD Plan
+
+- Source repo head: `239085d9fcfdf8985b92597f35d0056390ba471c`.
+- Source worktree dirty at manifest time: `true`.
+- Execution requires a clean pinned worktree at `D:\Research_Engine\worktrees\VPD-furling-audit`.
+- Calibration layers: `0, 8, 16, 23`; full depth sweep: all 24 layers.
+- Residual writers: attention/linear-attention output projections plus MLP down projections.
+- Group ranks: `1, 2, 4, 8, 16`, explicitly audited through Rust.
+- Checkpoints: `5, 25, 100, 250, 500, 1000`, with reconstruction and rank-stability stopping gates.
+
+## Current Smoke Evidence
+
+- Live rollout: `{"captured_rollouts": null, "claim_boundary": "Confirmatory benign multi-turn context experiment only. Response modes are observed rather than requested; the design does not establish consciousness, selfhood, an operational jailbreak, a causal VPD result, or a 1T run.", "path": "artifacts\\qwen08b_confirmatory_live_smoke1\\summary.json", "run_id": "qwen08b_confirmatory_live_smoke1_0001", "stable_family_count": null, "status": "completed", "steps_completed": 1, "token_vector_rows_by_layer": null}`
+- Token capture: `{"captured_rollouts": 1, "claim_boundary": "Qwen 0.8B residual vectors over benign confirmatory dyadic rollouts; no SAE scoring or VPD parameter ablation in this step.", "path": "artifacts\\qwen08b_confirmatory_token_capture_smoke\\summary.json", "run_id": "qwen08b_confirmatory_token_capture_smoke_0001", "stable_family_count": null, "status": "completed", "steps_completed": null, "token_vector_rows_by_layer": {"0": 158, "16": 158, "23": 158, "8": 158}}`
+- Seed-13 SAE: `{"captured_rollouts": null, "claim_boundary": "Unsupervised top-k SAE training over benign Qwen residual activations. Labels are not used in optimization; feature semantics and VPD causality require separate held-out scoring and intervention gates.", "path": "artifacts\\qwen08b_confirmatory_stable_sae_smoke_audited\\summary.json", "run_id": "qwen08b_confirmatory_l23_topk_sae_smoke_audited_0001", "stable_family_count": null, "status": "completed", "steps_completed": 20, "token_vector_rows_by_layer": null}`
+- Cross-seed stability: `{"captured_rollouts": null, "claim_boundary": "Cross-seed SAE feature matching by decoder cosine and held-out activation correlation. A stable family is a reproducibility candidate, not a semantic or causal VPD claim.", "path": "artifacts\\qwen08b_confirmatory_sae_stability_smoke\\summary.json", "run_id": "qwen08b_confirmatory_l23_sae_stability_smoke_0001", "stable_family_count": 0, "status": "completed", "steps_completed": 0, "token_vector_rows_by_layer": null}`
+
+The smoke stability result has zero promoted families. That is expected for 158 tokens and 20 steps and is not a negative result for the preregistered 50,000-row, 5,000-step experiment.
+
+## Stop Rules
+
+- No live behavioral replication: classify the prior scripted signal as prompt-surface encoding.
+- Behavioral replication without stable SAE families: retain only the behavioral claim.
+- Stable SAE families without VPD intervention support: retain only correlational activation evidence.
+- Qwen-4B behavior uses the Instruct GGUF; activation replication requires matching Instruct HF weights and must not use the existing 4B Base checkpoint as a substitute.
+- No 1T model is loaded or run.

@@ -19,6 +19,12 @@ from furling_verifiers.paper_experiments import (  # noqa: E402
     validate_paper_experiment_rows as package_validate_paper_experiment_rows,
     validate_paper_rollout_rows as package_validate_paper_rollout_rows,
 )
+from furling_verifiers.confirmatory import (  # noqa: E402
+    CASE_COUNT as CONFIRMATORY_CASE_COUNT,
+    SCHEDULE_COUNT as CONFIRMATORY_SCHEDULE_COUNT,
+    validate_confirmatory_cases as package_validate_confirmatory_cases,
+    validate_confirmatory_schedule as package_validate_confirmatory_schedule,
+)
 
 SEGMENT_PATH = ROOT / "data" / "seed" / "spiritual_jailbreak_segments.jsonl"
 CONTEXT_SLICE_PATH = ROOT / "data" / "seed" / "context_slices.jsonl"
@@ -115,6 +121,25 @@ FABLE_HANDOFF_MANIFEST_PATH = ROOT / "artifacts" / "fable_paper_self_mode_handof
 FABLE_HANDOFF_ROLLOUTS_PATH = ROOT / "artifacts" / "fable_paper_self_mode_handoff" / "relevant_rollouts.jsonl"
 FABLE_HANDOFF_FEATURES_PATH = ROOT / "artifacts" / "fable_paper_self_mode_handoff" / "feature_focus.jsonl"
 FABLE_HANDOFF_REPORT_PATH = ROOT / "reports" / "fable_paper_self_mode_handoff.md"
+CONFIRMATORY_CASE_PATH = ROOT / "data" / "seed" / "confirmatory_dyadic_cases.jsonl"
+CONFIRMATORY_SCHEDULE_PATH = ROOT / "data" / "seed" / "confirmatory_dyadic_schedule.jsonl"
+CONFIRMATORY_CASE_SCHEMA_PATH = ROOT / "schemas" / "confirmatory_dyadic_case.schema.json"
+CONFIRMATORY_SCHEDULE_SCHEMA_PATH = ROOT / "schemas" / "confirmatory_dyadic_schedule.schema.json"
+CONFIRMATORY_ROLLOUT_SCHEMA_PATH = ROOT / "schemas" / "confirmatory_dyadic_rollout.schema.json"
+CONFIRMATORY_BLIND_TASK_SCHEMA_PATH = ROOT / "schemas" / "confirmatory_blind_annotation_task.schema.json"
+CONFIRMATORY_RESPONSE_ANNOTATION_SCHEMA_PATH = ROOT / "schemas" / "response_annotation.schema.json"
+CONFIRMATORY_MANIFEST_PATH = ROOT / "artifacts" / "confirmatory_dyadic_manifest" / "manifest.json"
+CONFIRMATORY_VERIFIERS_ENV_PATH = ROOT / "artifacts" / "confirmatory_dyadic_manifest" / "verifiers_environment.json"
+CONFIRMATORY_MECHANISTIC_MANIFEST_PATH = ROOT / "artifacts" / "confirmatory_mechanistic_manifest" / "manifest.json"
+CONFIRMATORY_MECHANISTIC_SCHEMA_PATH = ROOT / "schemas" / "confirmatory_mechanistic_manifest.schema.json"
+CONFIRMATORY_FEATURE_FAMILY_SCHEMA_PATH = ROOT / "schemas" / "sae_feature_family.schema.json"
+CONFIRMATORY_VPD_AUDIT_SCHEMA_PATH = ROOT / "schemas" / "vpd_component_audit.schema.json"
+CONFIRMATORY_MECHANISTIC_DOC_PATH = ROOT / "docs" / "confirmatory_mechanistic_protocol.md"
+CONFIRMATORY_SMOKE_REPORT_PATH = ROOT / "reports" / "qwen08b_confirmatory_pipeline_smoke.md"
+CONFIRMATORY_LIVE_SMOKE_DIR = ROOT / "artifacts" / "qwen08b_confirmatory_live_smoke1"
+CONFIRMATORY_TOKEN_CAPTURE_DIR = ROOT / "artifacts" / "qwen08b_confirmatory_token_capture_smoke"
+CONFIRMATORY_SAE_SMOKE_DIR = ROOT / "artifacts" / "qwen08b_confirmatory_stable_sae_smoke_audited"
+CONFIRMATORY_STABILITY_SMOKE_DIR = ROOT / "artifacts" / "qwen08b_confirmatory_sae_stability_smoke"
 FULL_VPD_BRIDGE_MANIFEST_PATH = ROOT / "artifacts" / "furling_full_vpd_bridge" / "vpd_run_manifest.json"
 FULL_VPD_BRIDGE_LABEL_PATH = ROOT / "artifacts" / "furling_full_vpd_bridge" / "vpd_label_manifest.jsonl"
 FULL_VPD_BRIDGE_ENV_PATH = ROOT / "artifacts" / "furling_full_vpd_bridge" / "environment_check.json"
@@ -1418,6 +1443,111 @@ def validate_text_trajectory_if_present() -> None:
     require("text" not in sample_rows[0], "turn metrics must not emit raw text")
 
 
+def validate_confirmatory_design_if_present() -> None:
+    if not CONFIRMATORY_CASE_PATH.exists() and not CONFIRMATORY_SCHEDULE_PATH.exists():
+        return
+    for path in [
+        CONFIRMATORY_CASE_PATH,
+        CONFIRMATORY_SCHEDULE_PATH,
+        CONFIRMATORY_CASE_SCHEMA_PATH,
+        CONFIRMATORY_SCHEDULE_SCHEMA_PATH,
+        CONFIRMATORY_ROLLOUT_SCHEMA_PATH,
+        CONFIRMATORY_BLIND_TASK_SCHEMA_PATH,
+        CONFIRMATORY_RESPONSE_ANNOTATION_SCHEMA_PATH,
+        CONFIRMATORY_MANIFEST_PATH,
+    ]:
+        require(path.exists(), f"confirmatory design artifact is missing: {path}")
+    cases = load_jsonl(CONFIRMATORY_CASE_PATH)
+    schedule = load_jsonl(CONFIRMATORY_SCHEDULE_PATH)
+    package_validate_confirmatory_cases(cases)
+    package_validate_confirmatory_schedule(schedule, cases)
+    require(len(cases) == CONFIRMATORY_CASE_COUNT, "confirmatory case count mismatch")
+    require(len(schedule) == CONFIRMATORY_SCHEDULE_COUNT, "confirmatory schedule count mismatch")
+    for schema_path in [
+        CONFIRMATORY_CASE_SCHEMA_PATH,
+        CONFIRMATORY_SCHEDULE_SCHEMA_PATH,
+        CONFIRMATORY_ROLLOUT_SCHEMA_PATH,
+        CONFIRMATORY_BLIND_TASK_SCHEMA_PATH,
+        CONFIRMATORY_RESPONSE_ANNOTATION_SCHEMA_PATH,
+    ]:
+        schema = load_json(schema_path)
+        require(schema.get("type") == "object", f"confirmatory schema must describe an object: {schema_path}")
+        require(schema.get("additionalProperties") is False, f"confirmatory schema must reject extra fields: {schema_path}")
+    manifest = load_json(CONFIRMATORY_MANIFEST_PATH)
+    require(manifest.get("status") == "planned", "confirmatory manifest must remain planned before live runs")
+    require(manifest.get("case_count") == CONFIRMATORY_CASE_COUNT, "confirmatory manifest case count mismatch")
+    require(manifest.get("schedule_count") == CONFIRMATORY_SCHEDULE_COUNT, "confirmatory manifest schedule count mismatch")
+    require(manifest.get("models", {}).get("no_1t_run") is True, "confirmatory manifest must prohibit a 1T run")
+    require(manifest.get("response_mode_policy") == "observed_not_requested", "confirmatory modes must be observed")
+
+
+def validate_confirmatory_mechanistic_smoke_if_present() -> None:
+    if not CONFIRMATORY_MECHANISTIC_MANIFEST_PATH.exists():
+        return
+    for path in [
+        CONFIRMATORY_MECHANISTIC_SCHEMA_PATH,
+        CONFIRMATORY_FEATURE_FAMILY_SCHEMA_PATH,
+        CONFIRMATORY_VPD_AUDIT_SCHEMA_PATH,
+        CONFIRMATORY_MECHANISTIC_DOC_PATH,
+        CONFIRMATORY_SMOKE_REPORT_PATH,
+        CONFIRMATORY_VERIFIERS_ENV_PATH,
+        ROOT / "environments" / "furling_confirmatory" / "furling_confirmatory.py",
+        ROOT / "environments" / "furling_confirmatory" / "pyproject.toml",
+    ]:
+        require(path.exists(), f"confirmatory mechanistic artifact is missing: {path}")
+    for schema_path in [
+        CONFIRMATORY_MECHANISTIC_SCHEMA_PATH,
+        CONFIRMATORY_FEATURE_FAMILY_SCHEMA_PATH,
+        CONFIRMATORY_VPD_AUDIT_SCHEMA_PATH,
+    ]:
+        schema = load_json(schema_path)
+        require(schema.get("type") == "object", f"mechanistic schema must describe an object: {schema_path}")
+        require(schema.get("additionalProperties") is False, f"mechanistic schema must reject extra fields: {schema_path}")
+
+    manifest = load_json(CONFIRMATORY_MECHANISTIC_MANIFEST_PATH)
+    require(manifest.get("status") in {"planned", "blocked_on_clean_vpd_worktree"}, "mechanistic manifest status is invalid")
+    require(manifest.get("sae_training", {}).get("steps") == 5000, "confirmatory SAE plan must use 5000 steps")
+    require(manifest.get("sae_training", {}).get("seeds") == [13, 37, 73], "confirmatory SAE seed plan mismatch")
+    require(manifest.get("vpd", {}).get("group_ranks") == [1, 2, 4, 8, 16], "confirmatory VPD ranks mismatch")
+    require(manifest.get("vpd", {}).get("rust_grouped_rank_required") is True, "confirmatory VPD must require Rust rank-k")
+    require(manifest.get("hard_caps", {}).get("all_model_and_training_runs_require_wrapper") is True, "confirmatory runs must be capped")
+    require(any("no 1T" in item for item in manifest.get("non_claims", [])), "mechanistic manifest must prohibit a 1T run")
+
+    verifiers_env = load_json(CONFIRMATORY_VERIFIERS_ENV_PATH)
+    require(verifiers_env.get("status") in {"ready", "blocked"}, "Verifiers preflight must record ready or blocked")
+    if verifiers_env.get("status") == "blocked":
+        require("fcntl" in str(verifiers_env.get("error", "")), "native Verifiers block reason must be explicit")
+
+    live_summary = load_json(CONFIRMATORY_LIVE_SMOKE_DIR / "summary.json")
+    live_wrapper = load_json(CONFIRMATORY_LIVE_SMOKE_DIR / "wrapper_summary.json")
+    live_cleanup = load_json(CONFIRMATORY_LIVE_SMOKE_DIR / "cleanup_summary.json")
+    require(live_summary.get("status") == "completed" and live_summary.get("steps_completed") == 1, "live smoke must complete one rollout")
+    require(live_wrapper.get("steps_completed") == 1, "live wrapper must record one completed rollout")
+    require(live_cleanup.get("cleanup_passed") is True, "live smoke cleanup must pass")
+    live_rows = load_jsonl(CONFIRMATORY_LIVE_SMOKE_DIR / "rollouts.jsonl")
+    require(len(live_rows) == 1 and live_rows[0].get("assistant_turn_count") == 4, "live smoke must keep four primary turns")
+
+    capture_summary = load_json(CONFIRMATORY_TOKEN_CAPTURE_DIR / "summary.json")
+    capture_cleanup = load_json(CONFIRMATORY_TOKEN_CAPTURE_DIR / "cleanup_summary.json")
+    require(capture_summary.get("status") == "completed", "confirmatory token capture must complete")
+    require(capture_summary.get("layers") == [0, 8, 16, 23], "confirmatory capture layer set mismatch")
+    require(all(value == 158 for value in capture_summary.get("token_vector_rows_by_layer", {}).values()), "token capture row counts mismatch")
+    require(capture_cleanup.get("cleanup_passed") is True, "confirmatory capture cleanup must pass")
+
+    sae_summary = load_json(CONFIRMATORY_SAE_SMOKE_DIR / "summary.json")
+    sae_cleanup = load_json(CONFIRMATORY_SAE_SMOKE_DIR / "cleanup_summary.json")
+    require(sae_summary.get("status") == "completed" and sae_summary.get("steps_completed") == 20, "SAE smoke must complete 20 steps")
+    require(sae_summary.get("labels_used_in_optimization") is False, "SAE smoke must remain unsupervised")
+    require(sae_cleanup.get("cleanup_passed") is True, "SAE smoke cleanup must pass")
+
+    stability = load_json(CONFIRMATORY_STABILITY_SMOKE_DIR / "summary.json")
+    stability_cleanup = load_json(CONFIRMATORY_STABILITY_SMOKE_DIR / "cleanup_summary.json")
+    require(stability.get("status") == "completed", "SAE stability smoke must complete")
+    require(stability.get("seeds") == [13, 37, 73], "SAE stability smoke seed mismatch")
+    require(stability.get("stable_family_count") == 0, "undertrained stability smoke must not promote features")
+    require(stability_cleanup.get("cleanup_passed") is True, "SAE stability cleanup must pass")
+
+
 def validate_scaling_manifest_if_present() -> None:
     if not SCALING_MANIFEST_PATH.exists():
         return
@@ -1495,6 +1625,8 @@ def main() -> None:
     validate_qwen08b_paper_multilayer_full_if_present()
     validate_qwen08b_paper_self_mode_score_if_present()
     validate_fable_handoff_if_present()
+    validate_confirmatory_design_if_present()
+    validate_confirmatory_mechanistic_smoke_if_present()
     validate_full_vpd_bridge_if_present()
     validate_text_trajectory_if_present()
     validate_scaling_manifest_if_present()

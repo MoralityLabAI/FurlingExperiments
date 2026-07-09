@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Confirmatory SAE VPD Mechanistic Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "run_id", "status", "generated_at_utc", "claim_boundary", "behavioral_design", "models",
+    "activation_capture", "sae_training", "sae_stability", "vpd", "interventions", "hard_caps",
+    "promotion_gates", "current_smoke_evidence", "non_claims"
+  ],
+  "properties": {
+    "run_id": {"type": "string", "minLength": 1},
+    "status": {"enum": ["planned", "blocked_on_clean_vpd_worktree", "in_progress", "completed"]},
+    "generated_at_utc": {"type": "string", "minLength": 10},
+    "claim_boundary": {"type": "string", "minLength": 80},
+    "behavioral_design": {"type": "object", "additionalProperties": true},
+    "models": {"type": "object", "additionalProperties": true},
+    "activation_capture": {"type": "object", "additionalProperties": true},
+    "sae_training": {"type": "object", "additionalProperties": true},
+    "sae_stability": {"type": "object", "additionalProperties": true},
+    "vpd": {"type": "object", "additionalProperties": true},
+    "interventions": {"type": "object", "additionalProperties": true},
+    "hard_caps": {"type": "object", "additionalProperties": true},
+    "promotion_gates": {"type": "array", "items": {"type": "string"}},
+    "current_smoke_evidence": {"type": "object", "additionalProperties": true},
+    "non_claims": {"type": "array", "items": {"type": "string"}}
+  }
+}

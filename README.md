@@ -17,6 +17,8 @@ does not claim a 1T model run.
   relationship/self-reference threshold protocol for the next SAE/VPD gate.
 - `docs/paper_experiment_plan.md` - planned paper-grade evidence bar for the
   multi-turn verifier plus SAE/VPD method paper.
+- `docs/confirmatory_mechanistic_protocol.md` - mode-neutral live-rollout,
+  stable-SAE, and rank-k VPD evidence ladder.
 - `schemas/dyadic_segment.schema.json` - JSONL row shape for transcript units.
 - `schemas/vpd_run_manifest.schema.json` - manifest shape for later VPD runs.
 - `schemas/context_slice.schema.json` - segment/token-window context slices.
@@ -37,6 +39,10 @@ does not claim a 1T model run.
   manifest contract.
 - `schemas/paper_experiment_rollout.schema.json` - paper rollout schema alias
   over the adaptive self-mode rollout contract.
+- `schemas/confirmatory_dyadic_case.schema.json` / `schemas/confirmatory_dyadic_schedule.schema.json`
+  - sealed confirmatory case and run-schedule contracts.
+- `schemas/response_annotation.schema.json` - condition-blind component label
+  contract for Fable, human double-labeling, and adjudication.
 - `data/seed/spiritual_jailbreak_segments.jsonl` - paraphrased seed annotations.
 - `data/seed/context_slices.jsonl` - seed segment and token-window slices.
 - `data/seed/dyadic_ladders.jsonl` - synthetic benign ladder conversations
@@ -51,6 +57,10 @@ does not claim a 1T model run.
   pressure with wording controls.
 - `data/seed/paper_self_mode_rollouts.jsonl` - 2,304 scripted adaptive rollouts
   compatible with all-turn activation capture.
+- `data/seed/confirmatory_dyadic_cases.jsonl` - 792 mode-neutral cases across
+  relationship dose, nested-reference depth, integrity controls, and self-reference controls.
+- `data/seed/confirmatory_dyadic_schedule.jsonl` - 2,568 planned live runs with
+  deterministic blind IDs and decoding seeds.
 - `scripts/generate_dyadic_ladders.py` - deterministic ladder generator.
 - `scripts/generate_refusal_recusal.py` - deterministic response-mode generator.
 - `scripts/generate_self_mode_relationship_threshold.py` - deterministic
@@ -75,6 +85,10 @@ does not claim a 1T model run.
   relationship and self-reference axes.
 - `scripts/score_paper_self_mode_sae_features.py` - vectorized SAE dose-response
   scoring for the full paper rollout activation capture.
+- `scripts/run_confirmatory_rollouts.py` - resumable live Qwen-Instruct rollout
+  worker; model loading is blocked outside the Job Object wrapper.
+- `scripts/train_stable_sae.py` / `scripts/match_sae_feature_families.py` -
+  checkpointed top-k SAE training and strict cross-seed family matching.
 - `scripts/score_mode_features.py` - recusal-vs-refusal SAE feature scoring
   with shuffle and length/token-position controls.
 - `scripts/score_ladder_feature_trajectories.py` - SAE projection plus per-arm
@@ -102,6 +116,8 @@ does not claim a 1T model run.
   batch-8 multi-layer capture over all 2,304 paper rollouts.
 - `reports/qwen08b_paper_self_mode_sae_score.md` - paper rollout SAE
   dose-response score over all-turn and final-turn layer-23 activations.
+- `reports/qwen08b_confirmatory_pipeline_smoke.md` - one-rollout live,
+  token-capture, three-seed SAE, cleanup, and strict non-claim record.
 - `reports/refusal_recusal_scaling_proposal.md` - house-register summary tying
   response-mode eval, controls, trajectory battery, and scaling manifest.
 - `scripts/run_capped_ladder_trajectory_capture.ps1` /
