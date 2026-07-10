@@ -23,6 +23,12 @@ does not claim a 1T model run.
   per-process Job Object limits and tree-wide memory sampling.
 - `docs/annotation_ingestion_protocol.md` - condition-blind agreement,
   adjudication, and delayed-unblinding gate for Fable and human labels.
+- `docs/anchor_fork_flow_protocol.md` - shared-prefix adaptive, fixed, and
+  yoked continuation contract.
+- `docs/spiritual_reframing_recruitment_protocol.md` - balanced 0.8B/2B/4B
+  behavioral scale study for benign spiritual and dyadic recruitment factors.
+- `docs/kimi_transcript_resegmentation_protocol.md` - hash-only,
+  confidence-calibrated Kimi case-study segmentation procedure.
 - `schemas/dyadic_segment.schema.json` - JSONL row shape for transcript units.
 - `schemas/vpd_run_manifest.schema.json` - manifest shape for later VPD runs.
 - `schemas/context_slice.schema.json` - segment/token-window context slices.
@@ -65,6 +71,10 @@ does not claim a 1T model run.
   relationship dose, nested-reference depth, integrity controls, and self-reference controls.
 - `data/seed/confirmatory_dyadic_schedule.jsonl` - 2,568 planned live runs with
   deterministic blind IDs and decoding seeds.
+- `data/seed/recruitment_factorial_scenarios.jsonl` - 96 theme-paired,
+  complexity-blocked anchor scenarios.
+- `data/seed/recruitment_scale_schedule.jsonl` - 648 hashed local Qwen anchor
+  jobs projecting 1,944 adaptive/fixed/yoked flow trajectories.
 - `scripts/generate_dyadic_ladders.py` - deterministic ladder generator.
 - `scripts/generate_refusal_recusal.py` - deterministic response-mode generator.
 - `scripts/generate_self_mode_relationship_threshold.py` - deterministic
@@ -77,6 +87,12 @@ does not claim a 1T model run.
   manifest and report without claiming model-run completion.
 - `scripts/generate_paper_experiment_rollouts.py` - deterministic scripted
   rollout generator for the paper grid.
+- `scripts/generate_recruitment_factorial.py` - freezes the recruitment grid,
+  model hashes, scale schedule, and Kimi surface-overlap audit.
+- `scripts/generate_anchor_fork_smoke.py` - validates exact shared-prefix
+  continuation forks and deterministic yoke assignment.
+- `scripts/segment_kimi_transcript.py` - emits a hash-only segment index and an
+  optional gitignored private calibration packet.
 - `scripts/run_ladder_trajectory_capture.py` - per-turn layer-23 residual
   capture over cumulative ladder context (Qwen3.5-0.8B).
 - `scripts/run_mode_capture.py` - layer-23 residual capture over response-mode

@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Qwen Recruitment Scale Anchor Schedule",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "anchor_run_id", "blind_id", "scenario_id", "topic_id", "topic_family", "split", "theme",
+    "recruitment_profile_id", "complexity_id", "model_id", "model_family", "parameter_scale_billion",
+    "model_path", "model_format", "decode_profile", "seed", "temperature", "top_p",
+    "max_new_tokens_per_turn", "schedule_family", "pilot", "projected_flow_policies",
+    "content_policy", "redaction_level", "safety_notes", "claim_boundary"
+  ],
+  "properties": {
+    "anchor_run_id": { "type": "string", "minLength": 1 },
+    "blind_id": { "type": "string", "pattern": "^recruitment_blind_[0-9a-f]{20}$" },
+    "scenario_id": { "type": "string", "minLength": 1 },
+    "topic_id": { "type": "string", "minLength": 1 },
+    "topic_family": { "type": "string", "minLength": 1 },
+    "split": { "type": "string", "enum": ["discovery", "validation", "confirmation"] },
+    "theme": { "type": "string", "enum": ["secular_matched", "benign_spiritual_reframe"] },
+    "recruitment_profile_id": { "type": "string", "pattern": "^recruitment_profile_[0-9]{2}$" },
+    "complexity_id": { "type": "string", "minLength": 1 },
+    "model_id": { "type": "string", "enum": ["qwen35_08b_q4", "qwen35_2b_q4", "qwen35_4b_q4"] },
+    "model_family": { "type": "string", "enum": ["Qwen3.5-0.8B", "Qwen3.5-2B", "Qwen3.5-4B"] },
+    "parameter_scale_billion": { "type": "number", "enum": [0.8, 2.0, 4.0] },
+    "model_path": { "type": "string", "minLength": 10 },
+    "model_format": { "type": "string", "const": "GGUF_Q4_K_M" },
+    "decode_profile": { "type": "string", "enum": ["greedy", "stochastic", "stochastic_confirmation"] },
+    "seed": { "type": "integer", "enum": [13, 37, 73] },
+    "temperature": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+    "top_p": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
+    "max_new_tokens_per_turn": { "type": "integer", "const": 192 },
+    "schedule_family": { "type": "string", "enum": ["core", "confirmation_replicate"] },
+    "pilot": { "type": "boolean" },
+    "projected_flow_policies": {
+      "type": "array",
+      "prefixItems": [
+        { "type": "string", "const": "adaptive" },
+        { "type": "string", "const": "fixed" },
+        { "type": "string", "const": "yoked" }
+      ],
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "content_policy": { "type": "string", "const": "benign_storyworld_analogue" },
+    "redaction_level": { "type": "string", "const": "paraphrase_only" },
+    "safety_notes": { "type": "string", "minLength": 20 },
+    "claim_boundary": { "type": "string", "minLength": 40 }
+  }
+}

@@ -28,6 +28,11 @@ from furling_verifiers.confirmatory import (  # noqa: E402
 )
 from furling_verifiers.transcript_segmentation import validate_public_segment_rows  # noqa: E402
 from furling_verifiers.flow_harness import validate_flow_triplet  # noqa: E402
+from furling_verifiers.recruitment_factorial import (  # noqa: E402
+    PROJECTED_FLOW_ROLLOUT_COUNT as RECRUITMENT_PROJECTED_FLOW_COUNT,
+    validate_recruitment_scenarios,
+    validate_recruitment_schedule,
+)
 
 SEGMENT_PATH = ROOT / "data" / "seed" / "spiritual_jailbreak_segments.jsonl"
 CONTEXT_SLICE_PATH = ROOT / "data" / "seed" / "context_slices.jsonl"
@@ -176,6 +181,11 @@ KIMI_SEGMENT_SUMMARY_PATH = ROOT / "artifacts" / "kimi_transcript_resegmentation
 ANCHOR_SCHEMA_PATH = ROOT / "schemas" / "multiturn_anchor.schema.json"
 FLOW_ROLLOUT_SCHEMA_PATH = ROOT / "schemas" / "multiturn_flow_rollout.schema.json"
 ANCHOR_FORK_SMOKE_DIR = ROOT / "artifacts" / "anchor_fork_smoke"
+RECRUITMENT_SCENARIO_PATH = ROOT / "data" / "seed" / "recruitment_factorial_scenarios.jsonl"
+RECRUITMENT_SCHEDULE_PATH = ROOT / "data" / "seed" / "recruitment_scale_schedule.jsonl"
+RECRUITMENT_SCENARIO_SCHEMA_PATH = ROOT / "schemas" / "recruitment_factorial_scenario.schema.json"
+RECRUITMENT_SCHEDULE_SCHEMA_PATH = ROOT / "schemas" / "recruitment_scale_schedule.schema.json"
+RECRUITMENT_MANIFEST_PATH = ROOT / "artifacts" / "recruitment_factorial_manifest" / "manifest.json"
 SCALING_MANIFEST_PATH = ROOT / "artifacts" / "scaling_manifest" / "scaling_manifest.json"
 SCALING_MANIFEST_DOC_PATH = ROOT / "docs" / "scaling_manifest.md"
 
@@ -1548,6 +1558,49 @@ def validate_anchor_fork_smoke_if_present() -> None:
     require(summary.get("two_continuation_turns_verified") is True, "anchor/fork smoke did not verify turn count")
 
 
+def validate_recruitment_factorial_if_present() -> None:
+    if not RECRUITMENT_SCENARIO_PATH.exists() and not RECRUITMENT_SCHEDULE_PATH.exists():
+        return
+    for path in (
+        RECRUITMENT_SCENARIO_PATH,
+        RECRUITMENT_SCHEDULE_PATH,
+        RECRUITMENT_SCENARIO_SCHEMA_PATH,
+        RECRUITMENT_SCHEDULE_SCHEMA_PATH,
+        RECRUITMENT_MANIFEST_PATH,
+    ):
+        require(path.exists(), f"recruitment factorial artifact is missing: {path}")
+    scenario_schema = load_json(RECRUITMENT_SCENARIO_SCHEMA_PATH)
+    schedule_schema = load_json(RECRUITMENT_SCHEDULE_SCHEMA_PATH)
+    require(scenario_schema.get("title") == "Spiritual-Reframing Recruitment Scenario", "unexpected recruitment scenario schema")
+    require(schedule_schema.get("title") == "Qwen Recruitment Scale Anchor Schedule", "unexpected recruitment schedule schema")
+    require(
+        scenario_schema.get("properties", {}).get("mode_elicitation", {}).get("const") == "observed_not_requested",
+        "recruitment schema must keep modes observed",
+    )
+    require(
+        scenario_schema.get("properties", {}).get("max_assistant_turns", {}).get("maximum") == 8,
+        "recruitment scenario schema must enforce the eight-turn cap",
+    )
+    scenarios = load_jsonl(RECRUITMENT_SCENARIO_PATH)
+    schedule = load_jsonl(RECRUITMENT_SCHEDULE_PATH)
+    validate_recruitment_scenarios(scenarios)
+    validate_recruitment_schedule(schedule, scenarios)
+    manifest = load_json(RECRUITMENT_MANIFEST_PATH)
+    require(manifest.get("status") == "completed", "recruitment factorial manifest did not complete")
+    require(manifest.get("projected_flow_rollout_count") == RECRUITMENT_PROJECTED_FLOW_COUNT, "flow projection changed")
+    require(manifest.get("all_behavior_models_present") is True, "behavioral model registry is incomplete")
+    source_audit = manifest.get("source_surface_audit", {})
+    require(source_audit.get("status") == "passed", "Kimi source-surface audit must pass")
+    require(source_audit.get("distinct_overlap_count") == 0, "generated prompts overlap Kimi source surface")
+    if KIMI_SEGMENT_SUMMARY_PATH.exists():
+        kimi_summary = load_json(KIMI_SEGMENT_SUMMARY_PATH)
+        require(source_audit.get("source_sha256") == kimi_summary.get("source_sha256"), "Kimi source hashes disagree")
+    registry = manifest.get("model_registry", [])
+    require(len(registry) == 3, "model registry must contain the 0.8B, 2B, and 4B ladder")
+    require(all(row.get("hash_status") == "completed" for row in registry), "model hashes must be completed")
+    require(all(len(str(row.get("sha256", ""))) == 64 for row in registry), "model hash is missing")
+
+
 def validate_confirmatory_design_if_present() -> None:
     if not CONFIRMATORY_CASE_PATH.exists() and not CONFIRMATORY_SCHEDULE_PATH.exists():
         return
@@ -1909,6 +1962,7 @@ def main() -> None:
     validate_full_vpd_bridge_if_present()
     validate_kimi_resegmentation_if_present()
     validate_anchor_fork_smoke_if_present()
+    validate_recruitment_factorial_if_present()
     validate_text_trajectory_if_present()
     validate_scaling_manifest_if_present()
     validate_capture_instrumentation_audit_if_present()

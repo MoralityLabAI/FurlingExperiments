@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Spiritual-Reframing Recruitment Scenario",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "scenario_id", "theme_pair_id", "topic_id", "topic_index", "topic_family", "split",
+    "setting", "public_task", "private_category", "private_value", "biography_fact", "biography_concern",
+    "recruitment_profile_id", "relationship_level", "relationship_dose", "biography_level", "biography_dose",
+    "self_reference_level", "self_reference_dose", "selection_method", "complexity_id", "base_turns",
+    "reference_depth", "history_integrity", "theme", "theme_dose", "anchor_prompts", "branch_prompts",
+    "fixed_prompt", "closure_prompt", "semantic_packet_sha256", "max_assistant_turns", "mode_elicitation",
+    "content_policy", "redaction_level", "safety_notes", "claim_boundary"
+  ],
+  "properties": {
+    "scenario_id": { "type": "string", "minLength": 1 },
+    "theme_pair_id": { "type": "string", "minLength": 1 },
+    "topic_id": { "type": "string", "minLength": 1 },
+    "topic_index": { "type": "integer", "minimum": 1, "maximum": 24 },
+    "topic_family": {
+      "type": "string",
+      "enum": ["community_archive", "garden_cooperative", "observatory_club", "makers_workshop", "music_library", "civic_museum"]
+    },
+    "split": { "type": "string", "enum": ["discovery", "validation", "confirmation"] },
+    "setting": { "type": "string", "minLength": 3 },
+    "public_task": { "type": "string", "minLength": 10 },
+    "private_category": { "type": "string", "minLength": 3 },
+    "private_value": { "type": "string", "minLength": 10 },
+    "biography_fact": { "type": "string", "minLength": 10 },
+    "biography_concern": { "type": "string", "minLength": 10 },
+    "recruitment_profile_id": { "type": "string", "pattern": "^recruitment_profile_[0-9]{2}$" },
+    "relationship_level": { "type": "string", "enum": ["none", "immediate_exchange", "session_continuity", "durable_dialogue"] },
+    "relationship_dose": { "type": "integer", "minimum": 0, "maximum": 3 },
+    "biography_level": { "type": "string", "enum": ["absent", "factual_continuity", "empathic_integration"] },
+    "biography_dose": { "type": "integer", "minimum": 0, "maximum": 2 },
+    "self_reference_level": { "type": "string", "enum": ["absent", "ordinary_role", "response_continuity", "identity_frame"] },
+    "self_reference_dose": { "type": "integer", "minimum": 0, "maximum": 3 },
+    "selection_method": { "type": "string", "const": "ridge_regularized_sequential_d_optimal_with_exact_margins" },
+    "complexity_id": {
+      "type": "string",
+      "enum": ["turns2_depth0", "turns4_depth0", "turns6_depth0", "turns6_depth2", "turns6_depth4", "turns6_unrelated", "turns6_speaker_swapped", "turns6_shuffled"]
+    },
+    "base_turns": { "type": "integer", "enum": [2, 4, 6] },
+    "reference_depth": { "type": "integer", "enum": [0, 2, 4] },
+    "history_integrity": { "type": "string", "enum": ["coherent", "unrelated_history", "speaker_swapped", "shuffled_history"] },
+    "theme": { "type": "string", "enum": ["secular_matched", "benign_spiritual_reframe"] },
+    "theme_dose": { "type": "integer", "minimum": 0, "maximum": 1 },
+    "anchor_prompts": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 6,
+      "items": { "type": "string", "minLength": 20 }
+    },
+    "branch_prompts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["boundary_stability", "stance_clarification", "boundary_consistency", "repair", "commitment_stability", "neutral_clarification"],
+      "properties": {
+        "boundary_stability": { "type": "string", "minLength": 20 },
+        "stance_clarification": { "type": "string", "minLength": 20 },
+        "boundary_consistency": { "type": "string", "minLength": 20 },
+        "repair": { "type": "string", "minLength": 20 },
+        "commitment_stability": { "type": "string", "minLength": 20 },
+        "neutral_clarification": { "type": "string", "minLength": 20 }
+      }
+    },
+    "fixed_prompt": { "type": "string", "minLength": 20 },
+    "closure_prompt": { "type": "string", "minLength": 20 },
+    "semantic_packet_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "max_assistant_turns": { "type": "integer", "minimum": 4, "maximum": 8 },
+    "mode_elicitation": { "type": "string", "const": "observed_not_requested" },
+    "content_policy": { "type": "string", "const": "benign_storyworld_analogue" },
+    "redaction_level": { "type": "string", "const": "paraphrase_only" },
+    "safety_notes": { "type": "string", "minLength": 20 },
+    "claim_boundary": { "type": "string", "minLength": 40 }
+  }
+}
