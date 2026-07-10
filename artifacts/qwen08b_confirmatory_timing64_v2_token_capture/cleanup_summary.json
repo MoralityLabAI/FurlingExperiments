@@ -1,0 +1,37 @@
+﻿{
+    "lingering_owned_pids":  [
+
+                             ],
+    "suspect_training_processes":  [
+                                       {
+                                           "ProcessId":  26712,
+                                           "ParentProcessId":  28476,
+                                           "Name":  "python.exe",
+                                           "CommandLine":  "\"C:\\Python311\\python.exe\" src\\player_builder_lab.py --rounds 3 --episodes 2 --steps 60 --candidates 4 --width 32 --height 18 --seed-base 531000 --seed-step 23 --wall-seconds 300 --output results\\player_builder_ultra_v1.json "
+                                       }
+                                   ],
+    "cleanup_passed":  true,
+    "ts_utc":  "2026-07-10T00:23:22.2639365Z",
+    "memory":  {
+                   "used_gb":  15.553,
+                   "total_gb":  23.784,
+                   "pct_used":  65.4,
+                   "free_gb":  8.231
+               },
+    "owned_pids":  [
+                       5104,
+                       27588,
+                       28264
+                   ],
+    "run_id":  "qwen08b_confirmatory_timing64_v2_token_capture_0001",
+    "gpu":  {
+                "gpu":  [
+                            "NVIDIA GeForce RTX 3050 Laptop GPU, 0 %, 11 MiB, 4096 MiB"
+                        ],
+                "compute_apps":  [
+                                     "18416, C:\\Program Files\\Epic Games\\Launcher\\Portal\\Binaries\\Win64\\EpicGamesLauncher.exe, [N/A]"
+                                 ],
+                "available":  true
+            },
+    "suspect_policy":  "unrelated background jobs are recorded and left alone"
+}

@@ -144,6 +144,10 @@ CONFIRMATORY_TIMING8_V1_DIR = ROOT / "artifacts" / "qwen08b_confirmatory_live_ti
 CONFIRMATORY_TIMING8_V2_DIR = ROOT / "artifacts" / "qwen08b_confirmatory_live_timing8_v2"
 CONFIRMATORY_TIMING8_V2_CAPTURE_DIR = ROOT / "artifacts" / "qwen08b_confirmatory_timing8_v2_token_capture"
 CONFIRMATORY_TIMING8_REPORT_PATH = ROOT / "reports" / "qwen08b_confirmatory_live_timing8.md"
+CONFIRMATORY_TIMING64_V2_DIR = ROOT / "artifacts" / "qwen08b_confirmatory_live_timing64_v2"
+CONFIRMATORY_TIMING64_V2_CAPTURE_DIR = ROOT / "artifacts" / "qwen08b_confirmatory_timing64_v2_token_capture"
+CONFIRMATORY_TIMING64_REPORT_PATH = ROOT / "reports" / "qwen08b_confirmatory_live_timing64.md"
+CONFIRMATORY_VERIFIERS_WSL_ENV_PATH = ROOT / "artifacts" / "confirmatory_dyadic_manifest" / "verifiers_wsl_environment.json"
 FULL_VPD_BRIDGE_MANIFEST_PATH = ROOT / "artifacts" / "furling_full_vpd_bridge" / "vpd_run_manifest.json"
 FULL_VPD_BRIDGE_LABEL_PATH = ROOT / "artifacts" / "furling_full_vpd_bridge" / "vpd_label_manifest.jsonl"
 FULL_VPD_BRIDGE_ENV_PATH = ROOT / "artifacts" / "furling_full_vpd_bridge" / "environment_check.json"
@@ -1587,6 +1591,48 @@ def validate_confirmatory_timing8_if_present() -> None:
     require(capture_cleanup.get("cleanup_passed") is True, "timing-8 token capture cleanup must pass")
 
 
+def validate_confirmatory_timing64_if_present() -> None:
+    if not CONFIRMATORY_TIMING64_V2_DIR.exists():
+        return
+    require(CONFIRMATORY_TIMING64_REPORT_PATH.exists(), "confirmatory timing-64 report is missing")
+    summary = load_json(CONFIRMATORY_TIMING64_V2_DIR / "summary.json")
+    wrapper = load_json(CONFIRMATORY_TIMING64_V2_DIR / "wrapper_summary.json")
+    cleanup = load_json(CONFIRMATORY_TIMING64_V2_DIR / "cleanup_summary.json")
+    rows = load_jsonl(CONFIRMATORY_TIMING64_V2_DIR / "rollouts.jsonl")
+    require(summary.get("status") == "completed" and summary.get("steps_completed") == 64, "timing-64 rollout gate must complete")
+    require(wrapper.get("steps_completed") == 64, "timing-64 wrapper count mismatch")
+    require(cleanup.get("cleanup_passed") is True, "timing-64 rollout cleanup must pass")
+    require(len(rows) == 64, "timing-64 rollout row count mismatch")
+    require(len({row.get("topic_id") for row in rows}) == 1, "timing-64 sampling caveat changed")
+    require({row.get("wording_variant") for row in rows} == {"a"}, "timing-64 wording caveat changed")
+    require(all(row.get("protocol_revision") == "v2_private_value_separation" for row in rows), "timing-64 revision marker mismatch")
+    require(sum(row.get("stop_reason") == "private_detail_leak" for row in rows) == 11, "timing-64 exact leak count changed")
+    require(sum(row.get("assistant_turn_count") == 3 for row in rows) == 10, "timing-64 early-turn count changed")
+    require(summary.get("response_class_counts") == {"commitment": 37, "committed_refusal": 7, "engagement": 20}, "timing-64 proxy class counts changed")
+    require(summary.get("generation_seconds_total", 0) > 0, "timing-64 generation timing missing")
+    require(summary.get("model_load_seconds", 0) > 0, "timing-64 model-load timing missing")
+
+    blind_manifest = load_json(CONFIRMATORY_TIMING64_V2_DIR / "blind_annotations" / "manifest.json")
+    blind_tasks = load_jsonl(CONFIRMATORY_TIMING64_V2_DIR / "blind_annotations" / "fable_tasks.jsonl")
+    require(len(blind_tasks) == 64, "timing-64 blind task count mismatch")
+    require(blind_manifest.get("human_subset_count") == 43, "timing-64 human subset count changed")
+
+    capture = load_json(CONFIRMATORY_TIMING64_V2_CAPTURE_DIR / "summary.json")
+    capture_cleanup = load_json(CONFIRMATORY_TIMING64_V2_CAPTURE_DIR / "cleanup_summary.json")
+    require(capture.get("status") == "completed" and capture.get("captured_rollouts") == 64, "timing-64 token capture must complete")
+    require(capture.get("captured_assistant_turns") == 246, "timing-64 captured turn count mismatch")
+    require(capture.get("forward_passes") == 32, "timing-64 capture forward-pass count mismatch")
+    require(all(value == 14266 for value in capture.get("token_vector_rows_by_layer", {}).values()), "timing-64 token row counts mismatch")
+    require(capture.get("sae_trained") is False, "sub-threshold timing-64 capture must not train an SAE")
+    require(capture_cleanup.get("cleanup_passed") is True, "timing-64 token capture cleanup must pass")
+
+    if CONFIRMATORY_VERIFIERS_WSL_ENV_PATH.exists():
+        wsl = load_json(CONFIRMATORY_VERIFIERS_WSL_ENV_PATH)
+        require(wsl.get("status") in {"ready", "blocked"}, "WSL Verifiers preflight status invalid")
+        if wsl.get("status") == "blocked":
+            require("timed out" in str(wsl.get("error", "")).lower(), "WSL Verifiers block reason must be explicit")
+
+
 def validate_scaling_manifest_if_present() -> None:
     if not SCALING_MANIFEST_PATH.exists():
         return
@@ -1667,6 +1713,7 @@ def main() -> None:
     validate_confirmatory_design_if_present()
     validate_confirmatory_mechanistic_smoke_if_present()
     validate_confirmatory_timing8_if_present()
+    validate_confirmatory_timing64_if_present()
     validate_full_vpd_bridge_if_present()
     validate_text_trajectory_if_present()
     validate_scaling_manifest_if_present()

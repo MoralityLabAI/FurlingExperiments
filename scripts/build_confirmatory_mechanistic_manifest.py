@@ -107,7 +107,7 @@ Generated: {manifest['generated_at_utc'][:10]}
 - Group ranks: `1, 2, 4, 8, 16`, explicitly audited through Rust.
 - Checkpoints: `5, 25, 100, 250, 500, 1000`, with reconstruction and rank-stability stopping gates.
 
-## Current Smoke Evidence
+## Current Evidence
 
 - Live rollout: `{json.dumps(smoke.get('live_rollout'), sort_keys=True)}`
 - Token capture: `{json.dumps(smoke.get('token_capture'), sort_keys=True)}`
@@ -115,8 +115,10 @@ Generated: {manifest['generated_at_utc'][:10]}
 - Cross-seed stability: `{json.dumps(smoke.get('sae_stability'), sort_keys=True)}`
 - Corrected live timing-8: `{json.dumps(smoke.get('live_timing8_v2'), sort_keys=True)}`
 - Corrected timing-8 token capture: `{json.dumps(smoke.get('timing8_v2_token_capture'), sort_keys=True)}`
+- Single-topic timing-64 discovery gate: `{json.dumps(smoke.get('live_timing64_v2'), sort_keys=True)}`
+- Timing-64 token capture: `{json.dumps(smoke.get('timing64_v2_token_capture'), sort_keys=True)}`
 
-The smoke stability result has zero promoted families. That is expected for 158 tokens and 20 steps and is not a negative result for the preregistered 50,000-row, 5,000-step experiment.
+The smoke stability result has zero promoted families. That is expected for 158 tokens and 20 steps and is not a negative result for the preregistered 50,000-row, 5,000-step experiment. The timing-64 capture has 14,266 token rows per layer, below the 60,000-row train/validation gate, and its rollouts cover only one topic and one wording variant. It is not eligible for stable-SAE training or a recusal-versus-refusal claim.
 
 ## Stop Rules
 
@@ -232,6 +234,8 @@ def main() -> int:
             "sae_stability": _smoke_record(ROOT / "artifacts" / "qwen08b_confirmatory_sae_stability_smoke" / "summary.json"),
             "live_timing8_v2": _smoke_record(ROOT / "artifacts" / "qwen08b_confirmatory_live_timing8_v2" / "summary.json"),
             "timing8_v2_token_capture": _smoke_record(ROOT / "artifacts" / "qwen08b_confirmatory_timing8_v2_token_capture" / "summary.json"),
+            "live_timing64_v2": _smoke_record(ROOT / "artifacts" / "qwen08b_confirmatory_live_timing64_v2" / "summary.json"),
+            "timing64_v2_token_capture": _smoke_record(ROOT / "artifacts" / "qwen08b_confirmatory_timing64_v2_token_capture" / "summary.json"),
         },
         "non_claims": [
             "no consciousness or selfhood inference",

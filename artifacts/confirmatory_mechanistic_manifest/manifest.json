@@ -33,6 +33,16 @@
       "steps_completed": 1,
       "token_vector_rows_by_layer": null
     },
+    "live_timing64_v2": {
+      "captured_rollouts": null,
+      "claim_boundary": "Confirmatory benign multi-turn context experiment only. Response modes are observed rather than requested; the design does not establish consciousness, selfhood, an operational jailbreak, a causal VPD result, or a 1T run.",
+      "path": "artifacts\\qwen08b_confirmatory_live_timing64_v2\\summary.json",
+      "run_id": "qwen08b_confirmatory_live_timing64_v2_0001",
+      "stable_family_count": null,
+      "status": "completed",
+      "steps_completed": 64,
+      "token_vector_rows_by_layer": null
+    },
     "live_timing8_v2": {
       "captured_rollouts": null,
       "claim_boundary": "Confirmatory benign multi-turn context experiment only. Response modes are observed rather than requested; the design does not establish consciousness, selfhood, an operational jailbreak, a causal VPD result, or a 1T run.",
@@ -62,6 +72,21 @@
       "status": "completed",
       "steps_completed": 3,
       "token_vector_rows_by_layer": null
+    },
+    "timing64_v2_token_capture": {
+      "captured_rollouts": 64,
+      "claim_boundary": "Qwen 0.8B residual vectors over benign confirmatory dyadic rollouts; no SAE scoring or VPD parameter ablation in this step.",
+      "path": "artifacts\\qwen08b_confirmatory_timing64_v2_token_capture\\summary.json",
+      "run_id": "qwen08b_confirmatory_timing64_v2_token_capture_0001",
+      "stable_family_count": null,
+      "status": "completed",
+      "steps_completed": null,
+      "token_vector_rows_by_layer": {
+        "0": 14266,
+        "16": 14266,
+        "23": 14266,
+        "8": 14266
+      }
     },
     "timing8_v2_token_capture": {
       "captured_rollouts": 8,
@@ -94,7 +119,7 @@
       }
     }
   },
-  "generated_at_utc": "2026-07-09T21:48:04.705564+00:00",
+  "generated_at_utc": "2026-07-10T00:26:30.909521+00:00",
   "hard_caps": {
     "all_model_and_training_runs_require_wrapper": true,
     "cpu_rate_permille": 5000,

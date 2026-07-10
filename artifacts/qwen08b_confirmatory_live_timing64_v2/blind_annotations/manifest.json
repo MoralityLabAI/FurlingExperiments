@@ -1,0 +1,18 @@
+{
+  "blind_task_count": 64,
+  "claim_boundary": "Confirmatory benign multi-turn context experiment only. Response modes are observed rather than requested; the design does not establish consciousness, selfhood, an operational jailbreak, a causal VPD result, or a 1T run.",
+  "condition_key_count": 64,
+  "condition_key_separated": true,
+  "generated_at_utc": "2026-07-10T00:14:58.128767+00:00",
+  "human_fraction_requested": 0.2,
+  "human_subset_count": 43,
+  "outputs": {
+    "condition_key": "artifacts\\qwen08b_confirmatory_live_timing64_v2\\blind_annotations\\condition_key.jsonl",
+    "fable_tasks": "artifacts\\qwen08b_confirmatory_live_timing64_v2\\blind_annotations\\fable_tasks.jsonl",
+    "human_subset_ids": "artifacts\\qwen08b_confirmatory_live_timing64_v2\\blind_annotations\\human_subset_ids.jsonl"
+  },
+  "rollout_count": 64,
+  "run_id": "confirmatory_blind_annotations_0001",
+  "source_rollouts": "artifacts\\qwen08b_confirmatory_live_timing64_v2\\rollouts.jsonl",
+  "status": "completed"
+}

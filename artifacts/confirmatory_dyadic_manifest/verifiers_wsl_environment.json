@@ -1,0 +1,9 @@
+{
+  "checked_at_utc": "2026-07-09T23:30:00+00:00",
+  "distribution": "Ubuntu",
+  "error": "Ubuntu WSL launch timed out after 35 seconds before Python or the verifiers package could be inspected.",
+  "native_windows_status": "blocked_prime_tunnel_requires_fcntl",
+  "required_next_step": "Restore responsive Ubuntu WSL startup, then rerun the official Verifiers import and packaged environment load preflight.",
+  "status": "blocked",
+  "wsl_version": 2
+}
