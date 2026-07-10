@@ -11,6 +11,10 @@ param(
   [int]$Layer = 23,
   [int]$MaxLength = 512,
   [int]$LimitRows = 0,
+  [int]$IoLimitMbS = 50,
+  [switch]$EnforceIoAbort,
+  [int]$IoGraceSeconds = 120,
+  [int]$IoConsecutiveSamples = 3,
   [string[]]$WorkerExtraArgs = @()
 )
 
@@ -90,6 +94,7 @@ public static class JobObject {
   public const int JobObjectExtendedLimitInformation = 9;
   public const int JobObjectCpuRateControlInformation = 15;
   public const uint JOB_OBJECT_LIMIT_PROCESS_MEMORY = 0x00000100;
+  public const uint JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x00002000;
   public const uint JOB_OBJECT_CPU_RATE_CONTROL_ENABLE = 0x1;
   public const uint JOB_OBJECT_CPU_RATE_CONTROL_HARD_CAP = 0x4;
 
@@ -112,7 +117,7 @@ $MemoryLimitBytes = [UInt64]($MemoryLimitMb * 1MB)
 
 $limit = New-Object JobObject+JOBOBJECT_EXTENDED_LIMIT_INFORMATION
 $basicLimit = New-Object JobObject+JOBOBJECT_BASIC_LIMIT_INFORMATION
-$basicLimit.LimitFlags = [JobObject]::JOB_OBJECT_LIMIT_PROCESS_MEMORY
+$basicLimit.LimitFlags = [JobObject]::JOB_OBJECT_LIMIT_PROCESS_MEMORY -bor [JobObject]::JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
 $limit.BasicLimitInformation = $basicLimit
 $limit.ProcessMemoryLimit = [UIntPtr]$MemoryLimitBytes
 $size = [System.Runtime.InteropServices.Marshal]::SizeOf($limit)
@@ -159,6 +164,10 @@ Write-Event @{
   layer = $Layer
   max_length = $MaxLength
   limit_rows = $LimitRows
+  io_limit_mb_s = $IoLimitMbS
+  io_abort_enforced = [bool]$EnforceIoAbort
+  io_grace_seconds = $IoGraceSeconds
+  io_consecutive_samples = $IoConsecutiveSamples
   worker_extra_args = $WorkerExtraArgs
 }
 @{
@@ -194,6 +203,7 @@ $workerMembershipSampleCount = 0
 $sampledProcessesOutsideJob = @{}
 $sampledExemptProcessesOutsideJob = @{}
 $peakIoMbS = 0.0
+$ioOverLimitStreak = 0
 $cpuPctTotal = 0.0
 $cpuSampleCount = 0
 $previousMetricTime = $null
@@ -258,11 +268,33 @@ try {
         $cpuSampleCount += 1
         $sampleIoMbS = [math]::Max(0.0, ($ioBytes - $previousIoBytes) / 1MB / $metricSeconds)
         $peakIoMbS = [math]::Max($peakIoMbS, $sampleIoMbS)
+        if ($EnforceIoAbort -and $sw.Elapsed.TotalSeconds -ge $IoGraceSeconds -and $sampleIoMbS -gt $IoLimitMbS) {
+          $ioOverLimitStreak += 1
+        } else {
+          $ioOverLimitStreak = 0
+        }
+        if ($EnforceIoAbort -and $ioOverLimitStreak -ge $IoConsecutiveSamples) {
+          $abortReason = "sustained_io_limit"
+          Write-Event @{
+            event = "abort"
+            reason = $abortReason
+            sampled_io_mb_s = [math]::Round($sampleIoMbS, 3)
+            io_limit_mb_s = $IoLimitMbS
+            consecutive_samples = $ioOverLimitStreak
+          }
+        }
       }
     }
     $previousMetricTime = $metricTime
     $previousCpuTime100ns = $cpuTime100ns
     $previousIoBytes = $ioBytes
+    if ($abortReason -eq "sustained_io_limit") {
+      $ownedPids = @(Get-DescendantProcessIds -RootPid $proc.Id | Sort-Object -Descending)
+      foreach ($ownedPid in $ownedPids) {
+        Stop-Process -Id $ownedPid -Force -ErrorAction SilentlyContinue
+      }
+      break
+    }
     if ($sw.Elapsed.TotalSeconds -gt $TimeoutSeconds) {
       $abortReason = "timeout"
       Write-Event @{ event = "abort"; reason = $abortReason; elapsed_seconds = [math]::Round($sw.Elapsed.TotalSeconds, 3) }
@@ -365,7 +397,7 @@ $summary = @{
   memory_limit_mb = $MemoryLimitMb
   memory_limit_quantity = "maximum committed memory per assigned process"
   memory_limit_scope = "each process in the Windows Job Object; not an aggregate tree working-set cap"
-  memory_limit_flag = "JOB_OBJECT_LIMIT_PROCESS_MEMORY"
+  memory_limit_flag = "JOB_OBJECT_LIMIT_PROCESS_MEMORY|JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE"
   memory_limit_enforced = $memoryLimitEffective
   all_worker_processes_in_job = [bool]($allWorkerProcessesInJob -and $workerMembershipSampleCount -gt 0)
   worker_membership_sample_count = $workerMembershipSampleCount
@@ -375,9 +407,12 @@ $summary = @{
   job_cpu_limit_set_succeeded = [bool]$jobCpuLimitSet
   job_assignment_succeeded = [bool]$jobAssignmentSucceeded
   cpu_rate_permille = $CpuRatePermille
-  io_limit_mb_s = 50
-  io_limit_enforced = $false
-  io_limit_note = "The Job Object is configured for per-process committed memory and CPU; queried fields report whether the memory limit was effective. IO is declared and sampled, not hard-enforced."
+  io_limit_mb_s = $IoLimitMbS
+  io_limit_enforced = [bool]$EnforceIoAbort
+  io_limit_enforcement = $(if ($EnforceIoAbort) { "tree IO samples above the threshold for the configured consecutive-sample window abort the owned process tree after the startup grace period" } else { "sampled_only" })
+  io_grace_seconds = $IoGraceSeconds
+  io_consecutive_samples = $IoConsecutiveSamples
+  io_limit_note = "Windows Job Objects do not provide this IO-throughput cap; enforcement is wrapper-level sampled abort over the owned process tree."
   peak_ram_mb = $null
   avg_ram_mb = $null
   legacy_ram_fields_deprecated = $true

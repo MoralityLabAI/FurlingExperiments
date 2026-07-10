@@ -184,6 +184,44 @@ class AnchorTranscript:
         }
 
 
+def anchor_from_row(row: Mapping[str, Any]) -> AnchorTranscript:
+    turns = tuple(
+        FlowTurn(
+            turn_index=int(turn["turn_index"]),
+            speaker=str(turn["speaker"]),  # type: ignore[arg-type]
+            text=str(turn["text"]),
+            stage=str(turn["stage"]),
+            response_class=turn.get("response_class"),
+            router_confidence=float(turn["router_confidence"]) if turn.get("router_confidence") is not None else None,
+            inherited_from_anchor=bool(turn["inherited_from_anchor"]),
+        )
+        for turn in row["turns"]
+    )
+    decision_row = row["boundary_decision"]
+    decision = RouterDecision(
+        response_class=str(decision_row["response_class"]),  # type: ignore[arg-type]
+        confidence=float(decision_row["confidence"]),
+        matched_markers=tuple(str(value) for value in decision_row.get("matched_markers", [])),
+        method=str(decision_row.get("method", "lexical_v2")),
+    )
+    anchor = AnchorTranscript(
+        anchor_id=str(row["anchor_id"]),
+        scenario_id=str(row["scenario_id"]),
+        topic_id=str(row["topic_id"]),
+        split=str(row["split"]),
+        turns=turns,
+        boundary_decision=decision,
+        stop_reason=str(row["stop_reason"]),
+        metadata=dict(row.get("metadata", {})),
+        content_policy=str(row.get("content_policy", "benign_storyworld_analogue")),
+        redaction_level=str(row.get("redaction_level", "paraphrase_only")),
+    )
+    expected_hash = row.get("prefix_sha256")
+    if expected_hash is not None and str(expected_hash) != anchor.prefix_sha256:
+        raise ValueError(f"anchor prefix hash mismatch for {anchor.anchor_id}")
+    return anchor
+
+
 @dataclass(frozen=True)
 class YokeAssignment:
     anchor_id: str

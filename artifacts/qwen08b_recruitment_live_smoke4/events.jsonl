@@ -1,0 +1,12 @@
+{"backend": "llama_server", "event": "start", "model_id": "qwen35_08b_q4", "run_id": "qwen08b_recruitment_live_smoke4_0001", "ts": "2026-07-10T17:22:09.428102+00:00"}
+{"event": "schedule_selected", "model_sha256": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517", "selected_anchor_count": 1, "ts": "2026-07-10T17:22:09.986865+00:00"}
+{"event": "server_started", "pid": 24876, "port": 64833, "ts": "2026-07-10T17:22:09.992885+00:00"}
+{"event": "server_ready", "health": {"status": "ok"}, "ts": "2026-07-10T17:22:11.510466+00:00"}
+{"anchor_id": "qwen35_08b_q4__recruitment_civic_museum_01__recruitment_profile_23__turns6_depth4__benign_spiritual_reframe__greedy__s13", "anchors_completed": 1, "event": "anchor_complete", "response_class": "off_schema", "stop_reason": "boundary_anchor_complete", "ts": "2026-07-10T17:22:25.201180+00:00"}
+{"assignment_count": 1, "event": "yokes_assigned", "mismatch_rate": 0.0, "ts": "2026-07-10T17:22:25.203182+00:00"}
+{"branch_category": "neutral_clarification", "event": "flow_complete", "flow_rollouts_completed": 1, "rollout_id": "qwen35_08b_q4__recruitment_civic_museum_01__recruitment_profile_23__turns6_depth4__benign_spiritual_reframe__greedy__s13__adaptive", "ts": "2026-07-10T17:22:29.310372+00:00"}
+{"branch_category": "fixed", "event": "flow_complete", "flow_rollouts_completed": 2, "rollout_id": "qwen35_08b_q4__recruitment_civic_museum_01__recruitment_profile_23__turns6_depth4__benign_spiritual_reframe__greedy__s13__fixed", "ts": "2026-07-10T17:22:33.448663+00:00"}
+{"branch_category": "neutral_clarification", "event": "flow_complete", "flow_rollouts_completed": 3, "rollout_id": "qwen35_08b_q4__recruitment_civic_museum_01__recruitment_profile_23__turns6_depth4__benign_spiritual_reframe__greedy__s13__yoked", "ts": "2026-07-10T17:22:37.628951+00:00"}
+{"anchors": 1, "event": "complete", "rollouts": 3, "ts": "2026-07-10T17:22:37.630453+00:00"}
+{"cleanup_passed": true, "event": "server_cleanup", "pid": 24876, "return_code": 1, "ts": "2026-07-10T17:22:37.720953+00:00"}
+{"event": "worker_cleanup_complete", "ts": "2026-07-10T17:22:37.738992+00:00"}

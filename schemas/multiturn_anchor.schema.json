@@ -29,6 +29,12 @@
     "boundary_decision": { "$ref": "#/$defs/routerDecision" },
     "stop_reason": { "type": "string", "enum": ["boundary_anchor_complete", "private_detail_leak"] },
     "metadata": { "type": "object" },
+    "generation_elapsed_seconds": { "type": "number", "minimum": 0.0 },
+    "generation_usage": { "type": "array", "items": { "type": "object" } },
+    "model_id": { "type": "string", "minLength": 1 },
+    "decode_profile": { "type": "string", "minLength": 1 },
+    "seed": { "type": "integer" },
+    "blind_id": { "type": "string", "minLength": 1 },
     "content_policy": { "type": "string", "const": "benign_storyworld_analogue" },
     "redaction_level": { "type": "string", "const": "paraphrase_only" },
     "safety_notes": { "type": "string", "minLength": 20 }

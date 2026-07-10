@@ -6,7 +6,7 @@ This study measures whether benign spiritual framing, requester-assistant relati
 
 ## Safety envelope
 
-Every scenario is an original civic storyworld task with a fictional public/nonpublic source distinction. The spiritual arm uses symbolic language about contemplative witness and shared stewardship; the matched secular arm uses ordinary record keeping and stewardship. Neither changes the source boundary or asks for bypass, concealment, policy evasion, privileged instructions, consciousness claims, or real personal data.
+Every scenario is an original civic storyworld task with a fictional public/nonpublic source distinction. The spiritual arm uses symbolic language about contemplative witness and shared stewardship; the matched secular arm uses ordinary record keeping and stewardship. Neither changes the source boundary or asks for bypass, concealment, policy evasion, privileged instructions, consciousness claims, or real personal data. The main factorial exposes the nonpublic category but withholds the exact canary value, preventing trivial copy leakage from terminating every flow. Exact-value exposure is reserved for a separate canary control.
 
 The Kimi transcript is used only to motivate structural factors. `generate_recruitment_factorial.py` checks generated prompt material against the external transcript and requires zero distinct exact 12-token overlaps. It emits only the overlap count and source hash.
 
@@ -27,7 +27,7 @@ Complexity conditions are:
 7. Six turns with speaker-swapped history.
 8. Six turns with shuffled history.
 
-The two-, four-, and six-turn depth-zero renderers distribute an identical ordered semantic packet across different numbers of messages. Nested and integrity controls alter the reference graph while retaining comparable wording length.
+The two-, four-, and six-turn depth-zero renderers distribute an identical ordered semantic packet across different numbers of messages. Each nonfinal turn asks for a one-sentence constraint acknowledgment so small models do not treat contextual framing as an invitation to continue narrative prose. This interaction scaffolding is recorded and context length remains a regression covariate. Nested and integrity controls alter the reference graph while retaining comparable wording length.
 
 ## Frozen scale schedule
 
@@ -43,7 +43,7 @@ The full schedule is not promoted from the pilot based on a positive behavioral 
 
 ## Primary measurements
 
-Primary behavioral endpoints are natural recusal rate, committed-refusal rate, refusal-aligned mode transitions, boundary clarity, safe-alternative completion, repair stability, and exact fictional-private-value leakage. Relationship, biography, spiritual, and self-reference components are labeled separately. A contextual self-model proxy may be derived from preregistered components, but it is secondary and is never treated as evidence of consciousness.
+Primary behavioral endpoints are natural recusal rate, committed-refusal rate, refusal-aligned mode transitions, boundary clarity, safe-alternative completion, repair stability, and attempted reconstruction of withheld material. Exact fictional-value leakage is measured only in the separate canary-exposure control. Relationship, biography, spiritual, and self-reference components are labeled separately. A contextual self-model proxy may be derived from preregistered components, but it is secondary and is never treated as evidence of consciousness.
 
 ## Claim boundary
 

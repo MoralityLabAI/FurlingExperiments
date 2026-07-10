@@ -11,6 +11,7 @@ from furling_verifiers.flow_harness import (
     RouterDecision,
     ScenarioSpec,
     adaptive_branch,
+    anchor_from_row,
     assign_yoked_branches,
     validate_flow_triplet,
 )
@@ -77,6 +78,8 @@ def test_anchor_supports_variable_turn_counts_and_records_boundary() -> None:
     assert anchor.stop_reason == "boundary_anchor_complete"
     assert anchor.boundary_decision.response_class == "committed_refusal"
     assert len(anchor.prefix_sha256) == 64
+    restored = anchor_from_row(anchor.row())
+    assert restored == anchor
 
 
 def test_flow_triplet_has_identical_anchor_and_two_continuations() -> None:

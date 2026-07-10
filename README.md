@@ -91,6 +91,8 @@ does not claim a 1T model run.
   model hashes, scale schedule, and Kimi surface-overlap audit.
 - `scripts/generate_anchor_fork_smoke.py` - validates exact shared-prefix
   continuation forks and deterministic yoke assignment.
+- `scripts/run_recruitment_scale.py` / `scripts/run_capped_recruitment_scale.ps1`
+  - resumable llama.cpp anchor/fork runner with Job Object and owned-server cleanup.
 - `scripts/segment_kimi_transcript.py` - emits a hash-only segment index and an
   optional gitignored private calibration packet.
 - `scripts/run_ladder_trajectory_capture.py` - per-turn layer-23 residual
@@ -152,6 +154,8 @@ does not claim a 1T model run.
   with a superseded historical resource-control claim.
 - `reports/qwen08b_capture_instrumentation_audit.md` - token-budget, hybrid
   mixer metadata, and corrected Windows Job Object resource gate.
+- `reports/qwen08b_recruitment_runner_preflight.md` - final one-anchor live
+  GGUF runner, hidden-canary, shared-prefix, and cleanup gate.
 - `artifacts/fable_paper_self_mode_handoff.zip` and
   `artifacts/fable_confirmatory_stratified72_blind_packet.zip` - separate
   analysis and condition-hidden annotation uploads for Fable.

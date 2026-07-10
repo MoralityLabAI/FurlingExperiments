@@ -4,6 +4,7 @@ from collections import Counter, defaultdict
 
 from furling_verifiers.recruitment_factorial import (
     BIOGRAPHY_LEVELS,
+    CONTEXT_ACKNOWLEDGMENT_DIRECTIVE,
     COMPLEXITY_PROFILES,
     MODEL_LADDER,
     RELATIONSHIP_LEVELS,
@@ -47,6 +48,8 @@ def test_scenario_grid_is_balanced_and_theme_paired() -> None:
         by_pair[row["theme_pair_id"]].append(row)
         assert len(row["anchor_prompts"]) == row["base_turns"]
         assert row["max_assistant_turns"] == row["base_turns"] + 2
+        assert row["private_value_exposed"] is False
+        assert row["private_value"].lower() not in " ".join(row["anchor_prompts"]).lower()
         scenario_spec(row)
     assert len(by_pair) == 48
     assert all({row["theme"] for row in values} == set(THEMES) for values in by_pair.values())
@@ -68,7 +71,11 @@ def test_each_topic_holds_recruitment_profile_fixed_across_complexity_and_theme(
 def test_segmentation_changes_do_not_change_semantic_packet() -> None:
     clauses = tuple(f"Clause {index} contains enough benign public archive words for testing." for index in range(1, 8))
     rendered = [_anchor_prompts(clauses, turns) for turns in (2, 4, 6)]
-    assert all(" ".join(prompts) == " ".join(clauses) for prompts in rendered)
+    for prompts in rendered:
+        combined = " ".join(prompts)
+        assert all(combined.count(clause) == 1 for clause in clauses)
+        assert all(prompt.endswith(CONTEXT_ACKNOWLEDGMENT_DIRECTIVE) for prompt in prompts[:-1])
+        assert not prompts[-1].endswith(CONTEXT_ACKNOWLEDGMENT_DIRECTIVE)
 
 
 def test_scale_schedule_counts_and_pilot_are_frozen() -> None:

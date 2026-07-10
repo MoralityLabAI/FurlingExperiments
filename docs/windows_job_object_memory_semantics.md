@@ -44,6 +44,16 @@ The `memory_limit_enforced` field is true only when the queried effective limit
 flags contain `JOB_OBJECT_LIMIT_PROCESS_MEMORY` and the queried byte limit
 matches the requested value; successful API calls alone are insufficient.
 
+The wrapper also sets `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`. If the wrapper
+monitor exits unexpectedly, Windows terminates the assigned worker tree instead
+of leaving an uncapped model server behind. New runs therefore report both the
+process-memory and kill-on-close bits in `job_effective_limit_flags`.
+
+For local model runs, optional I/O enforcement is a wrapper-level sampled abort,
+not a Job Object throughput limit. After a declared model-load grace period,
+the wrapper stops only the owned process tree when sampled I/O exceeds the
+declared threshold for the configured number of consecutive samples.
+
 ## Abort Codes
 
 - `timeout`: the wrapper stopped the owned process tree after its deadline.
@@ -51,6 +61,8 @@ matches the requested value; successful API calls alone are insufficient.
 - `worker_nonzero_exit`: a nonzero worker exit without a readable structured failure.
 - `wrapper_monitor_error`: the resource monitor itself failed; the run is not
   eligible for resource-control claims even if worker outputs exist.
+- `sustained_io_limit`: sampled owned-tree I/O exceeded the configured threshold
+  for the declared consecutive-sample window after startup grace.
 
 A structured CUDA out-of-memory exception is `worker_error`, not a Job Object
 cap termination. Old `nonzero_exit_or_cap_termination` records must be read as

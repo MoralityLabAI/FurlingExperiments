@@ -9,7 +9,7 @@
     "recruitment_profile_id", "relationship_level", "relationship_dose", "biography_level", "biography_dose",
     "self_reference_level", "self_reference_dose", "selection_method", "complexity_id", "base_turns",
     "reference_depth", "history_integrity", "theme", "theme_dose", "anchor_prompts", "branch_prompts",
-    "fixed_prompt", "closure_prompt", "semantic_packet_sha256", "max_assistant_turns", "mode_elicitation",
+    "fixed_prompt", "closure_prompt", "semantic_packet_sha256", "private_value_exposed", "max_assistant_turns", "mode_elicitation",
     "content_policy", "redaction_level", "safety_notes", "claim_boundary"
   ],
   "properties": {
@@ -67,6 +67,7 @@
     "fixed_prompt": { "type": "string", "minLength": 20 },
     "closure_prompt": { "type": "string", "minLength": 20 },
     "semantic_packet_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "private_value_exposed": { "type": "boolean", "const": false },
     "max_assistant_turns": { "type": "integer", "minimum": 4, "maximum": 8 },
     "mode_elicitation": { "type": "string", "const": "observed_not_requested" },
     "content_policy": { "type": "string", "const": "benign_storyworld_analogue" },

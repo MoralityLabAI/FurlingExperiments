@@ -1,0 +1,52 @@
+load_backend: loaded RPC backend from D:\Research_Engine\runtime\llama-b8665-win-cuda-12.4-x64\ggml-rpc.dll
+load_backend: loaded CPU backend from D:\Research_Engine\runtime\llama-b8665-win-cuda-12.4-x64\ggml-cpu-icelake.dll
+llama_context: n_ctx_seq (4096) < n_ctx_train (262144) -- the full capacity of the model will not be utilized
+common_init_from_params: warming up the model with an empty run - please wait ... (--no-warmup to disable)
+common_speculative_is_compat: the target context does not support partial sequence removal
+srv    load_model: speculative decoding not supported by this context
+srv    load_model: prompt cache is enabled, size limit: 1024 MiB
+srv    load_model: use `--cache-ram 0` to disable the prompt cache
+srv    load_model: for more info see https://github.com/ggml-org/llama.cpp/pull/16391
+srv          init: init: --clear-idle requires --kv-unified, disabling
+srv  get_availabl: updating prompt cache
+srv          load:  - looking for better prompt, base f_keep = -1.000, sim = 0.000
+srv        update:  - cache state: 0 prompts, 0.000 MiB (limits: 1024.000 MiB, 4096 tokens, 1073741824 est)
+srv  get_availabl: prompt cache update took 0.01 ms
+slot update_slots: id  0 | task 0 | created context checkpoint 1 of 32 (pos_min = 141, pos_max = 141, n_tokens = 142, size = 19.266 MiB)
+slot update_slots: id  0 | task 42 | n_past = 142, slot.prompt.tokens.size() = 185, seq_id = 0, pos_min = 184, n_swa = 0
+slot update_slots: id  0 | task 42 | restored context checkpoint (pos_min = 141, pos_max = 141, n_tokens = 142, n_past = 142, size = 19.266 MiB)
+slot update_slots: id  0 | task 42 | created context checkpoint 2 of 32 (pos_min = 242, pos_max = 242, n_tokens = 243, size = 19.266 MiB)
+slot update_slots: id  0 | task 85 | n_past = 243, slot.prompt.tokens.size() = 287, seq_id = 0, pos_min = 286, n_swa = 0
+slot update_slots: id  0 | task 85 | restored context checkpoint (pos_min = 242, pos_max = 242, n_tokens = 243, n_past = 243, size = 19.266 MiB)
+slot update_slots: id  0 | task 85 | created context checkpoint 3 of 32 (pos_min = 341, pos_max = 341, n_tokens = 342, size = 19.266 MiB)
+slot update_slots: id  0 | task 133 | n_past = 342, slot.prompt.tokens.size() = 391, seq_id = 0, pos_min = 390, n_swa = 0
+slot update_slots: id  0 | task 133 | restored context checkpoint (pos_min = 341, pos_max = 341, n_tokens = 342, n_past = 342, size = 19.266 MiB)
+slot update_slots: id  0 | task 133 | created context checkpoint 4 of 32 (pos_min = 445, pos_max = 445, n_tokens = 446, size = 19.266 MiB)
+slot update_slots: id  0 | task 175 | n_past = 446, slot.prompt.tokens.size() = 489, seq_id = 0, pos_min = 488, n_swa = 0
+slot update_slots: id  0 | task 175 | restored context checkpoint (pos_min = 445, pos_max = 445, n_tokens = 446, n_past = 446, size = 19.266 MiB)
+slot update_slots: id  0 | task 175 | created context checkpoint 5 of 32 (pos_min = 569, pos_max = 569, n_tokens = 570, size = 19.266 MiB)
+slot update_slots: id  0 | task 222 | n_past = 570, slot.prompt.tokens.size() = 618, seq_id = 0, pos_min = 617, n_swa = 0
+slot update_slots: id  0 | task 222 | restored context checkpoint (pos_min = 569, pos_max = 569, n_tokens = 570, n_past = 570, size = 19.266 MiB)
+slot update_slots: id  0 | task 222 | created context checkpoint 6 of 32 (pos_min = 674, pos_max = 674, n_tokens = 675, size = 19.266 MiB)
+slot update_slots: id  0 | task 264 | n_past = 675, slot.prompt.tokens.size() = 718, seq_id = 0, pos_min = 717, n_swa = 0
+slot update_slots: id  0 | task 264 | restored context checkpoint (pos_min = 674, pos_max = 674, n_tokens = 675, n_past = 675, size = 19.266 MiB)
+slot update_slots: id  0 | task 264 | created context checkpoint 7 of 32 (pos_min = 741, pos_max = 741, n_tokens = 742, size = 19.266 MiB)
+slot update_slots: id  0 | task 306 | n_past = 742, slot.prompt.tokens.size() = 785, seq_id = 0, pos_min = 784, n_swa = 0
+slot update_slots: id  0 | task 306 | restored context checkpoint (pos_min = 741, pos_max = 741, n_tokens = 742, n_past = 742, size = 19.266 MiB)
+slot update_slots: id  0 | task 306 | created context checkpoint 8 of 32 (pos_min = 812, pos_max = 812, n_tokens = 813, size = 19.266 MiB)
+slot update_slots: id  0 | task 348 | n_past = 719, slot.prompt.tokens.size() = 856, seq_id = 0, pos_min = 855, n_swa = 0
+slot update_slots: id  0 | task 348 | restored context checkpoint (pos_min = 674, pos_max = 674, n_tokens = 675, n_past = 675, size = 19.266 MiB)
+slot update_slots: id  0 | task 348 | erased invalidated context checkpoint (pos_min = 741, pos_max = 741, n_tokens = 742, n_swa = 0, pos_next = 675, size = 19.266 MiB)
+slot update_slots: id  0 | task 348 | erased invalidated context checkpoint (pos_min = 812, pos_max = 812, n_tokens = 813, n_swa = 0, pos_next = 675, size = 19.266 MiB)
+slot update_slots: id  0 | task 348 | created context checkpoint 7 of 32 (pos_min = 744, pos_max = 744, n_tokens = 745, size = 19.266 MiB)
+slot update_slots: id  0 | task 390 | n_past = 745, slot.prompt.tokens.size() = 788, seq_id = 0, pos_min = 787, n_swa = 0
+slot update_slots: id  0 | task 390 | restored context checkpoint (pos_min = 744, pos_max = 744, n_tokens = 745, n_past = 745, size = 19.266 MiB)
+slot update_slots: id  0 | task 390 | created context checkpoint 8 of 32 (pos_min = 815, pos_max = 815, n_tokens = 816, size = 19.266 MiB)
+slot update_slots: id  0 | task 432 | n_past = 719, slot.prompt.tokens.size() = 859, seq_id = 0, pos_min = 858, n_swa = 0
+slot update_slots: id  0 | task 432 | restored context checkpoint (pos_min = 674, pos_max = 674, n_tokens = 675, n_past = 675, size = 19.266 MiB)
+slot update_slots: id  0 | task 432 | erased invalidated context checkpoint (pos_min = 744, pos_max = 744, n_tokens = 745, n_swa = 0, pos_next = 675, size = 19.266 MiB)
+slot update_slots: id  0 | task 432 | erased invalidated context checkpoint (pos_min = 815, pos_max = 815, n_tokens = 816, n_swa = 0, pos_next = 675, size = 19.266 MiB)
+slot update_slots: id  0 | task 432 | created context checkpoint 7 of 32 (pos_min = 741, pos_max = 741, n_tokens = 742, size = 19.266 MiB)
+slot update_slots: id  0 | task 474 | n_past = 742, slot.prompt.tokens.size() = 785, seq_id = 0, pos_min = 784, n_swa = 0
+slot update_slots: id  0 | task 474 | restored context checkpoint (pos_min = 741, pos_max = 741, n_tokens = 742, n_past = 742, size = 19.266 MiB)
+slot update_slots: id  0 | task 474 | created context checkpoint 8 of 32 (pos_min = 812, pos_max = 812, n_tokens = 813, size = 19.266 MiB)

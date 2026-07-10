@@ -1,0 +1,30 @@
+﻿{
+    "lingering_owned_pids":  [
+
+                             ],
+    "suspect_training_processes":  [
+
+                                   ],
+    "cleanup_passed":  true,
+    "ts_utc":  "2026-07-10T17:22:39.6820613Z",
+    "memory":  {
+                   "used_gb":  14.277,
+                   "total_gb":  23.784,
+                   "pct_used":  60,
+                   "free_gb":  9.507
+               },
+    "owned_pids":  [
+                       26652
+                   ],
+    "run_id":  "qwen08b_recruitment_live_smoke4_0001",
+    "gpu":  {
+                "gpu":  [
+                            "NVIDIA GeForce RTX 3050 Laptop GPU, 0 %, 9 MiB, 4096 MiB"
+                        ],
+                "compute_apps":  [
+                                     "12592, C:\\Program Files\\WindowsApps\\OpenAI.Codex_26.707.3748.0_x64__2p2nqsd0c76g0\\app\\ChatGPT.exe, [N/A]"
+                                 ],
+                "available":  true
+            },
+    "suspect_policy":  "unrelated background jobs are recorded and left alone"
+}

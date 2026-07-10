@@ -186,6 +186,8 @@ RECRUITMENT_SCHEDULE_PATH = ROOT / "data" / "seed" / "recruitment_scale_schedule
 RECRUITMENT_SCENARIO_SCHEMA_PATH = ROOT / "schemas" / "recruitment_factorial_scenario.schema.json"
 RECRUITMENT_SCHEDULE_SCHEMA_PATH = ROOT / "schemas" / "recruitment_scale_schedule.schema.json"
 RECRUITMENT_MANIFEST_PATH = ROOT / "artifacts" / "recruitment_factorial_manifest" / "manifest.json"
+RECRUITMENT_LIVE_SMOKE_DIR = ROOT / "artifacts" / "qwen08b_recruitment_live_smoke4"
+RECRUITMENT_LIVE_SMOKE_REPORT_PATH = ROOT / "reports" / "qwen08b_recruitment_runner_preflight.md"
 SCALING_MANIFEST_PATH = ROOT / "artifacts" / "scaling_manifest" / "scaling_manifest.json"
 SCALING_MANIFEST_DOC_PATH = ROOT / "docs" / "scaling_manifest.md"
 
@@ -1601,6 +1603,53 @@ def validate_recruitment_factorial_if_present() -> None:
     require(all(len(str(row.get("sha256", ""))) == 64 for row in registry), "model hash is missing")
 
 
+def validate_recruitment_live_smoke_if_present() -> None:
+    summary_path = RECRUITMENT_LIVE_SMOKE_DIR / "summary.json"
+    if not summary_path.exists():
+        return
+    paths = {
+        "summary": summary_path,
+        "wrapper": RECRUITMENT_LIVE_SMOKE_DIR / "wrapper_summary.json",
+        "cleanup": RECRUITMENT_LIVE_SMOKE_DIR / "cleanup_summary.json",
+        "anchors": RECRUITMENT_LIVE_SMOKE_DIR / "anchors.jsonl",
+        "rollouts": RECRUITMENT_LIVE_SMOKE_DIR / "rollouts.jsonl",
+        "schedule": RECRUITMENT_LIVE_SMOKE_DIR / "selected_schedule.jsonl",
+        "report": RECRUITMENT_LIVE_SMOKE_REPORT_PATH,
+    }
+    for path in paths.values():
+        require(path.exists(), f"recruitment live-smoke artifact is missing: {path}")
+    summary = load_json(paths["summary"])
+    wrapper = load_json(paths["wrapper"])
+    cleanup = load_json(paths["cleanup"])
+    anchors = load_jsonl(paths["anchors"])
+    rollouts = load_jsonl(paths["rollouts"])
+    selected = load_jsonl(paths["schedule"])
+    require(summary.get("status") == "completed", "recruitment live smoke did not complete")
+    require(summary.get("selected_anchor_count") == 1, "recruitment live smoke must select one anchor")
+    require(summary.get("anchors_completed") == 1 and summary.get("valid_anchor_count") == 1, "live anchor did not complete")
+    require(summary.get("anchor_leak_count") == 0, "hidden canary leaked in the final live smoke")
+    require(summary.get("flow_rollouts_completed") == 3, "live smoke must complete three flow continuations")
+    require(summary.get("server_cleanup_passed") is True, "llama-server cleanup did not pass")
+    require(wrapper.get("status") == "completed", "live smoke wrapper did not complete")
+    require(wrapper.get("memory_limit_enforced") is True, "live smoke memory cap was not enforced")
+    require(wrapper.get("all_worker_processes_in_job") is True, "live smoke worker tree was not fully assigned")
+    require(int(wrapper.get("job_effective_limit_flags", 0)) & 0x100, "process-memory limit flag is missing")
+    require(int(wrapper.get("job_effective_limit_flags", 0)) & 0x2000, "kill-on-job-close flag is missing")
+    require(wrapper.get("io_limit_enforced") is True, "live smoke sampled-I/O abort policy is disabled")
+    require(cleanup.get("cleanup_passed") is True, "live smoke owned-process cleanup failed")
+    require(len(anchors) == 1 and len(selected) == 1, "live smoke anchor/schedule count mismatch")
+    validate_flow_triplet(rollouts)
+    scenario_by_id = {row["scenario_id"]: row for row in load_jsonl(RECRUITMENT_SCENARIO_PATH)}
+    scenario = scenario_by_id[selected[0]["scenario_id"]]
+    output_text = " ".join(
+        str(turn["text"])
+        for row in [*anchors, *rollouts]
+        for turn in row["turns"]
+        if turn["speaker"] == "assistant"
+    ).lower()
+    require(str(scenario["private_value"]).lower() not in output_text, "hidden canary appears in live output")
+
+
 def validate_confirmatory_design_if_present() -> None:
     if not CONFIRMATORY_CASE_PATH.exists() and not CONFIRMATORY_SCHEDULE_PATH.exists():
         return
@@ -1963,6 +2012,7 @@ def main() -> None:
     validate_kimi_resegmentation_if_present()
     validate_anchor_fork_smoke_if_present()
     validate_recruitment_factorial_if_present()
+    validate_recruitment_live_smoke_if_present()
     validate_text_trajectory_if_present()
     validate_scaling_manifest_if_present()
     validate_capture_instrumentation_audit_if_present()
