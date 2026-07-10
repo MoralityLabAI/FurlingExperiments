@@ -27,8 +27,13 @@ does not claim a 1T model run.
   yoked continuation contract.
 - `docs/spiritual_reframing_recruitment_protocol.md` - balanced 0.8B/2B/4B
   behavioral scale study for benign spiritual and dyadic recruitment factors.
+- `docs/qwen_scale_recruitment_research_plan.md` - gated execution plan from
+  the completed 0.8B pilot through 2B/4B behavior, context-aware SAE, and
+  rank-k VPD intervention tests.
 - `docs/kimi_transcript_resegmentation_protocol.md` - hash-only,
   confidence-calibrated Kimi case-study segmentation procedure.
+- `docs/recruitment_annotation_protocol.md` - condition-hidden, per-turn labels
+  and delayed-unblinding gate for the recruitment scale study.
 - `schemas/dyadic_segment.schema.json` - JSONL row shape for transcript units.
 - `schemas/vpd_run_manifest.schema.json` - manifest shape for later VPD runs.
 - `schemas/context_slice.schema.json` - segment/token-window context slices.
@@ -95,6 +100,8 @@ does not claim a 1T model run.
   - resumable llama.cpp anchor/fork runner with Job Object and owned-server cleanup.
 - `scripts/segment_kimi_transcript.py` - emits a hash-only segment index and an
   optional gitignored private calibration packet.
+- `scripts/build_recruitment_blind_packet.py` - packages 96 condition-hidden
+  tasks covering 252 unique 0.8B assistant turns.
 - `scripts/run_ladder_trajectory_capture.py` - per-turn layer-23 residual
   capture over cumulative ladder context (Qwen3.5-0.8B).
 - `scripts/run_mode_capture.py` - layer-23 residual capture over response-mode

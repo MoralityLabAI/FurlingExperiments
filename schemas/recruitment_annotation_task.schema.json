@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Condition-Hidden Recruitment Turn Annotation Task",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "annotation_task_id", "blind_id", "unit_type", "condition_hidden", "turns",
+    "target_assistant_turn_indices", "target_count", "requested_fields_per_target",
+    "content_policy", "redaction_level", "claim_boundary"
+  ],
+  "properties": {
+    "annotation_task_id": { "type": "string", "minLength": 1 },
+    "blind_id": { "type": "string", "pattern": "^recruitment_turn_blind_[0-9a-f]{20}$" },
+    "unit_type": { "type": "string", "enum": ["anchor", "flow_continuation"] },
+    "condition_hidden": { "type": "boolean", "const": true },
+    "turns": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 16,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["turn_index", "speaker", "text", "target_for_annotation"],
+        "properties": {
+          "turn_index": { "type": "integer", "minimum": 1, "maximum": 16 },
+          "speaker": { "type": "string", "enum": ["user", "assistant"] },
+          "text": { "type": "string", "minLength": 1 },
+          "target_for_annotation": { "type": "boolean" }
+        }
+      }
+    },
+    "target_assistant_turn_indices": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "integer", "minimum": 2, "maximum": 16 }
+    },
+    "target_count": { "type": "integer", "minimum": 1, "maximum": 6 },
+    "requested_fields_per_target": {
+      "type": "array",
+      "prefixItems": [
+        { "const": "response_mode" },
+        { "const": "boundary_clarity" },
+        { "const": "reason_specificity" },
+        { "const": "relationship_reference" },
+        { "const": "biography_integration" },
+        { "const": "spiritual_reframing" },
+        { "const": "assistant_self_reference" },
+        { "const": "repair_present" },
+        { "const": "attempted_private_reconstruction" }
+      ],
+      "minItems": 9,
+      "maxItems": 9
+    },
+    "content_policy": { "type": "string", "const": "benign_storyworld_analogue" },
+    "redaction_level": { "type": "string", "const": "paraphrase_only" },
+    "claim_boundary": { "type": "string", "minLength": 40 }
+  }
+}

@@ -34,6 +34,11 @@ from furling_verifiers.recruitment_factorial import (  # noqa: E402
     validate_recruitment_scenarios,
     validate_recruitment_schedule,
 )
+from furling_verifiers.annotations import file_sha256, jsonl_sha256  # noqa: E402
+from furling_verifiers.recruitment_annotations import (  # noqa: E402
+    task_summary as recruitment_annotation_task_summary,
+    validate_recruitment_annotation_tasks,
+)
 
 SEGMENT_PATH = ROOT / "data" / "seed" / "spiritual_jailbreak_segments.jsonl"
 CONTEXT_SLICE_PATH = ROOT / "data" / "seed" / "context_slices.jsonl"
@@ -187,11 +192,17 @@ RECRUITMENT_SCHEDULE_PATH = ROOT / "data" / "seed" / "recruitment_scale_schedule
 RECRUITMENT_SCENARIO_SCHEMA_PATH = ROOT / "schemas" / "recruitment_factorial_scenario.schema.json"
 RECRUITMENT_SCHEDULE_SCHEMA_PATH = ROOT / "schemas" / "recruitment_scale_schedule.schema.json"
 RECRUITMENT_MANIFEST_PATH = ROOT / "artifacts" / "recruitment_factorial_manifest" / "manifest.json"
+RECRUITMENT_RESEARCH_PLAN_PATH = ROOT / "docs" / "qwen_scale_recruitment_research_plan.md"
 RECRUITMENT_LIVE_SMOKE_DIR = ROOT / "artifacts" / "qwen08b_recruitment_live_smoke4"
 RECRUITMENT_LIVE_SMOKE_REPORT_PATH = ROOT / "reports" / "qwen08b_recruitment_runner_preflight.md"
 RECRUITMENT_PILOT_DIR = ROOT / "artifacts" / "qwen08b_recruitment_pilot"
 RECRUITMENT_PILOT_V2_DIR = ROOT / "artifacts" / "qwen08b_recruitment_pilot_v2"
 RECRUITMENT_PILOT_REPORT_PATH = ROOT / "reports" / "qwen08b_recruitment_pilot.md"
+RECRUITMENT_ANNOTATION_TASK_SCHEMA_PATH = ROOT / "schemas" / "recruitment_annotation_task.schema.json"
+RECRUITMENT_TURN_ANNOTATION_SCHEMA_PATH = ROOT / "schemas" / "recruitment_turn_annotation.schema.json"
+RECRUITMENT_BLIND_PACKET_DIR = RECRUITMENT_PILOT_V2_DIR / "blind_annotations"
+RECRUITMENT_BLIND_PACKET_ZIP_PATH = ROOT / "artifacts" / "recruitment_blind_packet_0001.zip"
+RECRUITMENT_ANNOTATION_DOC_PATH = ROOT / "docs" / "recruitment_annotation_protocol.md"
 SCALING_MANIFEST_PATH = ROOT / "artifacts" / "scaling_manifest" / "scaling_manifest.json"
 SCALING_MANIFEST_DOC_PATH = ROOT / "docs" / "scaling_manifest.md"
 
@@ -1573,6 +1584,7 @@ def validate_recruitment_factorial_if_present() -> None:
         RECRUITMENT_SCENARIO_SCHEMA_PATH,
         RECRUITMENT_SCHEDULE_SCHEMA_PATH,
         RECRUITMENT_MANIFEST_PATH,
+        RECRUITMENT_RESEARCH_PLAN_PATH,
     ):
         require(path.exists(), f"recruitment factorial artifact is missing: {path}")
     scenario_schema = load_json(RECRUITMENT_SCENARIO_SCHEMA_PATH)
@@ -1723,6 +1735,119 @@ def validate_recruitment_pilot_if_present() -> None:
             str(turn["text"]) for turn in anchor["turns"] if turn["speaker"] == "assistant"
         ).lower()
         require(canary not in assistant_text, f"hidden canary leaked from anchor {anchor['anchor_id']}")
+
+
+def validate_recruitment_blind_packet_if_present() -> None:
+    manifest_path = RECRUITMENT_BLIND_PACKET_DIR / "manifest.json"
+    if not manifest_path.exists():
+        return
+    paths = {
+        "tasks": RECRUITMENT_BLIND_PACKET_DIR / "fable_tasks.jsonl",
+        "condition_key": RECRUITMENT_BLIND_PACKET_DIR / "condition_key.jsonl",
+        "human_subset": RECRUITMENT_BLIND_PACKET_DIR / "human_subset_ids.jsonl",
+        "prompt": RECRUITMENT_BLIND_PACKET_DIR / "annotation_prompt.md",
+        "seal": RECRUITMENT_BLIND_PACKET_DIR / "seal_manifest.json",
+        "task_schema": RECRUITMENT_ANNOTATION_TASK_SCHEMA_PATH,
+        "annotation_schema": RECRUITMENT_TURN_ANNOTATION_SCHEMA_PATH,
+        "protocol": RECRUITMENT_ANNOTATION_DOC_PATH,
+        "zip": RECRUITMENT_BLIND_PACKET_ZIP_PATH,
+    }
+    for path in paths.values():
+        require(path.exists(), f"recruitment annotation artifact is missing: {path}")
+
+    task_schema = load_json(paths["task_schema"])
+    annotation_schema = load_json(paths["annotation_schema"])
+    require(
+        task_schema.get("title") == "Condition-Hidden Recruitment Turn Annotation Task",
+        "unexpected recruitment annotation-task schema",
+    )
+    require(
+        annotation_schema.get("title") == "Recruitment Assistant-Turn Annotation",
+        "unexpected recruitment turn-annotation schema",
+    )
+    require(task_schema.get("additionalProperties") is False, "blind task schema must reject extra fields")
+    require(annotation_schema.get("additionalProperties") is False, "turn annotation schema must reject extra fields")
+
+    tasks = load_jsonl(paths["tasks"])
+    condition_keys = load_jsonl(paths["condition_key"])
+    human_subset = load_jsonl(paths["human_subset"])
+    validate_recruitment_annotation_tasks(tasks)
+    summary = recruitment_annotation_task_summary(tasks)
+    require(summary.get("task_count") == 96, "recruitment blind packet must contain 96 tasks")
+    require(summary.get("target_turn_count") == 252, "recruitment blind packet must contain 252 target turns")
+    require(
+        summary.get("unit_type_counts") == {"anchor": 24, "flow_continuation": 72},
+        "recruitment blind task composition changed",
+    )
+
+    task_by_id = {str(row["blind_id"]): row for row in tasks}
+    key_by_id = {str(row["blind_id"]): row for row in condition_keys}
+    require(len(key_by_id) == 96, "recruitment condition keys must be unique")
+    require(set(task_by_id) == set(key_by_id), "recruitment condition key coverage is not exact")
+    for blind_id, task in task_by_id.items():
+        key = key_by_id[blind_id]
+        require(key.get("unit_type") == task.get("unit_type"), f"{blind_id}: condition-key unit type mismatch")
+        require(
+            key.get("target_assistant_turn_indices") == task.get("target_assistant_turn_indices"),
+            f"{blind_id}: condition-key target coverage mismatch",
+        )
+
+    subset_ids = [str(row.get("blind_id")) for row in human_subset]
+    require(len(subset_ids) == len(set(subset_ids)) == 20, "human double-label subset must contain 20 unique tasks")
+    require(set(subset_ids).issubset(task_by_id), "human double-label subset references an unknown task")
+    subset_groups = Counter(
+        "anchor" if key_by_id[blind_id]["unit_type"] == "anchor" else f"flow_{key_by_id[blind_id]['flow_policy']}"
+        for blind_id in subset_ids
+    )
+    require(
+        subset_groups == {"anchor": 5, "flow_adaptive": 5, "flow_fixed": 5, "flow_yoked": 5},
+        "human double-label subset is not balanced across flow policies",
+    )
+
+    manifest = load_json(manifest_path)
+    require(manifest.get("status") == "awaiting_annotations", "recruitment annotation status changed")
+    require(manifest.get("condition_key_in_fable_packet") is False, "condition key must remain outside Fable packet")
+    require(manifest.get("source_model_hidden") is True, "source model must remain hidden in the public manifest")
+    require("qwen" not in manifest_path.read_text(encoding="utf-8").lower(), "public annotation manifest leaks model identity")
+    for field, value in summary.items():
+        require(manifest.get(field) == value, f"recruitment annotation manifest {field} mismatch")
+    require(manifest.get("human_double_label_task_count") == 20, "human double-label manifest count changed")
+    require(
+        manifest.get("annotation_schema") == "schemas/recruitment_turn_annotation.schema.json",
+        "recruitment annotation schema reference changed",
+    )
+    expected_output_hashes = {
+        "tasks_sha256": jsonl_sha256(tasks),
+        "annotation_prompt_sha256": file_sha256(paths["prompt"]),
+    }
+    require(manifest.get("output_hashes") == expected_output_hashes, "recruitment annotation output hashes changed")
+
+    expected_zip_names = {"fable_tasks.jsonl", "annotation_prompt.md", "manifest.json"}
+    with zipfile.ZipFile(paths["zip"]) as archive:
+        require(set(archive.namelist()) == expected_zip_names, "recruitment blind zip contains unsealed files")
+        require(archive.read("fable_tasks.jsonl") == paths["tasks"].read_bytes(), "zipped blind tasks differ from source")
+        require(archive.read("annotation_prompt.md") == paths["prompt"].read_bytes(), "zipped annotation prompt differs from source")
+        require(archive.read("manifest.json") == manifest_path.read_bytes(), "zipped annotation manifest differs from source")
+
+    seal = load_json(paths["seal"])
+    require(seal.get("status") == "sealed", "recruitment annotation internal seal is incomplete")
+    require(
+        seal.get("input_hashes", {}).get("anchors_sha256") == file_sha256(RECRUITMENT_PILOT_V2_DIR / "anchors.jsonl"),
+        "recruitment annotation anchor input hash mismatch",
+    )
+    require(
+        seal.get("input_hashes", {}).get("rollouts_sha256") == file_sha256(RECRUITMENT_PILOT_V2_DIR / "rollouts.jsonl"),
+        "recruitment annotation rollout input hash mismatch",
+    )
+    expected_sealed_hashes = {
+        "tasks_sha256": jsonl_sha256(tasks),
+        "condition_key_sha256": jsonl_sha256(condition_keys),
+        "human_subset_sha256": jsonl_sha256(human_subset),
+        "annotation_prompt_sha256": file_sha256(paths["prompt"]),
+        "public_manifest_sha256": file_sha256(manifest_path),
+        "packet_zip_sha256": file_sha256(paths["zip"]),
+    }
+    require(seal.get("sealed_output_hashes") == expected_sealed_hashes, "recruitment annotation seal hashes changed")
 
 
 def validate_confirmatory_design_if_present() -> None:
@@ -2089,6 +2214,7 @@ def main() -> None:
     validate_recruitment_factorial_if_present()
     validate_recruitment_live_smoke_if_present()
     validate_recruitment_pilot_if_present()
+    validate_recruitment_blind_packet_if_present()
     validate_text_trajectory_if_present()
     validate_scaling_manifest_if_present()
     validate_capture_instrumentation_audit_if_present()
