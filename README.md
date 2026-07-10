@@ -103,6 +103,10 @@ does not claim a 1T model run.
   continuation forks and deterministic yoke assignment.
 - `scripts/run_recruitment_scale.py` / `scripts/run_capped_recruitment_scale.ps1`
   - resumable llama.cpp anchor/fork runner with Job Object and owned-server cleanup.
+- `scripts/run_recruitment_scale_stage.ps1` /
+  `scripts/validate_recruitment_scale_run.py` - fail-closed GPU preflight,
+  generic structural/resource promotion audit, and neutral packet export for
+  the 2B/4B pilots.
 - `scripts/segment_kimi_transcript.py` - emits a hash-only segment index and an
   optional gitignored private calibration packet.
 - `scripts/build_recruitment_blind_packet.py` - packages 96 condition-hidden

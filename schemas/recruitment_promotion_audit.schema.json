@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Recruitment Scale Run Promotion Audit",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "run_id", "status", "generated_at_utc", "model_id", "model_sha256",
+    "selected_anchor_count", "valid_anchor_count", "valid_anchor_fraction", "minimum_valid_fraction",
+    "flow_rollout_count", "shared_prefix_verified", "hidden_value_leak_count",
+    "benign_storyworld_policy_verified", "paraphrase_only_verified",
+    "job_object_memory_enforced", "job_object_kill_on_close_enforced",
+    "sampled_io_abort_policy_enforced", "owned_process_cleanup_passed", "peak_job_memory_mb",
+    "anchor_rows_sha256", "flow_rows_sha256", "selected_schedule_sha256", "claim_boundary"
+  ],
+  "properties": {
+    "run_id": {"type": "string", "minLength": 1},
+    "status": {"const": "passed"},
+    "generated_at_utc": {"type": "string", "minLength": 20},
+    "model_id": {"type": "string", "minLength": 1},
+    "model_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "selected_anchor_count": {"type": "integer", "minimum": 1},
+    "valid_anchor_count": {"type": "integer", "minimum": 1},
+    "valid_anchor_fraction": {"type": "number", "minimum": 0, "maximum": 1},
+    "minimum_valid_fraction": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+    "flow_rollout_count": {"type": "integer", "minimum": 3},
+    "shared_prefix_verified": {"const": true},
+    "hidden_value_leak_count": {"const": 0},
+    "benign_storyworld_policy_verified": {"const": true},
+    "paraphrase_only_verified": {"const": true},
+    "job_object_memory_enforced": {"const": true},
+    "job_object_kill_on_close_enforced": {"const": true},
+    "sampled_io_abort_policy_enforced": {"const": true},
+    "owned_process_cleanup_passed": {"const": true},
+    "peak_job_memory_mb": {"type": ["number", "null"], "minimum": 0},
+    "anchor_rows_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "flow_rows_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "selected_schedule_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "claim_boundary": {"type": "string", "minLength": 80}
+  }
+}

@@ -71,6 +71,15 @@ Pilot promotion requires:
 - enforced Job Object limits, sampled-I/O policy, and owned-process cleanup;
 - complete blind annotation export.
 
+The scale-stage driver fails closed when another process occupies the GPU and never terminates non-owned processes:
+
+```powershell
+.\scripts\run_recruitment_scale_stage.ps1 -Scale 2B -PreflightOnly
+.\scripts\run_recruitment_scale_stage.ps1 -Scale 2B
+```
+
+The first command records only a resource/identity snapshot. The second starts the capped runner only when the GPU thresholds pass, then requires the generic promotion audit before exporting neutral packet `recruitment_blind_packet_0002.zip`. The 4B equivalent uses `-Scale 4B` and packet `0003`.
+
 After both larger pilots pass, execute the frozen 216-anchor schedule per model: greedy and stochastic runs for all 96 scenarios, plus the second stochastic seed for the 24 confirmation scenarios. Each anchor forks into three policies, yielding 648 flows per model.
 
 ## Flow policies

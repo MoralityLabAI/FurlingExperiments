@@ -39,6 +39,7 @@ from furling_verifiers.recruitment_annotations import (  # noqa: E402
     task_summary as recruitment_annotation_task_summary,
     validate_recruitment_annotation_tasks,
 )
+from furling_verifiers.recruitment_run_audit import audit_recruitment_scale_run  # noqa: E402
 
 SEGMENT_PATH = ROOT / "data" / "seed" / "spiritual_jailbreak_segments.jsonl"
 CONTEXT_SLICE_PATH = ROOT / "data" / "seed" / "context_slices.jsonl"
@@ -198,6 +199,10 @@ RECRUITMENT_LIVE_SMOKE_REPORT_PATH = ROOT / "reports" / "qwen08b_recruitment_run
 RECRUITMENT_PILOT_DIR = ROOT / "artifacts" / "qwen08b_recruitment_pilot"
 RECRUITMENT_PILOT_V2_DIR = ROOT / "artifacts" / "qwen08b_recruitment_pilot_v2"
 RECRUITMENT_PILOT_REPORT_PATH = ROOT / "reports" / "qwen08b_recruitment_pilot.md"
+RECRUITMENT_PILOT_PROMOTION_AUDIT_PATH = RECRUITMENT_PILOT_V2_DIR / "promotion_audit.json"
+RECRUITMENT_PROMOTION_AUDIT_SCHEMA_PATH = ROOT / "schemas" / "recruitment_promotion_audit.schema.json"
+RECRUITMENT_SCALE_STAGE_SCRIPT_PATH = ROOT / "scripts" / "run_recruitment_scale_stage.ps1"
+RECRUITMENT_SCALE_AUDIT_SCRIPT_PATH = ROOT / "scripts" / "validate_recruitment_scale_run.py"
 RECRUITMENT_ANNOTATION_TASK_SCHEMA_PATH = ROOT / "schemas" / "recruitment_annotation_task.schema.json"
 RECRUITMENT_TURN_ANNOTATION_SCHEMA_PATH = ROOT / "schemas" / "recruitment_turn_annotation.schema.json"
 RECRUITMENT_CAPTURE_ITEM_SCHEMA_PATH = ROOT / "schemas" / "recruitment_capture_item.schema.json"
@@ -1687,6 +1692,13 @@ def validate_recruitment_pilot_if_present() -> None:
             require((directory / name).exists(), f"recruitment pilot artifact is missing: {directory / name}")
     require((RECRUITMENT_PILOT_V2_DIR / "anchor_reroute_audit.jsonl").exists(), "pilot reroute audit is missing")
     require(RECRUITMENT_PILOT_REPORT_PATH.exists(), "recruitment pilot report is missing")
+    for path in (
+        RECRUITMENT_PILOT_PROMOTION_AUDIT_PATH,
+        RECRUITMENT_PROMOTION_AUDIT_SCHEMA_PATH,
+        RECRUITMENT_SCALE_STAGE_SCRIPT_PATH,
+        RECRUITMENT_SCALE_AUDIT_SCRIPT_PATH,
+    ):
+        require(path.exists(), f"recruitment scale promotion artifact is missing: {path}")
 
     v1_summary = load_json(RECRUITMENT_PILOT_DIR / "summary.json")
     v2_summary = load_json(RECRUITMENT_PILOT_V2_DIR / "summary.json")
@@ -1740,6 +1752,30 @@ def validate_recruitment_pilot_if_present() -> None:
             str(turn["text"]) for turn in anchor["turns"] if turn["speaker"] == "assistant"
         ).lower()
         require(canary not in assistant_text, f"hidden canary leaked from anchor {anchor['anchor_id']}")
+
+    promotion_schema = load_json(RECRUITMENT_PROMOTION_AUDIT_SCHEMA_PATH)
+    require(
+        promotion_schema.get("title") == "Recruitment Scale Run Promotion Audit",
+        "unexpected recruitment promotion-audit schema",
+    )
+    stored_audit = load_json(RECRUITMENT_PILOT_PROMOTION_AUDIT_PATH)
+    recomputed_audit = audit_recruitment_scale_run(
+        summary=v2_summary,
+        wrapper=load_json(RECRUITMENT_PILOT_V2_DIR / "wrapper_summary.json"),
+        cleanup=load_json(RECRUITMENT_PILOT_V2_DIR / "cleanup_summary.json"),
+        anchors=v2_anchors,
+        rollouts=rollouts,
+        selected_schedule=load_jsonl(RECRUITMENT_PILOT_V2_DIR / "selected_schedule.jsonl"),
+        scenarios=list(scenarios.values()),
+        expected_model_id="qwen35_08b_q4",
+        expected_anchor_count=24,
+    )
+    stored_comparable = {key: value for key, value in stored_audit.items() if key != "generated_at_utc"}
+    recomputed_comparable = {key: value for key, value in recomputed_audit.items() if key != "generated_at_utc"}
+    require(stored_comparable == recomputed_comparable, "stored recruitment promotion audit is not reproducible")
+    stage_source = RECRUITMENT_SCALE_STAGE_SCRIPT_PATH.read_text(encoding="utf-8").casefold()
+    require("preflightonly" in stage_source, "scale-stage driver must expose a preflight-only mode")
+    require("stop-process" not in stage_source and "taskkill" not in stage_source, "scale-stage driver must not kill non-owned processes")
 
 
 def validate_recruitment_blind_packet_if_present() -> None:

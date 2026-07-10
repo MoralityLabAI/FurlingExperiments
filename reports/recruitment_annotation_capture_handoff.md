@@ -30,6 +30,8 @@ The post-trained safetensors are family-matched mechanistic candidates. Exact co
 
 At the 2026-07-10 preflight, an unrelated `Bonsai-8B` llama-server was already using most of the 4 GB GPU. It was not owned by this experiment and was left untouched. No 2B recruitment process was started. The next live run must begin with a clean GPU/process preflight and use `run_capped_recruitment_scale.ps1`; cleanup remains restricted to run-owned PIDs.
 
+`run_recruitment_scale_stage.ps1 -Scale 2B -PreflightOnly` was exercised in this state. It recorded `resource_busy` at 2,908 MiB used / 1,057 MiB free, started no process, terminated no process, and left the existing llama-server PID unchanged. The same driver will run the capped pilot, generic promotion audit, and neutral packet `0002` when the resource gate passes.
+
 ## Next execution
 
 1. Complete the 252-row Fable file and the sealed human subset.
