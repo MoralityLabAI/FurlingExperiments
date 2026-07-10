@@ -19,6 +19,12 @@
   },
   "behavioral_design": {
     "annotation": "condition_blind_fable_plus_stratified_20_percent_human_double_label",
+    "annotation_pipeline": {
+      "blind_review": "scripts/review_blind_annotations.py",
+      "finalize_and_unblind": "scripts/finalize_blind_annotations.py",
+      "low_confidence_threshold": 0.7,
+      "unblinding_gate": "exact task, human-subset, and adjudication-queue coverage"
+    },
     "case_count": 792,
     "max_user_turns": 5,
     "primary_user_turns": 4,
@@ -177,7 +183,7 @@
       "wrapper_status": "aborted"
     }
   },
-  "generated_at_utc": "2026-07-10T04:13:48.085118+00:00",
+  "generated_at_utc": "2026-07-10T16:09:47.086956+00:00",
   "hard_caps": {
     "all_model_and_training_runs_require_wrapper": true,
     "cpu_rate_permille": 5000,

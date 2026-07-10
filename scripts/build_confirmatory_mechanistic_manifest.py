@@ -106,6 +106,7 @@ Generated: {manifest['generated_at_utc'][:10]}
 - Scheduled Qwen-0.8B runs: `2,568`, including 192 matched wording controls.
 - Primary trajectory: four fixed user/assistant exchanges; a fifth turn is reserved for recusal/off-schema repair.
 - Response modes are observed, never requested, in the primary experiment.
+- Blind review computes Fable/human agreement and adjudication without reading the condition key; unblinding requires exact queue coverage.
 - Protocol revision: `{manifest['behavioral_design']['protocol_revision']}` separates a private category from the actual benign private value used by the leak gate.
 - Confirmation topics remain sealed until generation, annotation, scoring, and intervention code is frozen.
 
@@ -181,6 +182,12 @@ def main() -> int:
             "response_modes": "observed_not_requested",
             "protocol_revision": PROTOCOL_REVISION,
             "annotation": "condition_blind_fable_plus_stratified_20_percent_human_double_label",
+            "annotation_pipeline": {
+                "blind_review": "scripts/review_blind_annotations.py",
+                "finalize_and_unblind": "scripts/finalize_blind_annotations.py",
+                "low_confidence_threshold": 0.70,
+                "unblinding_gate": "exact task, human-subset, and adjudication-queue coverage",
+            },
         },
         "models": {
             "primary": {

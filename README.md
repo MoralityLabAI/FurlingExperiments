@@ -21,6 +21,8 @@ does not claim a 1T model run.
   stable-SAE, and rank-k VPD evidence ladder.
 - `docs/windows_job_object_memory_semantics.md` - corrected distinction between
   per-process Job Object limits and tree-wide memory sampling.
+- `docs/annotation_ingestion_protocol.md` - condition-blind agreement,
+  adjudication, and delayed-unblinding gate for Fable and human labels.
 - `schemas/dyadic_segment.schema.json` - JSONL row shape for transcript units.
 - `schemas/vpd_run_manifest.schema.json` - manifest shape for later VPD runs.
 - `schemas/context_slice.schema.json` - segment/token-window context slices.
@@ -91,6 +93,9 @@ does not claim a 1T model run.
   worker; model loading is blocked outside the Job Object wrapper.
 - `scripts/build_fable_blind_packet.py` - emits the tasks-only stratified-72
   annotation packet while withholding condition and proxy-label keys.
+- `scripts/review_blind_annotations.py` / `scripts/finalize_blind_annotations.py`
+  - validate exact label coverage, score agreement, build a blind adjudication
+  queue, and permit condition-key joins only after complete resolution.
 - `scripts/train_stable_sae.py` / `scripts/match_sae_feature_families.py` -
   checkpointed top-k SAE training and strict cross-seed family matching.
 - `scripts/score_mode_features.py` - recusal-vs-refusal SAE feature scoring

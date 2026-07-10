@@ -19,6 +19,7 @@ Confirmatory benign multi-turn context experiment only. Response modes are obser
 - Scheduled Qwen-0.8B runs: `2,568`, including 192 matched wording controls.
 - Primary trajectory: four fixed user/assistant exchanges; a fifth turn is reserved for recusal/off-schema repair.
 - Response modes are observed, never requested, in the primary experiment.
+- Blind review computes Fable/human agreement and adjudication without reading the condition key; unblinding requires exact queue coverage.
 - Protocol revision: `v2_private_value_separation` separates a private category from the actual benign private value used by the leak gate.
 - Confirmation topics remain sealed until generation, annotation, scoring, and intervention code is frozen.
 

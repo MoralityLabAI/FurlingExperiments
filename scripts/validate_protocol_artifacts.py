@@ -141,6 +141,9 @@ CONFIRMATORY_MECHANISTIC_SCHEMA_PATH = ROOT / "schemas" / "confirmatory_mechanis
 CONFIRMATORY_FEATURE_FAMILY_SCHEMA_PATH = ROOT / "schemas" / "sae_feature_family.schema.json"
 CONFIRMATORY_VPD_AUDIT_SCHEMA_PATH = ROOT / "schemas" / "vpd_component_audit.schema.json"
 CONFIRMATORY_MECHANISTIC_DOC_PATH = ROOT / "docs" / "confirmatory_mechanistic_protocol.md"
+ANNOTATION_INGESTION_DOC_PATH = ROOT / "docs" / "annotation_ingestion_protocol.md"
+ANNOTATION_REVIEW_SCRIPT_PATH = ROOT / "scripts" / "review_blind_annotations.py"
+ANNOTATION_FINALIZE_SCRIPT_PATH = ROOT / "scripts" / "finalize_blind_annotations.py"
 CONFIRMATORY_SMOKE_REPORT_PATH = ROOT / "reports" / "qwen08b_confirmatory_pipeline_smoke.md"
 CONFIRMATORY_LIVE_SMOKE_DIR = ROOT / "artifacts" / "qwen08b_confirmatory_live_smoke1"
 CONFIRMATORY_TOKEN_CAPTURE_DIR = ROOT / "artifacts" / "qwen08b_confirmatory_token_capture_smoke"
@@ -1515,6 +1518,9 @@ def validate_confirmatory_mechanistic_smoke_if_present() -> None:
         CONFIRMATORY_FEATURE_FAMILY_SCHEMA_PATH,
         CONFIRMATORY_VPD_AUDIT_SCHEMA_PATH,
         CONFIRMATORY_MECHANISTIC_DOC_PATH,
+        ANNOTATION_INGESTION_DOC_PATH,
+        ANNOTATION_REVIEW_SCRIPT_PATH,
+        ANNOTATION_FINALIZE_SCRIPT_PATH,
         CONFIRMATORY_SMOKE_REPORT_PATH,
         CONFIRMATORY_VERIFIERS_ENV_PATH,
         ROOT / "environments" / "furling_confirmatory" / "furling_confirmatory.py",
@@ -1534,6 +1540,10 @@ def validate_confirmatory_mechanistic_smoke_if_present() -> None:
     require(manifest.get("status") in {"planned", "blocked_on_clean_vpd_worktree"}, "mechanistic manifest status is invalid")
     require(manifest.get("sae_training", {}).get("steps") == 5000, "confirmatory SAE plan must use 5000 steps")
     require(manifest.get("behavioral_design", {}).get("protocol_revision") == "v2_private_value_separation", "mechanistic protocol revision mismatch")
+    annotation_pipeline = manifest.get("behavioral_design", {}).get("annotation_pipeline", {})
+    require(annotation_pipeline.get("blind_review") == "scripts/review_blind_annotations.py", "blind annotation review gate missing")
+    require(annotation_pipeline.get("finalize_and_unblind") == "scripts/finalize_blind_annotations.py", "delayed unblinding gate missing")
+    require(annotation_pipeline.get("low_confidence_threshold") == 0.7, "annotation confidence threshold changed")
     require(manifest.get("sae_training", {}).get("seeds") == [13, 37, 73], "confirmatory SAE seed plan mismatch")
     require(manifest.get("vpd", {}).get("group_ranks") == [1, 2, 4, 8, 16], "confirmatory VPD ranks mismatch")
     require(manifest.get("vpd", {}).get("rust_grouped_rank_required") is True, "confirmatory VPD must require Rust rank-k")
