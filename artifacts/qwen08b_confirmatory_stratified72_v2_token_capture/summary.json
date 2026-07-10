@@ -1,0 +1,9 @@
+{
+  "claim_boundary": "Run failed before usable self-mode rollout activation claims.",
+  "error": "RuntimeError('CUDA error: out of memory\\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\\n')",
+  "error_type": "RuntimeError",
+  "generated_at_utc": "2026-07-10T01:33:59.465905+00:00",
+  "model_path": "D:\\Research_Engine\\models\\Qwen3.5\\Qwen3.5-0.8B-Instruct",
+  "run_id": "qwen08b_confirmatory_stratified72_v2_token_capture_0001",
+  "status": "failed"
+}

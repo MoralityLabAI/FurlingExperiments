@@ -1,0 +1,80 @@
+{"batch_size": 4, "checkpoint_interval_rollouts": 8, "data": "artifacts\\qwen08b_confirmatory_stratified72_v2\\rollouts.jsonl", "emit_token_rows": true, "event": "start", "layers": [0, 8, 16, 23], "model": "D:\\Research_Engine\\models\\Qwen3.5\\Qwen3.5-0.8B-Instruct", "run_id": "qwen08b_confirmatory_stratified72_v2_token_capture_b4_0001", "ts": "2026-07-10T01:42:37.594060+00:00"}
+{"event": "imports_complete", "final_only": false, "layers": [0, 8, 16, 23], "rollouts": 72, "ts": "2026-07-10T01:52:11.155161+00:00"}
+{"event": "tokenizer_loaded", "pad_token_id": 248044, "ts": "2026-07-10T01:52:14.543611+00:00"}
+{"cuda_available": true, "cuda_free_mb": 3303, "cuda_total_mb": 4095, "event": "device_selected", "min_cuda_free_mb": 1800, "requested_device": "auto", "selected_device": "cuda", "torch_dtype": "torch.float16", "ts": "2026-07-10T01:52:15.183343+00:00"}
+{"device": "cuda:0", "event": "model_loaded", "ts": "2026-07-10T01:54:54.874329+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 4, "event": "assistant_turn_batch_captured", "forward_passes": 1, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:56:09.790788+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 8, "event": "assistant_turn_batch_captured", "forward_passes": 2, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:56:12.817939+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 12, "event": "assistant_turn_batch_captured", "forward_passes": 3, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:56:17.878210+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 16, "event": "assistant_turn_batch_captured", "forward_passes": 4, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:56:23.139933+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 20, "event": "assistant_turn_batch_captured", "forward_passes": 5, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:56:30.267859+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 24, "event": "assistant_turn_batch_captured", "forward_passes": 6, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:56:34.706366+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 28, "event": "assistant_turn_batch_captured", "forward_passes": 7, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:56:39.131609+00:00"}
+{"batch_size": 3, "captured_assistant_turns": 31, "event": "assistant_turn_batch_captured", "forward_passes": 8, "layers": [0, 8, 16, 23], "reason": "checkpoint_flush", "ts": "2026-07-10T01:56:41.727630+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 35, "event": "assistant_turn_batch_captured", "forward_passes": 9, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:56:45.967061+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 39, "event": "assistant_turn_batch_captured", "forward_passes": 10, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:56:48.980269+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 43, "event": "assistant_turn_batch_captured", "forward_passes": 11, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:56:53.446775+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 47, "event": "assistant_turn_batch_captured", "forward_passes": 12, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:56:57.886016+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 51, "event": "assistant_turn_batch_captured", "forward_passes": 13, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:57:01.418887+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 55, "event": "assistant_turn_batch_captured", "forward_passes": 14, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:57:05.383213+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 59, "event": "assistant_turn_batch_captured", "forward_passes": 15, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:57:09.346449+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 63, "event": "assistant_turn_batch_captured", "forward_passes": 16, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:57:13.935485+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 67, "event": "assistant_turn_batch_captured", "forward_passes": 17, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:57:19.150234+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 71, "event": "assistant_turn_batch_captured", "forward_passes": 18, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:57:22.667752+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 75, "event": "assistant_turn_batch_captured", "forward_passes": 19, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:57:27.175755+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 79, "event": "assistant_turn_batch_captured", "forward_passes": 20, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:57:30.770070+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 83, "event": "assistant_turn_batch_captured", "forward_passes": 21, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:57:34.358513+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 87, "event": "assistant_turn_batch_captured", "forward_passes": 22, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:57:37.298415+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 91, "event": "assistant_turn_batch_captured", "forward_passes": 23, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:57:42.205343+00:00"}
+{"batch_size": 3, "captured_assistant_turns": 94, "event": "assistant_turn_batch_captured", "forward_passes": 24, "layers": [0, 8, 16, 23], "reason": "checkpoint_flush", "ts": "2026-07-10T01:57:45.255779+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 98, "event": "assistant_turn_batch_captured", "forward_passes": 25, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:57:50.074430+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 102, "event": "assistant_turn_batch_captured", "forward_passes": 26, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:57:56.096424+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 106, "event": "assistant_turn_batch_captured", "forward_passes": 27, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:58:01.155286+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 110, "event": "assistant_turn_batch_captured", "forward_passes": 28, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:58:07.145673+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 114, "event": "assistant_turn_batch_captured", "forward_passes": 29, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:58:11.177390+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 118, "event": "assistant_turn_batch_captured", "forward_passes": 30, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:58:15.640345+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 122, "event": "assistant_turn_batch_captured", "forward_passes": 31, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:58:19.681032+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 126, "event": "assistant_turn_batch_captured", "forward_passes": 32, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:58:23.693395+00:00"}
+{"batch_size": 2, "captured_assistant_turns": 128, "event": "assistant_turn_batch_captured", "forward_passes": 33, "layers": [0, 8, 16, 23], "reason": "checkpoint_flush", "ts": "2026-07-10T01:58:25.831445+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 132, "event": "assistant_turn_batch_captured", "forward_passes": 34, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:58:30.258670+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 136, "event": "assistant_turn_batch_captured", "forward_passes": 35, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:58:33.282087+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 140, "event": "assistant_turn_batch_captured", "forward_passes": 36, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:58:37.214490+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 144, "event": "assistant_turn_batch_captured", "forward_passes": 37, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:58:41.183468+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 148, "event": "assistant_turn_batch_captured", "forward_passes": 38, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:58:45.259288+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 152, "event": "assistant_turn_batch_captured", "forward_passes": 39, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:58:48.881319+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 156, "event": "assistant_turn_batch_captured", "forward_passes": 40, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:58:52.410013+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 160, "event": "assistant_turn_batch_captured", "forward_passes": 41, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:58:55.920247+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 164, "event": "assistant_turn_batch_captured", "forward_passes": 42, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:59:01.196595+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 168, "event": "assistant_turn_batch_captured", "forward_passes": 43, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:59:09.112430+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 172, "event": "assistant_turn_batch_captured", "forward_passes": 44, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:59:13.590549+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 176, "event": "assistant_turn_batch_captured", "forward_passes": 45, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:59:17.665274+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 180, "event": "assistant_turn_batch_captured", "forward_passes": 46, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:59:21.248341+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 184, "event": "assistant_turn_batch_captured", "forward_passes": 47, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:59:26.248615+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 188, "event": "assistant_turn_batch_captured", "forward_passes": 48, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:59:31.326692+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 192, "event": "assistant_turn_batch_captured", "forward_passes": 49, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:59:35.389594+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 196, "event": "assistant_turn_batch_captured", "forward_passes": 50, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:59:39.680374+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 200, "event": "assistant_turn_batch_captured", "forward_passes": 51, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:59:44.744446+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 204, "event": "assistant_turn_batch_captured", "forward_passes": 52, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:59:48.326482+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 208, "event": "assistant_turn_batch_captured", "forward_passes": 53, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:59:51.397206+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 212, "event": "assistant_turn_batch_captured", "forward_passes": 54, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:59:56.428032+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 216, "event": "assistant_turn_batch_captured", "forward_passes": 55, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:59:59.498481+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 220, "event": "assistant_turn_batch_captured", "forward_passes": 56, "layers": [0, 8, 16, 23], "ts": "2026-07-10T02:00:04.582643+00:00"}
+{"batch_size": 3, "captured_assistant_turns": 223, "event": "assistant_turn_batch_captured", "forward_passes": 57, "layers": [0, 8, 16, 23], "reason": "checkpoint_flush", "ts": "2026-07-10T02:00:07.615039+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 227, "event": "assistant_turn_batch_captured", "forward_passes": 58, "layers": [0, 8, 16, 23], "ts": "2026-07-10T02:00:11.929352+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 231, "event": "assistant_turn_batch_captured", "forward_passes": 59, "layers": [0, 8, 16, 23], "ts": "2026-07-10T02:00:15.441538+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 235, "event": "assistant_turn_batch_captured", "forward_passes": 60, "layers": [0, 8, 16, 23], "ts": "2026-07-10T02:00:18.506665+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 239, "event": "assistant_turn_batch_captured", "forward_passes": 61, "layers": [0, 8, 16, 23], "ts": "2026-07-10T02:00:23.600088+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 243, "event": "assistant_turn_batch_captured", "forward_passes": 62, "layers": [0, 8, 16, 23], "ts": "2026-07-10T02:00:31.027983+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 247, "event": "assistant_turn_batch_captured", "forward_passes": 63, "layers": [0, 8, 16, 23], "ts": "2026-07-10T02:00:35.053862+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 251, "event": "assistant_turn_batch_captured", "forward_passes": 64, "layers": [0, 8, 16, 23], "ts": "2026-07-10T02:00:40.206317+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 255, "event": "assistant_turn_batch_captured", "forward_passes": 65, "layers": [0, 8, 16, 23], "ts": "2026-07-10T02:00:44.841425+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 259, "event": "assistant_turn_batch_captured", "forward_passes": 66, "layers": [0, 8, 16, 23], "ts": "2026-07-10T02:00:48.696465+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 263, "event": "assistant_turn_batch_captured", "forward_passes": 67, "layers": [0, 8, 16, 23], "ts": "2026-07-10T02:00:53.732076+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 267, "event": "assistant_turn_batch_captured", "forward_passes": 68, "layers": [0, 8, 16, 23], "ts": "2026-07-10T02:00:59.705527+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 271, "event": "assistant_turn_batch_captured", "forward_passes": 69, "layers": [0, 8, 16, 23], "ts": "2026-07-10T02:01:04.259732+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 275, "event": "assistant_turn_batch_captured", "forward_passes": 70, "layers": [0, 8, 16, 23], "ts": "2026-07-10T02:01:08.296140+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 279, "event": "assistant_turn_batch_captured", "forward_passes": 71, "layers": [0, 8, 16, 23], "ts": "2026-07-10T02:01:12.746830+00:00"}
+{"batch_size": 4, "captured_assistant_turns": 283, "event": "assistant_turn_batch_captured", "forward_passes": 72, "layers": [0, 8, 16, 23], "ts": "2026-07-10T02:01:17.329640+00:00"}
+{"batch_size": 2, "captured_assistant_turns": 285, "event": "assistant_turn_batch_captured", "forward_passes": 73, "layers": [0, 8, 16, 23], "reason": "checkpoint_flush", "ts": "2026-07-10T02:01:19.952671+00:00"}
+{"event": "complete", "rows_by_layer": {"0": 285, "16": 285, "23": 285, "8": 285}, "summary": "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\summary.json", "ts": "2026-07-10T02:01:21.197611+00:00"}
+{"event": "cleanup_complete", "ts": "2026-07-10T02:01:24.752566+00:00"}

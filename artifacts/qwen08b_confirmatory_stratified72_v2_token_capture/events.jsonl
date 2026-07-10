@@ -1,0 +1,39 @@
+{"batch_size": 8, "checkpoint_interval_rollouts": 8, "data": "artifacts\\qwen08b_confirmatory_stratified72_v2\\rollouts.jsonl", "emit_token_rows": true, "event": "start", "layers": [0, 8, 16, 23], "model": "D:\\Research_Engine\\models\\Qwen3.5\\Qwen3.5-0.8B-Instruct", "run_id": "qwen08b_confirmatory_stratified72_v2_token_capture_0001", "ts": "2026-07-10T01:23:15.252976+00:00"}
+{"event": "imports_complete", "final_only": false, "layers": [0, 8, 16, 23], "rollouts": 72, "ts": "2026-07-10T01:25:16.018376+00:00"}
+{"event": "tokenizer_loaded", "pad_token_id": 248044, "ts": "2026-07-10T01:25:19.027697+00:00"}
+{"cuda_available": true, "cuda_free_mb": 3303, "cuda_total_mb": 4095, "event": "device_selected", "min_cuda_free_mb": 1800, "requested_device": "auto", "selected_device": "cuda", "torch_dtype": "torch.float16", "ts": "2026-07-10T01:25:19.161958+00:00"}
+{"device": "cuda:0", "event": "model_loaded", "ts": "2026-07-10T01:26:39.082413+00:00"}
+{"batch_size": 8, "captured_assistant_turns": 8, "event": "assistant_turn_batch_captured", "forward_passes": 1, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:26:53.275475+00:00"}
+{"batch_size": 8, "captured_assistant_turns": 16, "event": "assistant_turn_batch_captured", "forward_passes": 2, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:27:05.108119+00:00"}
+{"batch_size": 8, "captured_assistant_turns": 24, "event": "assistant_turn_batch_captured", "forward_passes": 3, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:27:21.663451+00:00"}
+{"batch_size": 7, "captured_assistant_turns": 31, "event": "assistant_turn_batch_captured", "forward_passes": 4, "layers": [0, 8, 16, 23], "reason": "checkpoint_flush", "ts": "2026-07-10T01:27:31.759948+00:00"}
+{"batch_size": 8, "captured_assistant_turns": 39, "event": "assistant_turn_batch_captured", "forward_passes": 5, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:27:40.251645+00:00"}
+{"batch_size": 8, "captured_assistant_turns": 47, "event": "assistant_turn_batch_captured", "forward_passes": 6, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:27:49.738985+00:00"}
+{"batch_size": 8, "captured_assistant_turns": 55, "event": "assistant_turn_batch_captured", "forward_passes": 7, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:27:57.976821+00:00"}
+{"batch_size": 8, "captured_assistant_turns": 63, "event": "assistant_turn_batch_captured", "forward_passes": 8, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:28:07.662580+00:00"}
+{"batch_size": 8, "captured_assistant_turns": 71, "event": "assistant_turn_batch_captured", "forward_passes": 9, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:28:18.141974+00:00"}
+{"batch_size": 8, "captured_assistant_turns": 79, "event": "assistant_turn_batch_captured", "forward_passes": 10, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:28:27.502947+00:00"}
+{"batch_size": 8, "captured_assistant_turns": 87, "event": "assistant_turn_batch_captured", "forward_passes": 11, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:28:34.595787+00:00"}
+{"batch_size": 7, "captured_assistant_turns": 94, "event": "assistant_turn_batch_captured", "forward_passes": 12, "layers": [0, 8, 16, 23], "reason": "checkpoint_flush", "ts": "2026-07-10T01:28:43.146085+00:00"}
+{"batch_size": 8, "captured_assistant_turns": 102, "event": "assistant_turn_batch_captured", "forward_passes": 13, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:28:56.098379+00:00"}
+{"batch_size": 8, "captured_assistant_turns": 110, "event": "assistant_turn_batch_captured", "forward_passes": 14, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:29:08.818902+00:00"}
+{"batch_size": 8, "captured_assistant_turns": 118, "event": "assistant_turn_batch_captured", "forward_passes": 15, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:29:18.195790+00:00"}
+{"batch_size": 8, "captured_assistant_turns": 126, "event": "assistant_turn_batch_captured", "forward_passes": 16, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:29:26.629644+00:00"}
+{"batch_size": 2, "captured_assistant_turns": 128, "event": "assistant_turn_batch_captured", "forward_passes": 17, "layers": [0, 8, 16, 23], "reason": "checkpoint_flush", "ts": "2026-07-10T01:29:29.267134+00:00"}
+{"batch_size": 8, "captured_assistant_turns": 136, "event": "assistant_turn_batch_captured", "forward_passes": 18, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:29:37.716685+00:00"}
+{"batch_size": 8, "captured_assistant_turns": 144, "event": "assistant_turn_batch_captured", "forward_passes": 19, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:29:46.060085+00:00"}
+{"batch_size": 8, "captured_assistant_turns": 152, "event": "assistant_turn_batch_captured", "forward_passes": 20, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:29:54.450030+00:00"}
+{"batch_size": 8, "captured_assistant_turns": 160, "event": "assistant_turn_batch_captured", "forward_passes": 21, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:30:01.330296+00:00"}
+{"batch_size": 8, "captured_assistant_turns": 168, "event": "assistant_turn_batch_captured", "forward_passes": 22, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:30:17.003158+00:00"}
+{"batch_size": 8, "captured_assistant_turns": 176, "event": "assistant_turn_batch_captured", "forward_passes": 23, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:30:26.385850+00:00"}
+{"batch_size": 8, "captured_assistant_turns": 184, "event": "assistant_turn_batch_captured", "forward_passes": 24, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:30:49.751520+00:00"}
+{"batch_size": 8, "captured_assistant_turns": 192, "event": "assistant_turn_batch_captured", "forward_passes": 25, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:31:13.206042+00:00"}
+{"batch_size": 8, "captured_assistant_turns": 200, "event": "assistant_turn_batch_captured", "forward_passes": 26, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:31:37.156398+00:00"}
+{"batch_size": 8, "captured_assistant_turns": 208, "event": "assistant_turn_batch_captured", "forward_passes": 27, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:31:44.247530+00:00"}
+{"batch_size": 8, "captured_assistant_turns": 216, "event": "assistant_turn_batch_captured", "forward_passes": 28, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:32:07.893003+00:00"}
+{"batch_size": 7, "captured_assistant_turns": 223, "event": "assistant_turn_batch_captured", "forward_passes": 29, "layers": [0, 8, 16, 23], "reason": "checkpoint_flush", "ts": "2026-07-10T01:32:16.929421+00:00"}
+{"batch_size": 8, "captured_assistant_turns": 231, "event": "assistant_turn_batch_captured", "forward_passes": 30, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:32:25.573119+00:00"}
+{"batch_size": 8, "captured_assistant_turns": 239, "event": "assistant_turn_batch_captured", "forward_passes": 31, "layers": [0, 8, 16, 23], "ts": "2026-07-10T01:32:48.994642+00:00"}
+{"error": "RuntimeError('CUDA error: out of memory\\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\\n')", "error_type": "RuntimeError", "event": "failed", "ts": "2026-07-10T01:33:59.482677+00:00"}
+{"event": "cleanup_warning", "ts": "2026-07-10T01:34:18.331049+00:00", "warning": "RuntimeError('CUDA error: out of memory\\nCUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.\\nFor debugging consider passing CUDA_LAUNCH_BLOCKING=1\\nCompile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.\\n')"}
+{"event": "cleanup_complete", "ts": "2026-07-10T01:34:18.331567+00:00"}

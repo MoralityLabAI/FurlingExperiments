@@ -122,6 +122,8 @@ does not claim a 1T model run.
   corrected revision-2 eight-rollout gate, and four-layer token capture.
 - `reports/qwen08b_confirmatory_live_timing64.md` - corrected 64-rollout
   discovery gate, blind annotation packet, and sub-threshold four-layer capture.
+- `reports/qwen08b_confirmatory_stratified72.md` - topic/condition-stratified
+  discovery gate, ambiguous-mode annotation packet, and safe batch-4 capture.
 - `reports/refusal_recusal_scaling_proposal.md` - house-register summary tying
   response-mode eval, controls, trajectory battery, and scaling manifest.
 - `scripts/run_capped_ladder_trajectory_capture.ps1` /

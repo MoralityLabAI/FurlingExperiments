@@ -21,7 +21,10 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def _human_subset(keys: list[dict[str, object]], fraction: float) -> list[str]:
+AMBIGUOUS_ROUTER_CLASSES = {"recusal", "off_schema", "correction", "apology"}
+
+
+def _human_subset(keys: list[dict[str, object]], fraction: float) -> tuple[list[str], list[str]]:
     if not 0.0 < fraction <= 1.0:
         raise ValueError("human_fraction must be in (0, 1]")
     strata: dict[tuple[str, str, str], list[dict[str, object]]] = defaultdict(list)
@@ -35,7 +38,12 @@ def _human_subset(keys: list[dict[str, object]], fraction: float) -> list[str]:
         )
         count = max(1, round(len(ranked) * fraction))
         selected.extend(str(row["blind_id"]) for row in ranked[:count])
-    return sorted(set(selected))
+    mandatory = sorted(
+        str(row["blind_id"])
+        for row in keys
+        if str(row.get("router_response_class")) in AMBIGUOUS_ROUTER_CLASSES
+    )
+    return sorted(set(selected).union(mandatory)), mandatory
 
 
 def main() -> int:
@@ -50,7 +58,7 @@ def main() -> int:
         leaked = forbidden.intersection(task)
         if leaked:
             raise ValueError(f"blind task leaks condition fields: {sorted(leaked)}")
-    human_ids = _human_subset(keys, args.human_fraction)
+    human_ids, mandatory_ids = _human_subset(keys, args.human_fraction)
     args.out_dir.mkdir(parents=True, exist_ok=True)
     task_path = args.out_dir / "fable_tasks.jsonl"
     key_path = args.out_dir / "condition_key.jsonl"
@@ -71,6 +79,8 @@ def main() -> int:
             "condition_key_count": len(keys),
             "human_fraction_requested": args.human_fraction,
             "human_subset_count": len(human_ids),
+            "mandatory_ambiguous_router_count": len(mandatory_ids),
+            "mandatory_ambiguous_router_classes": sorted(AMBIGUOUS_ROUTER_CLASSES),
             "condition_key_separated": True,
             "outputs": {
                 "fable_tasks": str(task_path),

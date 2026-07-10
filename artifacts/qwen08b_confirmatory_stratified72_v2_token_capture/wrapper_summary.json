@@ -1,0 +1,21 @@
+﻿{
+    "stderr":  "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture\\worker.stderr.log",
+    "worker_summary":  "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture\\summary.json",
+    "steps_completed":  null,
+    "generated_at_utc":  "2026-07-10T01:40:18.4873098Z",
+    "elapsed_seconds":  1022.789,
+    "pid_file":  "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture\\owned_pids.json",
+    "memory_limit_mb":  2048,
+    "io_limit_note":  "Windows Job Object wrapper hard-enforces memory and CPU; IO is recorded as a declared cap but not hard-enforced in this v1 wrapper.",
+    "avg_ram_mb":  1784.394,
+    "peak_ram_mb":  7138.695,
+    "cpu_pct":  10.18,
+    "run_id":  "qwen08b_confirmatory_stratified72_v2_token_capture_0001",
+    "io_limit_enforced":  false,
+    "io_limit_mb_s":  50,
+    "stdout":  "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture\\worker.stdout.log",
+    "peak_io_mb_s":  14.436,
+    "status":  "aborted",
+    "abort_reason":  "nonzero_exit_or_cap_termination",
+    "cpu_rate_permille":  5000
+}

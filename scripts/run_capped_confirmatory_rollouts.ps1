@@ -11,6 +11,8 @@ param(
   [ValidateSet("hf", "scripted")][string]$Backend = "hf",
   [ValidateSet("discovery", "validation", "confirmation")][string]$Split = "discovery",
   [ValidateSet("core", "wording_challenge", "all")][string]$ScheduleFamily = "core",
+  [ValidateSet("prefix", "stratified")][string]$SelectionStrategy = "prefix",
+  [int]$SelectionSeed = 20260709,
   [int]$LimitRows = 8,
   [int]$CheckpointInterval = 8,
   [int]$MaxLength = 2048,
@@ -32,6 +34,8 @@ $ExtraArgs = @(
   "--backend", $Backend,
   "--split", $Split,
   "--schedule-family", $ScheduleFamily,
+  "--selection-strategy", $SelectionStrategy,
+  "--selection-seed", [string]$SelectionSeed,
   "--checkpoint-interval", [string]$CheckpointInterval,
   "--max-new-tokens", [string]$MaxNewTokens,
   "--device", $Device

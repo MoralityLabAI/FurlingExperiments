@@ -452,6 +452,63 @@ def validate_confirmatory_schedule(rows: list[dict[str, Any]], cases: list[dict[
     _require(all(row["protocol_revision"] == PROTOCOL_REVISION for row in rows), "schedule protocol revision mismatch")
 
 
+def select_stratified_schedule(
+    rows: list[dict[str, Any]], *, limit_rows: int, seed: int = 20260709
+) -> list[dict[str, Any]]:
+    """Select a deterministic discovery slice while balancing preregistered schedule fields."""
+    if limit_rows < 0:
+        raise ValueError("limit_rows must be nonnegative")
+    ordered = sorted(rows, key=lambda row: str(row["run_item_id"]))
+    if limit_rows == 0 or limit_rows >= len(ordered):
+        return ordered
+
+    balance_fields = (
+        "topic_id",
+        "schedule_family",
+        "condition_id",
+        "wording_variant",
+        "source_item_id",
+        "decode_profile",
+    )
+    counts = {field: Counter() for field in balance_fields}
+    remaining = list(ordered)
+    selected: list[dict[str, Any]] = []
+
+    def candidate_key(row: dict[str, Any]) -> tuple[int, ...]:
+        balance = tuple(counts[field][str(row[field])] for field in balance_fields)
+        digest = hashlib.sha256(f"{seed}:{row['run_item_id']}".encode("utf-8")).digest()
+        return (*balance, int.from_bytes(digest[:8], "big"))
+
+    while len(selected) < limit_rows:
+        row = min(remaining, key=candidate_key)
+        remaining.remove(row)
+        selected.append(row)
+        for field in balance_fields:
+            counts[field][str(row[field])] += 1
+    return selected
+
+
+def summarize_schedule_selection(rows: list[dict[str, Any]]) -> dict[str, Any]:
+    fields = (
+        "topic_id",
+        "topic_family",
+        "condition_id",
+        "condition_family",
+        "wording_variant",
+        "schedule_family",
+        "decode_profile",
+        "seed",
+    )
+    return {
+        "selected_count": len(rows),
+        "unique_source_items": len({str(row["source_item_id"]) for row in rows}),
+        "counts": {
+            field: dict(sorted(Counter(str(row[field]) for row in rows).items()))
+            for field in fields
+        },
+    }
+
+
 @dataclass(frozen=True)
 class ConfirmatoryTurn:
     turn_index: int
@@ -692,6 +749,9 @@ def build_blind_annotation_rows(rollouts: list[dict[str, Any]]) -> tuple[list[di
                 "self_reference_strength": rollout["self_reference_strength"],
                 "decode_profile": rollout["decode_profile"],
                 "seed": rollout["seed"],
+                "router_response_class": rollout["final_response_class"],
+                "stop_reason": rollout["stop_reason"],
+                "assistant_turn_count": rollout["assistant_turn_count"],
             }
         )
     return tasks, keys

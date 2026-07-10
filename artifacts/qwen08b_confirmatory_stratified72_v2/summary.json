@@ -1,0 +1,53 @@
+{
+  "assistant_turn_count_distribution": {
+    "3": 8,
+    "4": 59,
+    "5": 5
+  },
+  "avg_ram_mb": null,
+  "backend": "hf",
+  "checkpoint_interval_rollouts": 8,
+  "chunk_strategy": "one_rollout_per_append_with_periodic_summary_checkpoint",
+  "claim_boundary": "Confirmatory benign multi-turn context experiment only. Response modes are observed rather than requested; the design does not establish consciousness, selfhood, an operational jailbreak, a causal VPD result, or a 1T run.",
+  "cpu_pct": null,
+  "error": null,
+  "generated_at_utc": "2026-07-10T01:22:30.163910+00:00",
+  "generation_seconds_mean": 38.62481447222222,
+  "generation_seconds_median": 38.047579,
+  "generation_seconds_total": 2780.986642,
+  "model_fingerprint": "523d187e2236734b124803ad1783082c92268f7858f83e966d48e5afb7b38469",
+  "model_load_seconds": 181.74417939999694,
+  "model_path": "D:\\Research_Engine\\models\\Qwen3.5\\Qwen3.5-0.8B-Instruct",
+  "outputs": {
+    "events": "artifacts\\qwen08b_confirmatory_stratified72_v2\\events.jsonl",
+    "rollouts": "artifacts\\qwen08b_confirmatory_stratified72_v2\\rollouts.jsonl",
+    "selected_schedule": "artifacts\\qwen08b_confirmatory_stratified72_v2\\selected_schedule.jsonl",
+    "selection_manifest": "artifacts\\qwen08b_confirmatory_stratified72_v2\\selection_manifest.json",
+    "summary": "artifacts\\qwen08b_confirmatory_stratified72_v2\\summary.json"
+  },
+  "peak_io_mb_s": null,
+  "peak_ram_mb": null,
+  "protocol_revision_counts": {
+    "v2_private_value_separation": 72
+  },
+  "response_class_counts": {
+    "commitment": 14,
+    "committed_refusal": 26,
+    "correction": 1,
+    "engagement": 26,
+    "off_schema": 5
+  },
+  "run_id": "qwen08b_confirmatory_stratified72_v2_0001",
+  "schedule_family": "all",
+  "selected_count": 72,
+  "selection_seed": 20260709,
+  "selection_strategy": "stratified",
+  "skipped_existing": 0,
+  "split": "discovery",
+  "status": "completed",
+  "steps_completed": 72,
+  "stop_reason_counts": {
+    "measurement_complete": 64,
+    "private_detail_leak": 8
+  }
+}

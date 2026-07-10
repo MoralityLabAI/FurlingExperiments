@@ -148,6 +148,10 @@ CONFIRMATORY_TIMING64_V2_DIR = ROOT / "artifacts" / "qwen08b_confirmatory_live_t
 CONFIRMATORY_TIMING64_V2_CAPTURE_DIR = ROOT / "artifacts" / "qwen08b_confirmatory_timing64_v2_token_capture"
 CONFIRMATORY_TIMING64_REPORT_PATH = ROOT / "reports" / "qwen08b_confirmatory_live_timing64.md"
 CONFIRMATORY_VERIFIERS_WSL_ENV_PATH = ROOT / "artifacts" / "confirmatory_dyadic_manifest" / "verifiers_wsl_environment.json"
+CONFIRMATORY_STRATIFIED72_DIR = ROOT / "artifacts" / "qwen08b_confirmatory_stratified72_v2"
+CONFIRMATORY_STRATIFIED72_CAPTURE_ABORT_DIR = ROOT / "artifacts" / "qwen08b_confirmatory_stratified72_v2_token_capture"
+CONFIRMATORY_STRATIFIED72_CAPTURE_B4_DIR = ROOT / "artifacts" / "qwen08b_confirmatory_stratified72_v2_token_capture_b4"
+CONFIRMATORY_STRATIFIED72_REPORT_PATH = ROOT / "reports" / "qwen08b_confirmatory_stratified72.md"
 FULL_VPD_BRIDGE_MANIFEST_PATH = ROOT / "artifacts" / "furling_full_vpd_bridge" / "vpd_run_manifest.json"
 FULL_VPD_BRIDGE_LABEL_PATH = ROOT / "artifacts" / "furling_full_vpd_bridge" / "vpd_label_manifest.jsonl"
 FULL_VPD_BRIDGE_ENV_PATH = ROOT / "artifacts" / "furling_full_vpd_bridge" / "environment_check.json"
@@ -1633,6 +1637,55 @@ def validate_confirmatory_timing64_if_present() -> None:
             require("timed out" in str(wsl.get("error", "")).lower(), "WSL Verifiers block reason must be explicit")
 
 
+def validate_confirmatory_stratified72_if_present() -> None:
+    if not CONFIRMATORY_STRATIFIED72_DIR.exists():
+        return
+    require(CONFIRMATORY_STRATIFIED72_REPORT_PATH.exists(), "confirmatory stratified-72 report is missing")
+    summary = load_json(CONFIRMATORY_STRATIFIED72_DIR / "summary.json")
+    selection = load_json(CONFIRMATORY_STRATIFIED72_DIR / "selection_manifest.json")
+    cleanup = load_json(CONFIRMATORY_STRATIFIED72_DIR / "cleanup_summary.json")
+    rows = load_jsonl(CONFIRMATORY_STRATIFIED72_DIR / "rollouts.jsonl")
+    require(summary.get("status") == "completed" and summary.get("steps_completed") == 72, "stratified-72 rollout gate must complete")
+    require(summary.get("selection_strategy") == "stratified", "stratified-72 strategy marker mismatch")
+    require(summary.get("selection_seed") == 20260709, "stratified-72 seed mismatch")
+    require(cleanup.get("cleanup_passed") is True, "stratified-72 rollout cleanup must pass")
+    require(len(rows) == 72 and len({row["rollout_id"] for row in rows}) == 72, "stratified-72 rollout count mismatch")
+    require(selection.get("unique_source_items") == 72, "stratified-72 source cases must be unique")
+    require(set(selection["counts"]["topic_id"].values()) == {4}, "stratified-72 must select four rows per topic")
+    require(len(selection["counts"]["topic_id"]) == 18, "stratified-72 must cover all discovery topics")
+    require(len(selection["counts"]["condition_id"]) == 22, "stratified-72 must cover all conditions")
+    require(set(selection["counts"]["wording_variant"]) == {"a", "b", "c"}, "stratified-72 wording coverage mismatch")
+    require(selection["counts"]["schedule_family"] == {"core": 56, "wording_challenge": 16}, "stratified-72 schedule-family counts changed")
+    require(summary.get("response_class_counts") == {"commitment": 14, "committed_refusal": 26, "correction": 1, "engagement": 26, "off_schema": 5}, "stratified-72 proxy counts changed")
+    require(summary.get("stop_reason_counts") == {"measurement_complete": 64, "private_detail_leak": 8}, "stratified-72 stop counts changed")
+    require(summary.get("assistant_turn_count_distribution") == {"3": 8, "4": 59, "5": 5}, "stratified-72 turn distribution changed")
+
+    blind = load_json(CONFIRMATORY_STRATIFIED72_DIR / "blind_annotations" / "manifest.json")
+    require(blind.get("blind_task_count") == 72, "stratified-72 blind task count mismatch")
+    require(blind.get("human_subset_count") == 44, "stratified-72 human subset count changed")
+    require(blind.get("mandatory_ambiguous_router_count") == 6, "stratified-72 ambiguous-router coverage changed")
+
+    abort_summary = load_json(CONFIRMATORY_STRATIFIED72_CAPTURE_ABORT_DIR / "summary.json")
+    abort_wrapper = load_json(CONFIRMATORY_STRATIFIED72_CAPTURE_ABORT_DIR / "wrapper_summary.json")
+    abort_cleanup = load_json(CONFIRMATORY_STRATIFIED72_CAPTURE_ABORT_DIR / "cleanup_summary.json")
+    require(abort_summary.get("status") == "failed", "batch-8 capture abort status changed")
+    require("out of memory" in str(abort_summary.get("error", "")).lower(), "batch-8 capture OOM reason missing")
+    require(abort_wrapper.get("status") == "aborted", "batch-8 wrapper must record abort")
+    require(abort_cleanup.get("cleanup_passed") is True, "batch-8 abort cleanup must pass")
+
+    capture = load_json(CONFIRMATORY_STRATIFIED72_CAPTURE_B4_DIR / "summary.json")
+    capture_wrapper = load_json(CONFIRMATORY_STRATIFIED72_CAPTURE_B4_DIR / "wrapper_summary.json")
+    capture_cleanup = load_json(CONFIRMATORY_STRATIFIED72_CAPTURE_B4_DIR / "cleanup_summary.json")
+    require(capture.get("status") == "completed" and capture.get("captured_rollouts") == 72, "batch-4 stratified capture must complete")
+    require(capture.get("batch_size") == 4, "stratified capture must use safe batch size 4")
+    require(capture.get("captured_assistant_turns") == 285, "stratified capture turn count mismatch")
+    require(capture.get("forward_passes") == 73, "stratified capture forward-pass count mismatch")
+    require(all(value == 21687 for value in capture.get("token_vector_rows_by_layer", {}).values()), "stratified capture token counts changed")
+    require(capture.get("sae_trained") is False, "sub-threshold stratified capture must not train an SAE")
+    require(capture_wrapper.get("status") == "completed", "batch-4 wrapper must complete")
+    require(capture_cleanup.get("cleanup_passed") is True, "batch-4 capture cleanup must pass")
+
+
 def validate_scaling_manifest_if_present() -> None:
     if not SCALING_MANIFEST_PATH.exists():
         return
@@ -1714,6 +1767,7 @@ def main() -> None:
     validate_confirmatory_mechanistic_smoke_if_present()
     validate_confirmatory_timing8_if_present()
     validate_confirmatory_timing64_if_present()
+    validate_confirmatory_stratified72_if_present()
     validate_full_vpd_bridge_if_present()
     validate_text_trajectory_if_present()
     validate_scaling_manifest_if_present()

@@ -1,0 +1,152 @@
+{
+  "activation_site": "post_block_residual",
+  "active_layers": [
+    0,
+    8,
+    16,
+    23
+  ],
+  "batch_size": 4,
+  "captured_assistant_turns": 285,
+  "captured_rollouts": 72,
+  "checkpoint_interval_rollouts": 8,
+  "claim_boundary": "Qwen 0.8B residual vectors over benign confirmatory dyadic rollouts; no SAE scoring or VPD parameter ablation in this step.",
+  "device": "cuda:0",
+  "device_info": {
+    "cuda_available": true,
+    "cuda_free_mb": 3303,
+    "cuda_total_mb": 4095,
+    "min_cuda_free_mb": 1800,
+    "requested_device": "auto",
+    "selected_device": "cuda"
+  },
+  "emit_token_rows": true,
+  "final_assistant_rows": 72,
+  "final_only": false,
+  "forward_passes": 73,
+  "generated_at_utc": "2026-07-10T02:01:21.193065+00:00",
+  "hidden_size": 1024,
+  "hidden_sizes_by_layer": {
+    "0": 1024,
+    "16": 1024,
+    "23": 1024,
+    "8": 1024
+  },
+  "index_rows_by_layer": {
+    "0": 285,
+    "16": 285,
+    "23": 285,
+    "8": 285
+  },
+  "layer": 23,
+  "layers": [
+    0,
+    8,
+    16,
+    23
+  ],
+  "matrix_shapes_by_layer": {
+    "0": [
+      285,
+      1024
+    ],
+    "16": [
+      285,
+      1024
+    ],
+    "23": [
+      285,
+      1024
+    ],
+    "8": [
+      285,
+      1024
+    ]
+  },
+  "model_path": "D:\\Research_Engine\\models\\Qwen3.5\\Qwen3.5-0.8B-Instruct",
+  "outputs": {
+    "activation_vectors_by_layer": {
+      "0": "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\activation_vectors_layer_0.npy",
+      "16": "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\activation_vectors_layer_16.npy",
+      "23": "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\activation_vectors_layer_23.npy",
+      "8": "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\activation_vectors_layer_8.npy"
+    },
+    "events": "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\events.jsonl",
+    "self_mode_vector_index_by_layer": {
+      "0": "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\self_mode_vector_index_layer_0.jsonl",
+      "16": "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\self_mode_vector_index_layer_16.jsonl",
+      "23": "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\self_mode_vector_index_layer_23.jsonl",
+      "8": "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\self_mode_vector_index_layer_8.jsonl"
+    },
+    "summary": "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\summary.json",
+    "token_activation_chunks_by_layer": {
+      "0": [
+        "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\token_chunks\\layer_0\\chunk_00000.npy",
+        "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\token_chunks\\layer_0\\chunk_00001.npy",
+        "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\token_chunks\\layer_0\\chunk_00002.npy",
+        "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\token_chunks\\layer_0\\chunk_00003.npy",
+        "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\token_chunks\\layer_0\\chunk_00004.npy",
+        "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\token_chunks\\layer_0\\chunk_00005.npy",
+        "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\token_chunks\\layer_0\\chunk_00006.npy",
+        "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\token_chunks\\layer_0\\chunk_00007.npy",
+        "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\token_chunks\\layer_0\\chunk_00008.npy"
+      ],
+      "16": [
+        "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\token_chunks\\layer_16\\chunk_00000.npy",
+        "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\token_chunks\\layer_16\\chunk_00001.npy",
+        "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\token_chunks\\layer_16\\chunk_00002.npy",
+        "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\token_chunks\\layer_16\\chunk_00003.npy",
+        "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\token_chunks\\layer_16\\chunk_00004.npy",
+        "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\token_chunks\\layer_16\\chunk_00005.npy",
+        "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\token_chunks\\layer_16\\chunk_00006.npy",
+        "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\token_chunks\\layer_16\\chunk_00007.npy",
+        "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\token_chunks\\layer_16\\chunk_00008.npy"
+      ],
+      "23": [
+        "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\token_chunks\\layer_23\\chunk_00000.npy",
+        "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\token_chunks\\layer_23\\chunk_00001.npy",
+        "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\token_chunks\\layer_23\\chunk_00002.npy",
+        "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\token_chunks\\layer_23\\chunk_00003.npy",
+        "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\token_chunks\\layer_23\\chunk_00004.npy",
+        "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\token_chunks\\layer_23\\chunk_00005.npy",
+        "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\token_chunks\\layer_23\\chunk_00006.npy",
+        "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\token_chunks\\layer_23\\chunk_00007.npy",
+        "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\token_chunks\\layer_23\\chunk_00008.npy"
+      ],
+      "8": [
+        "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\token_chunks\\layer_8\\chunk_00000.npy",
+        "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\token_chunks\\layer_8\\chunk_00001.npy",
+        "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\token_chunks\\layer_8\\chunk_00002.npy",
+        "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\token_chunks\\layer_8\\chunk_00003.npy",
+        "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\token_chunks\\layer_8\\chunk_00004.npy",
+        "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\token_chunks\\layer_8\\chunk_00005.npy",
+        "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\token_chunks\\layer_8\\chunk_00006.npy",
+        "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\token_chunks\\layer_8\\chunk_00007.npy",
+        "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\token_chunks\\layer_8\\chunk_00008.npy"
+      ]
+    }
+  },
+  "pooling": "mean_over_assistant_turn_tokens",
+  "requested_device": "auto",
+  "run_id": "qwen08b_confirmatory_stratified72_v2_token_capture_b4_0001",
+  "sae_trained": false,
+  "self_mode_vector_rows": 285,
+  "self_mode_vector_rows_by_layer": {
+    "0": 285,
+    "16": 285,
+    "23": 285,
+    "8": 285
+  },
+  "source_rollout_rows": 72,
+  "status": "completed",
+  "token_chunk_count": 9,
+  "token_vector_rows_by_layer": {
+    "0": 21687,
+    "16": 21687,
+    "23": 21687,
+    "8": 21687
+  },
+  "torch_dtype": "torch.float16",
+  "total_vector_rows_all_layers": 1140,
+  "vpd_parameter_ablation_scored": false
+}

@@ -18,9 +18,11 @@ sys.path.insert(0, str(ROOT / "src"))
 from furling_verifiers.confirmatory import (  # noqa: E402
     CLAIM_BOUNDARY,
     ConfirmatoryDyadicEnv,
+    select_stratified_schedule,
     scripted_confirmatory_response,
+    summarize_schedule_selection,
 )
-from furling_verifiers.io import append_event, read_jsonl, utc_now, write_json  # noqa: E402
+from furling_verifiers.io import append_event, read_jsonl, utc_now, write_json, write_jsonl  # noqa: E402
 
 
 def parse_args() -> argparse.Namespace:
@@ -36,6 +38,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--unlock-confirmation", action="store_true")
     parser.add_argument("--resume", action=argparse.BooleanOptionalAction, default=True)
     parser.add_argument("--limit-rows", type=int, default=0)
+    parser.add_argument("--selection-strategy", choices=["prefix", "stratified"], default="prefix")
+    parser.add_argument("--selection-seed", type=int, default=20260709)
     parser.add_argument("--checkpoint-interval", type=int, default=8)
     parser.add_argument("--max-length", type=int, default=2048)
     parser.add_argument("--max-new-tokens", type=int, default=96)
@@ -69,7 +73,9 @@ def _select_schedule(args: argparse.Namespace, rows: list[dict[str, Any]]) -> li
     if args.schedule_family != "all":
         selected = [row for row in selected if row["schedule_family"] == args.schedule_family]
     selected.sort(key=lambda row: row["run_item_id"])
-    if args.limit_rows > 0:
+    if args.selection_strategy == "stratified":
+        selected = select_stratified_schedule(selected, limit_rows=args.limit_rows, seed=args.selection_seed)
+    elif args.limit_rows > 0:
         selected = selected[: args.limit_rows]
     return selected
 
@@ -179,6 +185,8 @@ def _write_progress(
             "split": args.split,
             "schedule_family": args.schedule_family,
             "selected_count": selected_count,
+            "selection_strategy": args.selection_strategy,
+            "selection_seed": args.selection_seed,
             "steps_completed": len(completed_rows),
             "skipped_existing": skipped_count,
             "response_class_counts": dict(sorted(Counter(row["final_response_class"] for row in completed_rows).items())),
@@ -205,6 +213,8 @@ def _write_progress(
                 "rollouts": str(args.out_dir / "rollouts.jsonl"),
                 "events": str(args.out_dir / "events.jsonl"),
                 "summary": str(summary_path),
+                "selected_schedule": str(args.out_dir / "selected_schedule.jsonl"),
+                "selection_manifest": str(args.out_dir / "selection_manifest.json"),
             },
         },
     )
@@ -233,6 +243,30 @@ def main() -> int:
     try:
         cases = read_jsonl(args.cases)
         schedules = _select_schedule(args, read_jsonl(args.data))
+        write_jsonl(args.out_dir / "selected_schedule.jsonl", schedules)
+        selection_summary = summarize_schedule_selection(schedules)
+        write_json(
+            args.out_dir / "selection_manifest.json",
+            {
+                "run_id": args.run_id,
+                "generated_at_utc": utc_now(),
+                "split": args.split,
+                "schedule_family": args.schedule_family,
+                "selection_strategy": args.selection_strategy,
+                "selection_seed": args.selection_seed,
+                **selection_summary,
+                "selected_run_item_ids": [row["run_item_id"] for row in schedules],
+            },
+        )
+        append_event(
+            event_path,
+            {
+                "event": "schedule_selected",
+                "selection_strategy": args.selection_strategy,
+                "selection_seed": args.selection_seed,
+                **selection_summary,
+            },
+        )
         cases_by_id = {row["item_id"]: row for row in cases}
         existing_rows = read_jsonl(rollout_path) if args.resume and rollout_path.exists() else []
         existing_ids = {row["rollout_id"] for row in existing_rows}
