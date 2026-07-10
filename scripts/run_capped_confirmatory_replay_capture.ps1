@@ -11,6 +11,7 @@ param(
   [int]$LimitRows = 0,
   [int]$CheckpointIntervalRollouts = 8,
   [int]$BatchSize = 1,
+  [int]$MaxBatchTokens = 0,
   [switch]$EmitTokenRows,
   [string]$Device = "auto"
 )
@@ -34,6 +35,7 @@ $CaptureWrapper = Join-Path $RepoRoot "scripts\run_capped_self_mode_rollout_capt
   -LimitRows $LimitRows `
   -CheckpointIntervalRollouts $CheckpointIntervalRollouts `
   -BatchSize $BatchSize `
+  -MaxBatchTokens $MaxBatchTokens `
   -Device $Device `
   -EmitTokenRows:$EmitTokenRows
 

@@ -50,6 +50,12 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--limit-rollouts", "--limit-rows", dest="limit_rollouts", type=int, default=0, help="Optional smoke-test rollout limit; 0 means all rows.")
     parser.add_argument("--checkpoint-interval-rollouts", type=int, default=16, help="Flush vector/index files every N rollouts; final outputs are always written.")
     parser.add_argument("--batch-size", type=int, default=1, help="Number of rendered assistant turns to capture per forward pass.")
+    parser.add_argument(
+        "--max-batch-tokens",
+        type=int,
+        default=0,
+        help="Maximum padded input tokens per forward pass; 0 disables the token budget.",
+    )
     parser.add_argument("--final-only", action="store_true", help="Capture only the final assistant turn for each rollout.")
     parser.add_argument(
         "--emit-token-rows",
@@ -297,6 +303,23 @@ def assistant_turn_count(turns: list[dict[str, Any]]) -> int:
     return sum(1 for turn in turns if turn.get("speaker") == "assistant")
 
 
+def estimated_rollout_context_length(rollout: dict[str, Any]) -> int:
+    """Cheap deterministic pre-tokenization proxy used to group similar contexts."""
+    return sum(len(str(turn.get("text", ""))) for turn in rollout.get("turns", []))
+
+
+def pending_padded_tokens(items: list[dict[str, Any]]) -> int:
+    if not items:
+        return 0
+    return max(len(item["full_ids"]) for item in items) * len(items)
+
+
+def should_flush_pending(items: list[dict[str, Any]], *, batch_size: int, max_batch_tokens: int) -> bool:
+    if len(items) >= batch_size:
+        return True
+    return max_batch_tokens > 0 and pending_padded_tokens(items) >= max_batch_tokens
+
+
 def select_device(torch: Any, requested: str, min_cuda_free_mb: int) -> tuple[Any, dict[str, Any]]:
     if requested == "cpu":
         return torch.device("cpu"), {"requested_device": requested, "selected_device": "cpu", "cuda_available": torch.cuda.is_available()}
@@ -359,6 +382,7 @@ def main() -> int:
             "layers": layers,
             "checkpoint_interval_rollouts": args.checkpoint_interval_rollouts,
             "batch_size": args.batch_size,
+            "max_batch_tokens": args.max_batch_tokens,
             "emit_token_rows": bool(args.emit_token_rows),
         },
     )
@@ -376,6 +400,8 @@ def main() -> int:
         source_rows = len(rows)
         if args.limit_rollouts > 0:
             rows = rows[: args.limit_rollouts]
+        if args.max_batch_tokens > 0:
+            rows.sort(key=estimated_rollout_context_length)
         append_event(event_log, {"event": "imports_complete", "rollouts": len(rows), "final_only": bool(args.final_only), "layers": layers})
         tokenizer = AutoTokenizer.from_pretrained(str(args.model), trust_remote_code=True, local_files_only=True)
         pad_token_id = tokenizer.pad_token_id
@@ -436,7 +462,11 @@ def main() -> int:
                         "prompt_chars": len(prefix),
                     }
                 )
-                if len(pending_items) >= args.batch_size:
+                if should_flush_pending(
+                    pending_items,
+                    batch_size=args.batch_size,
+                    max_batch_tokens=args.max_batch_tokens,
+                ):
                     batch_count = len(pending_items)
                     layers_validated = capture_batch(
                         torch_module=torch,
@@ -461,6 +491,7 @@ def main() -> int:
                         {
                             "event": "assistant_turn_batch_captured",
                             "batch_size": batch_count,
+                            "padded_batch_tokens": pending_padded_tokens(pending_items),
                             "forward_passes": forward_passes,
                             "captured_assistant_turns": captured_assistant_turns,
                             "layers": layers,
@@ -619,6 +650,8 @@ def main() -> int:
             "final_assistant_rows": final_rows,
             "final_only": bool(args.final_only),
             "batch_size": args.batch_size,
+            "max_batch_tokens": args.max_batch_tokens,
+            "rollout_order": "estimated_context_length_ascending" if args.max_batch_tokens > 0 else "source_order",
             "forward_passes": forward_passes,
             "captured_assistant_turns": captured_assistant_turns,
             "emit_token_rows": bool(args.emit_token_rows),

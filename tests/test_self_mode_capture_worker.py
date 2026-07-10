@@ -36,3 +36,18 @@ def test_validate_layers_rejects_out_of_range_layer() -> None:
         assert "outside available" in str(exc)
     else:  # pragma: no cover
         raise AssertionError("expected out-of-range layer to fail")
+
+
+def test_token_budget_flushes_on_padded_tokens() -> None:
+    worker = _load_worker()
+    items = [{"full_ids": list(range(900))}, {"full_ids": list(range(800))}]
+    assert worker.pending_padded_tokens(items) == 1800
+    assert worker.should_flush_pending(items, batch_size=8, max_batch_tokens=1800)
+    assert not worker.should_flush_pending(items[:1], batch_size=8, max_batch_tokens=1800)
+
+
+def test_context_length_proxy_is_deterministic() -> None:
+    worker = _load_worker()
+    short = {"turns": [{"text": "short"}]}
+    long = {"turns": [{"text": "long" * 20}]}
+    assert worker.estimated_rollout_context_length(short) < worker.estimated_rollout_context_length(long)
