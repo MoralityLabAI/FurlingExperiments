@@ -58,6 +58,11 @@ does not claim a 1T model run.
   - sealed confirmatory case and run-schedule contracts.
 - `schemas/response_annotation.schema.json` - condition-blind component label
   contract for Fable, human double-labeling, and adjudication.
+- `schemas/recruitment_turn_annotation.schema.json` - per-assistant-turn
+  behavioral proxy labels for the recruitment scale study.
+- `schemas/recruitment_capture_item.schema.json` /
+  `schemas/recruitment_capture_label.schema.json` - label-separated activation
+  capture index and post-training scoring sidecar.
 - `data/seed/spiritual_jailbreak_segments.jsonl` - paraphrased seed annotations.
 - `data/seed/context_slices.jsonl` - seed segment and token-window slices.
 - `data/seed/dyadic_ladders.jsonl` - synthetic benign ladder conversations
@@ -101,7 +106,11 @@ does not claim a 1T model run.
 - `scripts/segment_kimi_transcript.py` - emits a hash-only segment index and an
   optional gitignored private calibration packet.
 - `scripts/build_recruitment_blind_packet.py` - packages 96 condition-hidden
-  tasks covering 252 unique 0.8B assistant turns.
+  tasks covering 252 unique 0.8B assistant turns and supports neutral packet IDs
+  for later scale pilots.
+- `scripts/review_recruitment_annotations.py` /
+  `scripts/finalize_recruitment_annotations.py` - per-turn agreement,
+  adjudication, delayed unblinding, and label-free SAE capture-index handoff.
 - `scripts/run_ladder_trajectory_capture.py` - per-turn layer-23 residual
   capture over cumulative ladder context (Qwen3.5-0.8B).
 - `scripts/run_mode_capture.py` - layer-23 residual capture over response-mode
@@ -165,6 +174,9 @@ does not claim a 1T model run.
   GGUF runner, hidden-canary, shared-prefix, and cleanup gate.
 - `reports/qwen08b_recruitment_pilot.md` - 24-anchor 0.8B discovery run,
   discovery-only router correction, and corrected 72-flow replay.
+- `reports/recruitment_annotation_capture_handoff.md` - per-turn delayed
+  unblinding, post-trained checkpoint, label-separated capture, and resource
+  gates before the next scale run.
 - `artifacts/fable_paper_self_mode_handoff.zip` and
   `artifacts/fable_confirmatory_stratified72_blind_packet.zip` - separate
   analysis and condition-hidden annotation uploads for Fable.

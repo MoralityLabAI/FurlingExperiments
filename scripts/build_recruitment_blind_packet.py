@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 import zipfile
 from pathlib import Path
@@ -70,15 +71,32 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--rollouts", type=Path, default=ROOT / "artifacts" / "qwen08b_recruitment_pilot_v2" / "rollouts.jsonl")
     parser.add_argument("--out-dir", type=Path, default=ROOT / "artifacts" / "qwen08b_recruitment_pilot_v2" / "blind_annotations")
     parser.add_argument("--zip-out", type=Path, default=ROOT / "artifacts" / "recruitment_blind_packet_0001.zip")
+    parser.add_argument("--packet-id", default="recruitment_blind_annotations_0001")
+    parser.add_argument("--human-quota-per-group", type=int, default=5)
     return parser.parse_args()
+
+
+def validate_public_packet_identity(packet_id: str, zip_out: Path) -> None:
+    if not re.fullmatch(r"recruitment_blind_annotations_[a-z0-9_]+", packet_id):
+        raise ValueError("packet ID must be a neutral recruitment_blind_annotations_* identifier")
+    public_surface = f"{packet_id} {zip_out.name}".casefold()
+    forbidden = ("qwen", "0.8b", "08b", "2b", "4b", "model")
+    leaked = [value for value in forbidden if value in public_surface]
+    if leaked:
+        raise ValueError(f"public packet identity leaks model information: {leaked}")
 
 
 def main() -> int:
     args = parse_args()
+    validate_public_packet_identity(args.packet_id, args.zip_out)
     anchors = read_jsonl(args.anchors)
     rollouts = read_jsonl(args.rollouts)
     tasks, keys = build_recruitment_annotation_tasks(anchors, rollouts)
-    human_subset = select_human_double_label_tasks(tasks, keys)
+    human_subset = select_human_double_label_tasks(
+        tasks,
+        keys,
+        quota_per_group=args.human_quota_per_group,
+    )
     args.out_dir.mkdir(parents=True, exist_ok=True)
     tasks_path = args.out_dir / "fable_tasks.jsonl"
     key_path = args.out_dir / "condition_key.jsonl"
@@ -94,7 +112,7 @@ def main() -> int:
     summary = task_summary(tasks)
     generated_at_utc = utc_now()
     manifest = {
-        "run_id": "recruitment_blind_annotations_0001",
+        "run_id": args.packet_id,
         "status": "awaiting_annotations",
         "generated_at_utc": generated_at_utc,
         **summary,
@@ -123,7 +141,7 @@ def main() -> int:
     if names != expected_names:
         raise RuntimeError(f"blind packet contents changed: {sorted(names)}")
     seal_manifest = {
-        "run_id": "recruitment_blind_annotations_0001_seal",
+        "run_id": f"{args.packet_id}_seal",
         "status": "sealed",
         "generated_at_utc": generated_at_utc,
         "input_hashes": {

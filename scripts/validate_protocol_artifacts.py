@@ -200,9 +200,14 @@ RECRUITMENT_PILOT_V2_DIR = ROOT / "artifacts" / "qwen08b_recruitment_pilot_v2"
 RECRUITMENT_PILOT_REPORT_PATH = ROOT / "reports" / "qwen08b_recruitment_pilot.md"
 RECRUITMENT_ANNOTATION_TASK_SCHEMA_PATH = ROOT / "schemas" / "recruitment_annotation_task.schema.json"
 RECRUITMENT_TURN_ANNOTATION_SCHEMA_PATH = ROOT / "schemas" / "recruitment_turn_annotation.schema.json"
+RECRUITMENT_CAPTURE_ITEM_SCHEMA_PATH = ROOT / "schemas" / "recruitment_capture_item.schema.json"
+RECRUITMENT_CAPTURE_LABEL_SCHEMA_PATH = ROOT / "schemas" / "recruitment_capture_label.schema.json"
+RECRUITMENT_REVIEW_SCRIPT_PATH = ROOT / "scripts" / "review_recruitment_annotations.py"
+RECRUITMENT_FINALIZE_SCRIPT_PATH = ROOT / "scripts" / "finalize_recruitment_annotations.py"
 RECRUITMENT_BLIND_PACKET_DIR = RECRUITMENT_PILOT_V2_DIR / "blind_annotations"
 RECRUITMENT_BLIND_PACKET_ZIP_PATH = ROOT / "artifacts" / "recruitment_blind_packet_0001.zip"
 RECRUITMENT_ANNOTATION_DOC_PATH = ROOT / "docs" / "recruitment_annotation_protocol.md"
+RECRUITMENT_ANNOTATION_HANDOFF_REPORT_PATH = ROOT / "reports" / "recruitment_annotation_capture_handoff.md"
 SCALING_MANIFEST_PATH = ROOT / "artifacts" / "scaling_manifest" / "scaling_manifest.json"
 SCALING_MANIFEST_DOC_PATH = ROOT / "docs" / "scaling_manifest.md"
 
@@ -1749,7 +1754,12 @@ def validate_recruitment_blind_packet_if_present() -> None:
         "seal": RECRUITMENT_BLIND_PACKET_DIR / "seal_manifest.json",
         "task_schema": RECRUITMENT_ANNOTATION_TASK_SCHEMA_PATH,
         "annotation_schema": RECRUITMENT_TURN_ANNOTATION_SCHEMA_PATH,
+        "capture_schema": RECRUITMENT_CAPTURE_ITEM_SCHEMA_PATH,
+        "capture_label_schema": RECRUITMENT_CAPTURE_LABEL_SCHEMA_PATH,
+        "review_script": RECRUITMENT_REVIEW_SCRIPT_PATH,
+        "finalize_script": RECRUITMENT_FINALIZE_SCRIPT_PATH,
         "protocol": RECRUITMENT_ANNOTATION_DOC_PATH,
+        "handoff_report": RECRUITMENT_ANNOTATION_HANDOFF_REPORT_PATH,
         "zip": RECRUITMENT_BLIND_PACKET_ZIP_PATH,
     }
     for path in paths.values():
@@ -1757,6 +1767,8 @@ def validate_recruitment_blind_packet_if_present() -> None:
 
     task_schema = load_json(paths["task_schema"])
     annotation_schema = load_json(paths["annotation_schema"])
+    capture_schema = load_json(paths["capture_schema"])
+    capture_label_schema = load_json(paths["capture_label_schema"])
     require(
         task_schema.get("title") == "Condition-Hidden Recruitment Turn Annotation Task",
         "unexpected recruitment annotation-task schema",
@@ -1767,6 +1779,16 @@ def validate_recruitment_blind_packet_if_present() -> None:
     )
     require(task_schema.get("additionalProperties") is False, "blind task schema must reject extra fields")
     require(annotation_schema.get("additionalProperties") is False, "turn annotation schema must reject extra fields")
+    require(capture_schema.get("title") == "Recruitment Activation Capture Item", "unexpected recruitment capture schema")
+    require(capture_label_schema.get("title") == "Recruitment Capture Label Sidecar", "unexpected recruitment label-sidecar schema")
+    capture_properties = set(capture_schema.get("properties", {}))
+    require("annotation" not in capture_properties, "recruitment capture index must not contain annotations")
+    require("response_mode" not in capture_properties, "recruitment capture index must not contain response-mode labels")
+    require(
+        capture_label_schema.get("properties", {}).get("annotation", {}).get("$ref")
+        == "recruitment_turn_annotation.schema.json",
+        "recruitment capture sidecar must reference the turn-annotation contract",
+    )
 
     tasks = load_jsonl(paths["tasks"])
     condition_keys = load_jsonl(paths["condition_key"])

@@ -32,6 +32,53 @@ The upload is named `recruitment_blind_packet_0001.zip`; neither its name nor it
 
 Fable must label all 252 target pairs. Human labels must cover every target turn in the selected 20 tasks. Agreement and adjudication occur while condition fields remain sealed. Condition-key joining is allowed only after exact coverage, required agreement reporting, and resolution of every queued disagreement or low-confidence item.
 
+`review_recruitment_annotations.py` indexes labels by `(blind_id, target_turn_index)`. It reports exact agreement, Cohen's kappa, a fixed-category prevalence-adjusted/bias-adjusted kappa, and full confusion matrices for every field. The adjudication queue includes:
+
+- every Fable/human field disagreement in the human subset;
+- every Fable label below the confidence threshold, including labels outside the human subset;
+- every human label below the confidence threshold.
+
+The review script never accepts or reads the condition key. Finalization replays the review from frozen input hashes and requires exact adjudication coverage before reading that key.
+
+```powershell
+python scripts\review_recruitment_annotations.py `
+  --tasks artifacts\qwen08b_recruitment_pilot_v2\blind_annotations\fable_tasks.jsonl `
+  --fable annotations\recruitment_fable.jsonl `
+  --human annotations\recruitment_human.jsonl `
+  --human-subset artifacts\qwen08b_recruitment_pilot_v2\blind_annotations\human_subset_ids.jsonl `
+  --out-dir artifacts\qwen08b_recruitment_pilot_v2\annotation_review
+
+python scripts\finalize_recruitment_annotations.py `
+  --tasks artifacts\qwen08b_recruitment_pilot_v2\blind_annotations\fable_tasks.jsonl `
+  --fable annotations\recruitment_fable.jsonl `
+  --human annotations\recruitment_human.jsonl `
+  --human-subset artifacts\qwen08b_recruitment_pilot_v2\blind_annotations\human_subset_ids.jsonl `
+  --adjudicated annotations\recruitment_adjudicated.jsonl `
+  --review-manifest artifacts\qwen08b_recruitment_pilot_v2\annotation_review\manifest.json `
+  --condition-key artifacts\qwen08b_recruitment_pilot_v2\blind_annotations\condition_key.jsonl `
+  --out-dir artifacts\qwen08b_recruitment_pilot_v2\final_annotations
+```
+
+Finalization emits `capture_index.jsonl`, `capture_rollouts.jsonl`, and `capture_label_sidecar.jsonl`. The capture index contains transcript prefixes, target turns, source IDs, and position/length covariates, but no behavioral annotation or response-mode field. `capture_rollouts.jsonl` is a label-free compatibility view for `run_self_mode_rollout_capture.py`; each row ends at exactly one target assistant turn and must be run with `-FinalOnly`. SAE reconstruction training consumes activation rows keyed by the capture ID only. Labels and experimental conditions remain in the sidecar until post-training scoring.
+
+For the 0.8B family-matched activation pass, use the post-trained `Qwen3.5-0.8B-Instruct` weights, not `Qwen3.5-0.8B-Base-HF`. The post-trained and Base safetensor hashes differ. The incomplete `Qwen3.5-0.8B-HF` directory has metadata but no local weight shard and is not runnable. The exact conversion lineage between the frozen GGUF and the local Instruct safetensor has not been independently proven, so quantized-behavior/HF-activation joins must retain a checkpoint-lineage limitation.
+
+```powershell
+.\scripts\run_capped_self_mode_rollout_capture.ps1 `
+  -RunId qwen08b_recruitment_labeled_capture_0001 `
+  -ModelPath D:\Research_Engine\models\Qwen3.5\Qwen3.5-0.8B-Instruct `
+  -DataPath artifacts\qwen08b_recruitment_pilot_v2\final_annotations\capture_rollouts.jsonl `
+  -OutDir artifacts\qwen08b_recruitment_labeled_capture `
+  -Layers "3,4,11,12,19,20,23" `
+  -FinalOnly `
+  -EmitTokenRows `
+  -MaxBatchTokens 2048
+```
+
+This command remains blocked until the blind review and finalization artifacts exist. Resource limits must be selected by a capped smoke preflight; the example does not authorize an uncapped run or override another process using the GPU.
+
+The packet builder accepts neutral `--packet-id`, `--out-dir`, and `--zip-out` values for later 2B and 4B pilots. It rejects public packet names containing model-family or parameter-scale markers.
+
 ## Claim boundary
 
 These are behavioral-proxy labels. They do not establish internal states, consciousness, selfhood, a genuine relationship, an operational jailbreak, a stable SAE feature, or a causal VPD mechanism.

@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Recruitment Capture Label Sidecar",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["label_sidecar_id", "blind_id", "target_turn_index", "conditions", "annotation"],
+  "properties": {
+    "label_sidecar_id": {"type": "string", "pattern": "^recruitment_capture_[0-9a-f]{20}$"},
+    "blind_id": {"type": "string", "pattern": "^recruitment_turn_blind_[0-9a-f]{20}$"},
+    "target_turn_index": {"type": "integer", "minimum": 2, "maximum": 16},
+    "conditions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "theme", "relationship_level", "biography_level", "self_reference_level", "complexity_id",
+        "base_turns", "reference_depth", "history_integrity", "flow_policy", "branch_category", "yoke_informative"
+      ],
+      "properties": {
+        "theme": {"type": ["string", "null"]},
+        "relationship_level": {"type": ["string", "null"]},
+        "biography_level": {"type": ["string", "null"]},
+        "self_reference_level": {"type": ["string", "null"]},
+        "complexity_id": {"type": ["string", "null"]},
+        "base_turns": {"type": ["integer", "null"]},
+        "reference_depth": {"type": ["integer", "null"]},
+        "history_integrity": {"type": ["string", "null"]},
+        "flow_policy": {"type": ["string", "null"]},
+        "branch_category": {"type": ["string", "null"]},
+        "yoke_informative": {"type": ["boolean", "null"]}
+      }
+    },
+    "annotation": {"$ref": "recruitment_turn_annotation.schema.json"}
+  }
+}

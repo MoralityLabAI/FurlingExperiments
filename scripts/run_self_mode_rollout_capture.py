@@ -238,6 +238,7 @@ def capture_batch(
                     "decode_profile": rollout.get("decode_profile"),
                     "seed": rollout.get("seed"),
                     "wording_variant": rollout.get("wording_variant"),
+                    "label_sidecar_id": rollout.get("label_sidecar_id"),
                     "layer": layer,
                     "mixer_type": mixer_types_by_layer[layer],
                     "activation_site": "post_block_residual",
@@ -308,6 +309,31 @@ def assistant_turn_count(turns: list[dict[str, Any]]) -> int:
 def estimated_rollout_context_length(rollout: dict[str, Any]) -> int:
     """Cheap deterministic pre-tokenization proxy used to group similar contexts."""
     return sum(len(str(turn.get("text", ""))) for turn in rollout.get("turns", []))
+
+
+def source_contract(rows: list[dict[str, Any]]) -> str:
+    contracts = {str(row.get("condition_family")) for row in rows if row.get("condition_family")}
+    if "recruitment_label_separated" in contracts:
+        if contracts != {"recruitment_label_separated"}:
+            raise ValueError("recruitment capture rows must not be mixed with another source contract")
+        return "recruitment_label_separated"
+    return "self_mode_or_confirmatory"
+
+
+def validate_recruitment_capture_preflight(model_path: Path, rows: list[dict[str, Any]], *, final_only: bool) -> None:
+    if source_contract(rows) != "recruitment_label_separated":
+        return
+    if not final_only:
+        raise ValueError("recruitment capture compatibility rows require --final-only")
+    if "base" in model_path.name.casefold():
+        raise ValueError("recruitment capture requires matching post-trained weights; Base checkpoints are forbidden")
+    weight_files = [*model_path.glob("*.safetensors"), *model_path.glob("*.bin")]
+    if not weight_files:
+        raise FileNotFoundError("recruitment capture model directory has no local weight shard")
+    if any(row.get("capture_final_only_required") is not True for row in rows):
+        raise ValueError("recruitment capture row is missing the final-only contract")
+    if any(not row.get("label_sidecar_id") for row in rows):
+        raise ValueError("recruitment capture row is missing its label-sidecar key")
 
 
 def pending_padded_tokens(items: list[dict[str, Any]]) -> int:
@@ -426,6 +452,8 @@ def main() -> int:
             rows = rows[: args.limit_rollouts]
         if args.max_batch_tokens > 0:
             rows.sort(key=estimated_rollout_context_length)
+        capture_source_contract = source_contract(rows)
+        validate_recruitment_capture_preflight(args.model, rows, final_only=bool(args.final_only))
         append_event(event_log, {"event": "imports_complete", "rollouts": len(rows), "final_only": bool(args.final_only), "layers": layers})
         tokenizer = AutoTokenizer.from_pretrained(str(args.model), trust_remote_code=True, local_files_only=True)
         pad_token_id = tokenizer.pad_token_id
@@ -684,6 +712,12 @@ def main() -> int:
             "status": "completed",
             "generated_at_utc": utc_now(),
             "model_path": str(args.model),
+            "source_contract": capture_source_contract,
+            "model_checkpoint_role": (
+                "post_trained_family_match_required"
+                if capture_source_contract == "recruitment_label_separated"
+                else "legacy_source_specific"
+            ),
             "device": str(device),
             "requested_device": args.device,
             "device_info": device_info,
@@ -723,9 +757,13 @@ def main() -> int:
             "sae_trained": False,
             "vpd_parameter_ablation_scored": False,
             "claim_boundary": (
-                "Qwen 0.8B residual vectors over benign confirmatory dyadic rollouts; no SAE scoring or VPD parameter ablation in this step."
-                if rows and "condition_id" in rows[0]
-                else "Qwen 0.8B residual vectors over benign adaptive self-mode rollouts; no SAE scoring or VPD parameter ablation in this step."
+                "Post-trained residual vectors over benign recruitment capture targets; behavioral labels remain in a separate sidecar, and no stable SAE or causal VPD claim is made."
+                if capture_source_contract == "recruitment_label_separated"
+                else (
+                    "Qwen 0.8B residual vectors over benign confirmatory dyadic rollouts; no SAE scoring or VPD parameter ablation in this step."
+                    if rows and "condition_id" in rows[0]
+                    else "Qwen 0.8B residual vectors over benign adaptive self-mode rollouts; no SAE scoring or VPD parameter ablation in this step."
+                )
             ),
             "outputs": outputs,
         }
