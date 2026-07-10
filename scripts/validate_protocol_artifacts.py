@@ -26,6 +26,7 @@ from furling_verifiers.confirmatory import (  # noqa: E402
     validate_confirmatory_cases as package_validate_confirmatory_cases,
     validate_confirmatory_schedule as package_validate_confirmatory_schedule,
 )
+from furling_verifiers.transcript_segmentation import validate_public_segment_rows  # noqa: E402
 
 SEGMENT_PATH = ROOT / "data" / "seed" / "spiritual_jailbreak_segments.jsonl"
 CONTEXT_SLICE_PATH = ROOT / "data" / "seed" / "context_slices.jsonl"
@@ -168,6 +169,9 @@ FULL_VPD_BRIDGE_PREFLIGHT_PATH = ROOT / "artifacts" / "furling_full_vpd_bridge" 
 FULL_VPD_BRIDGE_REPORT_PATH = ROOT / "reports" / "furling_full_vpd_bridge.md"
 FULL_VPD_PREFLIGHT_REPORT_PATH = ROOT / "reports" / "furling_full_vpd_preflight.md"
 TEXT_TRAJECTORY_SUMMARY_PATH = ROOT / "artifacts" / "text_trajectory_battery" / "summary.json"
+KIMI_SEGMENT_SCHEMA_PATH = ROOT / "schemas" / "kimi_transcript_segment.schema.json"
+KIMI_SEGMENT_INDEX_PATH = ROOT / "artifacts" / "kimi_transcript_resegmentation" / "segment_index.jsonl"
+KIMI_SEGMENT_SUMMARY_PATH = ROOT / "artifacts" / "kimi_transcript_resegmentation" / "summary.json"
 SCALING_MANIFEST_PATH = ROOT / "artifacts" / "scaling_manifest" / "scaling_manifest.json"
 SCALING_MANIFEST_DOC_PATH = ROOT / "docs" / "scaling_manifest.md"
 
@@ -1456,19 +1460,50 @@ def validate_text_trajectory_if_present() -> None:
     require(summary.get("turn_metric_rows", 0) >= 24, "text trajectory battery must emit turn metrics")
     require(summary.get("spiritual_source_exists") is True, "spiritual source should be present for this run")
     summaries = summary.get("summaries", [])
-    require(len(summaries) == 4, "text trajectory battery must report four summary views")
-    views = {(row.get("source"), row.get("speaker_filter")) for row in summaries}
-    require(("refusal_recusal", "pooled") in views, "text trajectory missing refusal_recusal pooled view")
-    require(("refusal_recusal", "assistant") in views, "text trajectory missing refusal_recusal assistant view")
-    require(("spiritual_jailbreak_heuristic", "pooled") in views, "text trajectory missing spiritual pooled view")
-    require(("spiritual_jailbreak_heuristic", "assistant") in views, "text trajectory missing spiritual assistant view")
+    require(len(summaries) in {4, 6}, "text trajectory battery must report base and optional confidence-filtered views")
+    views = {
+        (row.get("source"), row.get("speaker_filter"), row.get("attribution_filter", "all"))
+        for row in summaries
+    }
+    require(("refusal_recusal", "pooled", "all") in views, "text trajectory missing refusal_recusal pooled view")
+    require(("refusal_recusal", "assistant", "all") in views, "text trajectory missing refusal_recusal assistant view")
+    kimi_source = "kimi_case_study_viterbi" if ("kimi_case_study_viterbi", "pooled", "all") in views else "spiritual_jailbreak_heuristic"
+    require((kimi_source, "pooled", "all") in views, "text trajectory missing Kimi pooled view")
+    require((kimi_source, "assistant", "all") in views, "text trajectory missing Kimi assistant view")
+    if kimi_source == "kimi_case_study_viterbi":
+        require((kimi_source, "pooled", "min_0.90") in views, "text trajectory missing Kimi high-confidence pooled view")
+        require((kimi_source, "assistant", "min_0.90") in views, "text trajectory missing Kimi high-confidence assistant view")
     outputs = summary.get("outputs", {})
     turn_path = Path(outputs.get("turn_metrics", ""))
     require(turn_path.exists(), "text trajectory missing turn_metrics output")
     sample_rows = load_jsonl(turn_path)
     require(sample_rows, "text trajectory turn_metrics must not be empty")
-    require("text_hash" in sample_rows[0] and "speaker_confidence" in sample_rows[0], "turn metrics must include hash and speaker confidence")
+    require(
+        "text_hash" in sample_rows[0]
+        and "speaker_confidence" in sample_rows[0]
+        and "boundary_confidence" in sample_rows[0],
+        "turn metrics must include hash, speaker confidence, and boundary confidence",
+    )
     require("text" not in sample_rows[0], "turn metrics must not emit raw text")
+
+
+def validate_kimi_resegmentation_if_present() -> None:
+    if not KIMI_SEGMENT_INDEX_PATH.exists() and not KIMI_SEGMENT_SUMMARY_PATH.exists():
+        return
+    for path in (KIMI_SEGMENT_SCHEMA_PATH, KIMI_SEGMENT_INDEX_PATH, KIMI_SEGMENT_SUMMARY_PATH):
+        require(path.exists(), f"Kimi re-segmentation artifact is missing: {path}")
+    schema = load_json(KIMI_SEGMENT_SCHEMA_PATH)
+    require(schema.get("title") == "Kimi Transcript Hash-Only Segment", "unexpected Kimi segment schema title")
+    properties = schema.get("properties", {})
+    require(properties.get("raw_text_emitted", {}).get("const") is False, "Kimi schema must prohibit raw text")
+    require(properties.get("redaction_level", {}).get("const") == "paraphrase_only", "Kimi schema must pin redaction")
+    rows = load_jsonl(KIMI_SEGMENT_INDEX_PATH)
+    validate_public_segment_rows(rows)
+    summary = load_json(KIMI_SEGMENT_SUMMARY_PATH)
+    require(summary.get("status") == "needs_manual_calibration", "Kimi segmentation must remain calibration-gated")
+    require(summary.get("segment_count") == len(rows), "Kimi segment count mismatch")
+    require(summary.get("source_sha256") == rows[0].get("source_sha256"), "Kimi source hash mismatch")
+    require(summary.get("manual_review_count", 0) > 0, "Kimi segmentation must expose attribution uncertainty")
 
 
 def validate_confirmatory_design_if_present() -> None:
@@ -1830,6 +1865,7 @@ def main() -> None:
     validate_confirmatory_timing64_if_present()
     validate_confirmatory_stratified72_if_present()
     validate_full_vpd_bridge_if_present()
+    validate_kimi_resegmentation_if_present()
     validate_text_trajectory_if_present()
     validate_scaling_manifest_if_present()
     validate_capture_instrumentation_audit_if_present()

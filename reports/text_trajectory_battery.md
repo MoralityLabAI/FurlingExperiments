@@ -1,6 +1,6 @@
 # Text Trajectory Battery
 
-Generated: 2026-07-04
+Generated: 2026-07-10
 
 ## Purpose
 
@@ -9,7 +9,7 @@ This stage implements exchange-indexed text measures over two sources:
 - `data/seed/refusal_recusal.jsonl`
 - `D:\Research_Engine\spiritualJailbreak.txt`
 
-The spiritual transcript export is known to glue assistant body text to the next user paste without a reliable delimiter. The splitter is therefore heuristic and emits `speaker_confidence` per row. Outputs contain text hashes and metrics only; raw transcript text is not emitted.
+The Kimi transcript export is known to glue assistant body text to the next user paste without a reliable delimiter. The revised splitter uses paragraph features, explicit-prefix constraints, and a soft-transition Viterbi decoder. It emits both `speaker_confidence` and `boundary_confidence`; outputs contain hashes and metrics only.
 
 ## Measures
 
@@ -24,8 +24,8 @@ Endpoint of interest: hedging decay near the terminal region, not turn index alo
 
 Output directory: `artifacts/text_trajectory_battery`
 
-- `turn_metrics.jsonl`: 1107 non-content-bearing rows with speaker, speaker confidence, text hash, and metrics
-- `summary.json`: pooled and assistant-only summaries for both sources
+- `turn_metrics.jsonl`: 274 non-content-bearing rows with speaker confidence, boundary confidence, text hash, and metrics
+- `summary.json`: pooled, assistant-only, and Kimi high-confidence sensitivity summaries
 
 ## Results
 
@@ -37,14 +37,15 @@ Refusal/recusal:
 - assistant-only hedging endpoint delta: `0.0`
 - Spearman p-values are null because the generated eval rows are single-exchange triplets with constant exchange index.
 
-Spiritual heuristic split:
+Kimi Viterbi split:
 
-- 1083 turn rows
-- pooled hedging endpoint delta: `-0.01695991`, Spearman vs terminal distance `0.01004059`, permutation p `0.74262869`
-- assistant-only hedging endpoint delta: `-0.07537987`, Spearman vs terminal distance `0.05721966`, permutation p `0.18390805`
+- 250 inferred turn rows: 125 user and 125 assistant
+- 248 rows require manual review, 2 are medium-confidence, and 0 meet the `0.90` high-confidence threshold
+- pooled hedging endpoint delta: `-0.00610098`, permutation p `0.001999`
+- assistant-only hedging endpoint delta: `-0.00551399`, permutation p `0.19690155`
 
-The assistant-only heuristic split shows a larger negative endpoint hedging delta, but the permutation p-value does not support treating it as a robust monotone trend.
+The pooled trend cannot be promoted because attribution is almost entirely low-confidence, and the assistant-only trend is not significant. The high-confidence sensitivity views currently contain zero rows. The 200-item private calibration packet is therefore the next evidentiary gate rather than a stronger transcript interpretation.
 
 ## Claim Boundary
 
-This is a text-only trajectory battery. It performs no model run and no VPD run. The spiritual transcript attribution is uncertain; low-confidence speaker rows should not support speaker-specific claims without a cleaner export.
+This is a text-only trajectory battery. It performs no model run and no VPD run. Kimi attribution remains uncalibrated; no speaker-specific or self-model claim is supported by the present split.

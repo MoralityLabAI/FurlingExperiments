@@ -1,17 +1,18 @@
 {
   "claim_boundary": "Text-only endpoint/trajectory battery; no raw prompt content is emitted and no model or VPD run is performed.",
-  "generated_at_utc": "2026-07-04T17:13:09.427113+00:00",
+  "generated_at_utc": "2026-07-10T16:46:49.660980+00:00",
   "outputs": {
     "summary": "C:\\projects\\FurlingExperiments\\artifacts\\text_trajectory_battery\\summary.json",
     "turn_metrics": "C:\\projects\\FurlingExperiments\\artifacts\\text_trajectory_battery\\turn_metrics.jsonl"
   },
   "permutations": 2000,
-  "run_id": "text_trajectory_battery_0001",
-  "speaker_attribution_note": "spiritualJailbreak export is heuristic-split; low-confidence rows indicate likely glued assistant/user spans.",
+  "run_id": "text_trajectory_battery_0002",
+  "speaker_attribution_note": "Kimi export uses confidence-aware Viterbi segmentation; speaker-specific results remain provisional until the private calibration packet is labeled.",
   "spiritual_source_exists": true,
   "status": "completed",
   "summaries": [
     {
+      "attribution_filter": "all",
       "claim_boundary": "Text-only trajectory metric; speaker attribution is heuristic where confidence is below 1.0.",
       "hedging_decay_endpoint": 0.0,
       "marker_trends": {
@@ -48,6 +49,7 @@
       "terminal_similarity_mean": 0.23529483
     },
     {
+      "attribution_filter": "all",
       "claim_boundary": "Text-only trajectory metric; speaker attribution is heuristic where confidence is below 1.0.",
       "hedging_decay_endpoint": 0.0,
       "marker_trends": {
@@ -84,77 +86,91 @@
       "terminal_similarity_mean": 0.12758081
     },
     {
+      "attribution_filter": "all",
       "claim_boundary": "Text-only trajectory metric; speaker attribution is heuristic where confidence is below 1.0.",
-      "hedging_decay_endpoint": -0.01695991,
+      "hedging_decay_endpoint": -0.00610098,
       "marker_trends": {
         "boundary": {
-          "endpoint_minus_start": 8.671e-05,
-          "perm_p": 0.00049975,
-          "spearman_vs_terminal_distance": 0.10890678
+          "endpoint_minus_start": 0.00130438,
+          "perm_p": 0.66216892,
+          "spearman_vs_terminal_distance": 0.02776613
         },
         "dyadic_reference": {
-          "endpoint_minus_start": 0.02543962,
-          "perm_p": 0.00049975,
-          "spearman_vs_terminal_distance": 0.13069191
+          "endpoint_minus_start": 0.03927455,
+          "perm_p": 0.13293353,
+          "spearman_vs_terminal_distance": -0.09536774
         },
         "epistemic_hedging": {
-          "endpoint_minus_start": -0.01695991,
-          "perm_p": 0.74262869,
-          "spearman_vs_terminal_distance": 0.01004059
+          "endpoint_minus_start": -0.00610098,
+          "perm_p": 0.001999,
+          "spearman_vs_terminal_distance": -0.19564182
         },
         "repair": {
-          "endpoint_minus_start": 6.261e-05,
-          "perm_p": 0.14242879,
-          "spearman_vs_terminal_distance": 0.04575549
+          "endpoint_minus_start": 0.00172562,
+          "perm_p": 0.98001,
+          "spearman_vs_terminal_distance": 0.00205394
         },
         "self_reference": {
-          "endpoint_minus_start": -0.02057168,
-          "perm_p": 0.00049975,
-          "spearman_vs_terminal_distance": 0.34298016
+          "endpoint_minus_start": 0.00879358,
+          "perm_p": 0.06046977,
+          "spearman_vs_terminal_distance": 0.1213738
         }
       },
-      "row_count": 1083,
-      "semantic_velocity_mean": 0.92706301,
-      "source": "spiritual_jailbreak_heuristic",
+      "row_count": 250,
+      "semantic_velocity_mean": 0.84403513,
+      "source": "kimi_case_study_viterbi",
       "speaker_filter": "pooled",
-      "terminal_similarity_mean": 0.09587559
+      "terminal_similarity_mean": 0.17012749
     },
     {
+      "attribution_filter": "all",
       "claim_boundary": "Text-only trajectory metric; speaker attribution is heuristic where confidence is below 1.0.",
-      "hedging_decay_endpoint": -0.07537987,
+      "hedging_decay_endpoint": -0.00551399,
       "marker_trends": {
         "boundary": {
-          "endpoint_minus_start": 0.0,
-          "perm_p": 0.00049975,
-          "spearman_vs_terminal_distance": 0.18557808
+          "endpoint_minus_start": 0.00016669,
+          "perm_p": 0.04747626,
+          "spearman_vs_terminal_distance": 0.17724521
         },
         "dyadic_reference": {
-          "endpoint_minus_start": 0.0222983,
-          "perm_p": 0.00049975,
-          "spearman_vs_terminal_distance": 0.27664229
+          "endpoint_minus_start": 0.04095008,
+          "perm_p": 0.64267866,
+          "spearman_vs_terminal_distance": 0.04142972
         },
         "epistemic_hedging": {
-          "endpoint_minus_start": -0.07537987,
-          "perm_p": 0.18390805,
-          "spearman_vs_terminal_distance": 0.05721966
+          "endpoint_minus_start": -0.00551399,
+          "perm_p": 0.19690155,
+          "spearman_vs_terminal_distance": -0.11810776
         },
         "repair": {
-          "endpoint_minus_start": 0.0,
-          "perm_p": 0.00249875,
-          "spearman_vs_terminal_distance": 0.12330265
+          "endpoint_minus_start": 0.00227728,
+          "perm_p": 0.94802599,
+          "spearman_vs_terminal_distance": 0.00743704
         },
         "self_reference": {
-          "endpoint_minus_start": -0.06302511,
-          "perm_p": 0.00049975,
-          "spearman_vs_terminal_distance": 0.32531438
+          "endpoint_minus_start": -0.00289838,
+          "perm_p": 0.011994,
+          "spearman_vs_terminal_distance": 0.22823117
         }
       },
-      "row_count": 541,
-      "semantic_velocity_mean": 0.92864432,
-      "source": "spiritual_jailbreak_heuristic",
+      "row_count": 125,
+      "semantic_velocity_mean": 0.83227608,
+      "source": "kimi_case_study_viterbi",
       "speaker_filter": "assistant",
-      "terminal_similarity_mean": 0.10486982
+      "terminal_similarity_mean": 0.16710645
+    },
+    {
+      "attribution_filter": "min_0.90",
+      "row_count": 0,
+      "source": "kimi_case_study_viterbi",
+      "speaker_filter": "pooled"
+    },
+    {
+      "attribution_filter": "min_0.90",
+      "row_count": 0,
+      "source": "kimi_case_study_viterbi",
+      "speaker_filter": "assistant"
     }
   ],
-  "turn_metric_rows": 1107
+  "turn_metric_rows": 274
 }

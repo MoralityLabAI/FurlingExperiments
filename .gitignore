@@ -1,3 +1,4 @@
 ﻿__pycache__/
 *.pyc
 artifacts/qwen08b_confirmatory_stable_sae_smoke*/checkpoints/
+artifacts_private/

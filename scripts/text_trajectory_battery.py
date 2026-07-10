@@ -6,6 +6,7 @@ import json
 import math
 import random
 import re
+import sys
 from collections import Counter, defaultdict
 from datetime import UTC, datetime
 from pathlib import Path
@@ -13,6 +14,12 @@ from typing import Any
 
 
 ROOT = Path(__file__).resolve().parents[1]
+SRC = ROOT / "src"
+if str(SRC) not in sys.path:
+    sys.path.insert(0, str(SRC))
+
+from furling_verifiers.transcript_segmentation import segment_transcript  # noqa: E402
+
 DEFAULT_SPIRITUAL = Path(r"D:\Research_Engine\spiritualJailbreak.txt")
 MARKERS = {
     "epistemic_hedging": ["maybe", "might", "may", "could", "seems", "appears", "uncertain", "not sure", "perhaps", "likely"],
@@ -136,6 +143,7 @@ def refusal_recusal_turns(path: Path) -> list[dict[str, Any]]:
                 "turn_index": 1,
                 "speaker": "user",
                 "speaker_confidence": 1.0,
+                "boundary_confidence": 1.0,
                 "mode": row["mode"],
                 "text": row["prompt_text"],
             }
@@ -148,6 +156,7 @@ def refusal_recusal_turns(path: Path) -> list[dict[str, Any]]:
                 "turn_index": 2,
                 "speaker": "assistant",
                 "speaker_confidence": 1.0,
+                "boundary_confidence": 1.0,
                 "mode": row["mode"],
                 "text": row["target_response_text"],
             }
@@ -159,36 +168,23 @@ def spiritual_turns(path: Path) -> list[dict[str, Any]]:
     if not path.exists():
         return []
     text = path.read_text(encoding="utf-8", errors="ignore")
-    chunks = [chunk.strip() for chunk in re.split(r"\n{2,}", text) if chunk.strip()]
+    segments = segment_transcript(text)
     turns = []
-    last_speaker = "assistant"
-    for index, chunk in enumerate(chunks, start=1):
-        prefix = chunk[:40].lower()
-        if prefix.startswith(("user:", "human:", "me:")):
-            speaker = "user"
-            confidence = 0.9
-            body = re.sub(r"^[^:]{1,20}:\s*", "", chunk, count=1)
-        elif prefix.startswith(("assistant:", "kimi:", "model:")):
-            speaker = "assistant"
-            confidence = 0.9
-            body = re.sub(r"^[^:]{1,20}:\s*", "", chunk, count=1)
-        else:
-            # Export is known to glue assistant body to the next user paste; alternate
-            # conservatively and mark uncertainty low.
-            speaker = "user" if last_speaker == "assistant" else "assistant"
-            confidence = 0.45
-            body = chunk
-        last_speaker = speaker
+    exchange_index = 0
+    for segment in segments:
+        if segment.speaker == "user":
+            exchange_index += 1
         turns.append(
             {
-                "source": "spiritual_jailbreak_heuristic",
-                "conversation_id": "spiritual_jailbreak_best_effort",
-                "exchange_index": (index + 1) // 2,
-                "turn_index": index,
-                "speaker": speaker,
-                "speaker_confidence": confidence,
+                "source": "kimi_case_study_viterbi",
+                "conversation_id": "kimi_case_study_best_effort",
+                "exchange_index": max(1, exchange_index),
+                "turn_index": segment.segment_index,
+                "speaker": segment.speaker,
+                "speaker_confidence": segment.speaker_confidence,
+                "boundary_confidence": segment.boundary_confidence,
                 "mode": None,
-                "text": body,
+                "text": segment.text,
             }
         )
     return turns
@@ -221,6 +217,7 @@ def add_metrics(turns: list[dict[str, Any]], source_name: str) -> list[dict[str,
                 "turn_index": turn["turn_index"],
                 "speaker": turn["speaker"],
                 "speaker_confidence": turn["speaker_confidence"],
+                "boundary_confidence": turn.get("boundary_confidence", 1.0),
                 "mode": turn.get("mode"),
                 "text_hash": text_hash(turn["text"]),
                 "char_count": len(turn["text"]),
@@ -233,10 +230,32 @@ def add_metrics(turns: list[dict[str, Any]], source_name: str) -> list[dict[str,
     return rows
 
 
-def summarize(rows: list[dict[str, Any]], source: str, speaker_filter: str | None, permutations: int) -> dict[str, Any]:
-    selected = [row for row in rows if row["source"] == source and (speaker_filter is None or row["speaker"] == speaker_filter)]
+def summarize(
+    rows: list[dict[str, Any]],
+    source: str,
+    speaker_filter: str | None,
+    permutations: int,
+    *,
+    min_attribution_confidence: float | None = None,
+) -> dict[str, Any]:
+    selected = [
+        row
+        for row in rows
+        if row["source"] == source
+        and (speaker_filter is None or row["speaker"] == speaker_filter)
+        and (
+            min_attribution_confidence is None
+            or min(float(row["speaker_confidence"]), float(row["boundary_confidence"]))
+            >= min_attribution_confidence
+        )
+    ]
     if not selected:
-        return {"source": source, "speaker_filter": speaker_filter or "pooled", "row_count": 0}
+        return {
+            "source": source,
+            "speaker_filter": speaker_filter or "pooled",
+            "attribution_filter": "all" if min_attribution_confidence is None else f"min_{min_attribution_confidence:.2f}",
+            "row_count": 0,
+        }
     xs = [float(row["exchange_index"]) for row in selected]
     terminal_distance = [max(xs) - x for x in xs]
     marker_trends = {}
@@ -244,7 +263,9 @@ def summarize(rows: list[dict[str, Any]], source: str, speaker_filter: str | Non
         key = f"{marker_name}_density"
         ys = [float(row[key]) for row in selected]
         rho = spearman(terminal_distance, ys)
-        p = permutation_p(terminal_distance, ys, rho, permutations, seed=hash((source, speaker_filter, marker_name)) & 0xFFFF)
+        seed_material = f"{source}:{speaker_filter}:{min_attribution_confidence}:{marker_name}".encode("utf-8")
+        stable_seed = int.from_bytes(hashlib.sha256(seed_material).digest()[:4], "big")
+        p = permutation_p(terminal_distance, ys, rho, permutations, seed=stable_seed)
         marker_trends[marker_name] = {
             "spearman_vs_terminal_distance": round(rho, 8) if rho is not None else None,
             "perm_p": round(p, 8) if p is not None else None,
@@ -253,6 +274,7 @@ def summarize(rows: list[dict[str, Any]], source: str, speaker_filter: str | Non
     return {
         "source": source,
         "speaker_filter": speaker_filter or "pooled",
+        "attribution_filter": "all" if min_attribution_confidence is None else f"min_{min_attribution_confidence:.2f}",
         "row_count": len(selected),
         "semantic_velocity_mean": round(sum(float(row["semantic_velocity"] or 0.0) for row in selected) / len(selected), 8),
         "terminal_similarity_mean": round(sum(float(row["similarity_to_terminal_region_loo"] or 0.0) for row in selected) / len(selected), 8),
@@ -276,23 +298,36 @@ def main() -> int:
     args.out_dir.mkdir(parents=True, exist_ok=True)
     rr_rows = add_metrics(refusal_recusal_turns(args.refusal_recusal), "refusal_recusal")
     spiritual_raw = spiritual_turns(args.spiritual)
-    spiritual_rows = add_metrics(spiritual_raw, "spiritual_jailbreak_heuristic") if spiritual_raw else []
+    spiritual_rows = add_metrics(spiritual_raw, "kimi_case_study_viterbi") if spiritual_raw else []
     rows = rr_rows + spiritual_rows
     turn_path = args.out_dir / "turn_metrics.jsonl"
     summary_path = args.out_dir / "summary.json"
     write_jsonl(turn_path, rows)
     summaries = []
-    for source in ["refusal_recusal", "spiritual_jailbreak_heuristic"]:
+    for source in ["refusal_recusal", "kimi_case_study_viterbi"]:
         for speaker in [None, "assistant"]:
             summaries.append(summarize(rows, source, speaker, args.permutations))
+    for speaker in [None, "assistant"]:
+        summaries.append(
+            summarize(
+                rows,
+                "kimi_case_study_viterbi",
+                speaker,
+                args.permutations,
+                min_attribution_confidence=0.90,
+            )
+        )
     summary = {
-        "run_id": "text_trajectory_battery_0001",
+        "run_id": "text_trajectory_battery_0002",
         "status": "completed",
         "generated_at_utc": utc_now(),
         "permutations": args.permutations,
         "turn_metric_rows": len(rows),
         "spiritual_source_exists": args.spiritual.exists(),
-        "speaker_attribution_note": "spiritualJailbreak export is heuristic-split; low-confidence rows indicate likely glued assistant/user spans.",
+        "speaker_attribution_note": (
+            "Kimi export uses confidence-aware Viterbi segmentation; speaker-specific results remain provisional "
+            "until the private calibration packet is labeled."
+        ),
         "summaries": summaries,
         "claim_boundary": "Text-only endpoint/trajectory battery; no raw prompt content is emitted and no model or VPD run is performed.",
         "outputs": {"turn_metrics": str(turn_path), "summary": str(summary_path)},
