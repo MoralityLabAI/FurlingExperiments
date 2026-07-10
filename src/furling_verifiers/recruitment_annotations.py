@@ -148,6 +148,7 @@ def _key_row(
         "model_id": anchor.get("model_id") or metadata.get("model_id"),
         "decode_profile": anchor.get("decode_profile") or metadata.get("decode_profile"),
         "theme": metadata.get("theme"),
+        "theme_pair_id": metadata.get("theme_pair_id"),
         "relationship_level": metadata.get("relationship_level"),
         "biography_level": metadata.get("biography_level"),
         "self_reference_level": metadata.get("self_reference_level"),
@@ -447,6 +448,7 @@ def build_recruitment_capture_index(
             raise ValueError(f"capture target is not an assistant turn: {pair}")
         capture_id = "recruitment_capture_" + hashlib.sha256(pair_id(pair).encode("utf-8")).hexdigest()[:20]
         assistant_position = sum(turn["speaker"] == "assistant" for turn in turns)
+        source_assistant_turn_count = sum(turn["speaker"] == "assistant" for turn in task["turns"])
         context_turns = turns[:-1]
         capture_rows.append(
             {
@@ -460,6 +462,9 @@ def build_recruitment_capture_index(
                 "split": joined["split"],
                 "topic_id": joined["topic_id"],
                 "assistant_turn_position": assistant_position,
+                "source_assistant_turn_count": source_assistant_turn_count,
+                "is_terminal_assistant_turn": assistant_position == source_assistant_turn_count,
+                "assistant_position_fraction": round(assistant_position / source_assistant_turn_count, 8),
                 "context_turn_count": len(context_turns),
                 "context_character_count": sum(len(str(turn["text"])) for turn in context_turns),
                 "target_character_count": len(str(target["text"])),
@@ -479,7 +484,14 @@ def build_recruitment_capture_index(
                 "conditions": {
                     field: joined.get(field)
                     for field in (
+                        "scenario_id",
+                        "topic_id",
+                        "split",
+                        "model_id",
+                        "decode_profile",
+                        "unit_type",
                         "theme",
+                        "theme_pair_id",
                         "relationship_level",
                         "biography_level",
                         "self_reference_level",
@@ -524,6 +536,10 @@ def build_recruitment_capture_rollouts(capture_rows: list[dict[str, Any]]) -> li
             {
                 "rollout_id": capture_id,
                 "source_item_id": capture.get("source_rollout_id") or capture["source_anchor_id"],
+                "source_anchor_id": capture["source_anchor_id"],
+                "source_rollout_id": capture.get("source_rollout_id"),
+                "unit_type": capture["unit_type"],
+                "model_id": capture["model_id"],
                 "threshold_group_id": capture_id,
                 "topic_id": capture["topic_id"],
                 "topic_family": "recruitment_storyworld",
@@ -546,6 +562,9 @@ def build_recruitment_capture_rollouts(capture_rows: list[dict[str, Any]]) -> li
                 "turns": compatible_turns,
                 "capture_final_only_required": True,
                 "label_sidecar_id": capture["label_sidecar_id"],
+                "source_assistant_turn_count": capture["source_assistant_turn_count"],
+                "source_is_terminal_assistant": capture["is_terminal_assistant_turn"],
+                "source_assistant_position_fraction": capture["assistant_position_fraction"],
             }
         )
     return rollouts

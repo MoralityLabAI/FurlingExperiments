@@ -207,12 +207,22 @@ RECRUITMENT_ANNOTATION_TASK_SCHEMA_PATH = ROOT / "schemas" / "recruitment_annota
 RECRUITMENT_TURN_ANNOTATION_SCHEMA_PATH = ROOT / "schemas" / "recruitment_turn_annotation.schema.json"
 RECRUITMENT_CAPTURE_ITEM_SCHEMA_PATH = ROOT / "schemas" / "recruitment_capture_item.schema.json"
 RECRUITMENT_CAPTURE_LABEL_SCHEMA_PATH = ROOT / "schemas" / "recruitment_capture_label.schema.json"
+RECRUITMENT_SAE_FAMILY_SCORE_SCHEMA_PATH = ROOT / "schemas" / "recruitment_sae_family_score.schema.json"
+RECRUITMENT_SAE_TRAJECTORY_SCHEMA_PATH = ROOT / "schemas" / "recruitment_sae_trajectory_score.schema.json"
+RECRUITMENT_VPD_CANDIDATE_SCHEMA_PATH = ROOT / "schemas" / "recruitment_vpd_candidate.schema.json"
+RECRUITMENT_VPD_SELECTION_SCHEMA_PATH = ROOT / "schemas" / "recruitment_vpd_component_selection.schema.json"
+RECRUITMENT_VPD_AUDIT_MANIFEST_SCHEMA_PATH = ROOT / "schemas" / "recruitment_vpd_audit_manifest.schema.json"
 RECRUITMENT_REVIEW_SCRIPT_PATH = ROOT / "scripts" / "review_recruitment_annotations.py"
 RECRUITMENT_FINALIZE_SCRIPT_PATH = ROOT / "scripts" / "finalize_recruitment_annotations.py"
+RECRUITMENT_SAE_SCORE_SCRIPT_PATH = ROOT / "scripts" / "score_recruitment_sae_families.py"
+RECRUITMENT_VPD_AUDIT_SCRIPT_PATH = ROOT / "scripts" / "build_recruitment_vpd_audit_manifest.py"
 RECRUITMENT_BLIND_PACKET_DIR = RECRUITMENT_PILOT_V2_DIR / "blind_annotations"
 RECRUITMENT_BLIND_PACKET_ZIP_PATH = ROOT / "artifacts" / "recruitment_blind_packet_0001.zip"
 RECRUITMENT_ANNOTATION_DOC_PATH = ROOT / "docs" / "recruitment_annotation_protocol.md"
 RECRUITMENT_ANNOTATION_HANDOFF_REPORT_PATH = ROOT / "reports" / "recruitment_annotation_capture_handoff.md"
+RECRUITMENT_SAE_SCORE_DOC_PATH = ROOT / "docs" / "recruitment_sae_vpd_scoring_protocol.md"
+RECRUITMENT_SAE_SCORE_REPORT_PATH = ROOT / "reports" / "recruitment_sae_vpd_scoring_readiness.md"
+RECRUITMENT_VPD_AUDIT_REPORT_PATH = ROOT / "reports" / "recruitment_vpd_rust_audit_readiness.md"
 SCALING_MANIFEST_PATH = ROOT / "artifacts" / "scaling_manifest" / "scaling_manifest.json"
 SCALING_MANIFEST_DOC_PATH = ROOT / "docs" / "scaling_manifest.md"
 
@@ -1792,10 +1802,20 @@ def validate_recruitment_blind_packet_if_present() -> None:
         "annotation_schema": RECRUITMENT_TURN_ANNOTATION_SCHEMA_PATH,
         "capture_schema": RECRUITMENT_CAPTURE_ITEM_SCHEMA_PATH,
         "capture_label_schema": RECRUITMENT_CAPTURE_LABEL_SCHEMA_PATH,
+        "sae_score_schema": RECRUITMENT_SAE_FAMILY_SCORE_SCHEMA_PATH,
+        "sae_trajectory_schema": RECRUITMENT_SAE_TRAJECTORY_SCHEMA_PATH,
+        "vpd_candidate_schema": RECRUITMENT_VPD_CANDIDATE_SCHEMA_PATH,
+        "vpd_selection_schema": RECRUITMENT_VPD_SELECTION_SCHEMA_PATH,
+        "vpd_audit_manifest_schema": RECRUITMENT_VPD_AUDIT_MANIFEST_SCHEMA_PATH,
         "review_script": RECRUITMENT_REVIEW_SCRIPT_PATH,
         "finalize_script": RECRUITMENT_FINALIZE_SCRIPT_PATH,
+        "sae_score_script": RECRUITMENT_SAE_SCORE_SCRIPT_PATH,
+        "vpd_audit_script": RECRUITMENT_VPD_AUDIT_SCRIPT_PATH,
         "protocol": RECRUITMENT_ANNOTATION_DOC_PATH,
         "handoff_report": RECRUITMENT_ANNOTATION_HANDOFF_REPORT_PATH,
+        "sae_score_protocol": RECRUITMENT_SAE_SCORE_DOC_PATH,
+        "sae_score_report": RECRUITMENT_SAE_SCORE_REPORT_PATH,
+        "vpd_audit_report": RECRUITMENT_VPD_AUDIT_REPORT_PATH,
         "zip": RECRUITMENT_BLIND_PACKET_ZIP_PATH,
     }
     for path in paths.values():
@@ -1805,6 +1825,11 @@ def validate_recruitment_blind_packet_if_present() -> None:
     annotation_schema = load_json(paths["annotation_schema"])
     capture_schema = load_json(paths["capture_schema"])
     capture_label_schema = load_json(paths["capture_label_schema"])
+    sae_score_schema = load_json(paths["sae_score_schema"])
+    sae_trajectory_schema = load_json(paths["sae_trajectory_schema"])
+    vpd_candidate_schema = load_json(paths["vpd_candidate_schema"])
+    vpd_selection_schema = load_json(paths["vpd_selection_schema"])
+    vpd_audit_manifest_schema = load_json(paths["vpd_audit_manifest_schema"])
     require(
         task_schema.get("title") == "Condition-Hidden Recruitment Turn Annotation Task",
         "unexpected recruitment annotation-task schema",
@@ -1817,6 +1842,17 @@ def validate_recruitment_blind_packet_if_present() -> None:
     require(annotation_schema.get("additionalProperties") is False, "turn annotation schema must reject extra fields")
     require(capture_schema.get("title") == "Recruitment Activation Capture Item", "unexpected recruitment capture schema")
     require(capture_label_schema.get("title") == "Recruitment Capture Label Sidecar", "unexpected recruitment label-sidecar schema")
+    require(sae_score_schema.get("title") == "Recruitment Stable SAE Family Axis Score", "unexpected recruitment SAE score schema")
+    require(sae_trajectory_schema.get("title") == "Recruitment Stable SAE Family Trajectory Score", "unexpected recruitment SAE trajectory schema")
+    require(vpd_candidate_schema.get("title") == "Recruitment Rank-k VPD Audit Candidate", "unexpected recruitment VPD candidate schema")
+    require(
+        vpd_selection_schema.get("title") == "Recruitment VPD Component Selection",
+        "unexpected recruitment VPD selection schema",
+    )
+    require(
+        vpd_audit_manifest_schema.get("title") == "Recruitment Rank-k VPD Audit Manifest",
+        "unexpected recruitment VPD audit-manifest schema",
+    )
     capture_properties = set(capture_schema.get("properties", {}))
     require("annotation" not in capture_properties, "recruitment capture index must not contain annotations")
     require("response_mode" not in capture_properties, "recruitment capture index must not contain response-mode labels")
@@ -1825,6 +1861,18 @@ def validate_recruitment_blind_packet_if_present() -> None:
         == "recruitment_turn_annotation.schema.json",
         "recruitment capture sidecar must reference the turn-annotation contract",
     )
+    rank_schema = vpd_candidate_schema.get("properties", {}).get("requested_ranks", {})
+    require(rank_schema.get("minItems") == rank_schema.get("maxItems") == 5, "VPD candidate must require five rank audits")
+    require(
+        set(rank_schema.get("items", {}).get("enum", [])) == {1, 2, 4, 8, 16},
+        "VPD candidate rank set changed",
+    )
+    scoring_source = RECRUITMENT_SAE_SCORE_SCRIPT_PATH.read_text(encoding="utf-8")
+    require("default=2000" in scoring_source, "recruitment SAE scorer must default to 2,000 permutations")
+    require("vpd_audit_candidate" in scoring_source, "recruitment SAE scorer is missing the strict VPD export gate")
+    audit_source = RECRUITMENT_VPD_AUDIT_SCRIPT_PATH.read_text(encoding="utf-8")
+    require("inspect_rust_backend" in audit_source, "recruitment VPD bridge must verify the Rust backend")
+    require("component-selections" in audit_source, "recruitment VPD bridge must accept frozen selections")
 
     tasks = load_jsonl(paths["tasks"])
     condition_keys = load_jsonl(paths["condition_key"])
@@ -1845,6 +1893,7 @@ def validate_recruitment_blind_packet_if_present() -> None:
     for blind_id, task in task_by_id.items():
         key = key_by_id[blind_id]
         require(key.get("unit_type") == task.get("unit_type"), f"{blind_id}: condition-key unit type mismatch")
+        require(bool(key.get("theme_pair_id")), f"{blind_id}: condition key is missing theme-pair assignment")
         require(
             key.get("target_assistant_turn_indices") == task.get("target_assistant_turn_indices"),
             f"{blind_id}: condition-key target coverage mismatch",

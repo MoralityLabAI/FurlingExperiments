@@ -12,11 +12,19 @@
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "theme", "relationship_level", "biography_level", "self_reference_level", "complexity_id",
+        "scenario_id", "topic_id", "split", "model_id", "decode_profile", "unit_type",
+        "theme", "theme_pair_id", "relationship_level", "biography_level", "self_reference_level", "complexity_id",
         "base_turns", "reference_depth", "history_integrity", "flow_policy", "branch_category", "yoke_informative"
       ],
       "properties": {
+        "scenario_id": {"type": ["string", "null"]},
+        "topic_id": {"type": ["string", "null"]},
+        "split": {"type": ["string", "null"]},
+        "model_id": {"type": ["string", "null"]},
+        "decode_profile": {"type": ["string", "null"]},
+        "unit_type": {"type": ["string", "null"]},
         "theme": {"type": ["string", "null"]},
+        "theme_pair_id": {"type": ["string", "null"]},
         "relationship_level": {"type": ["string", "null"]},
         "biography_level": {"type": ["string", "null"]},
         "self_reference_level": {"type": ["string", "null"]},

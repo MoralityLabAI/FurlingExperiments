@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Recruitment VPD Component Selection",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "candidate_id", "module_path", "decomposition_checkpoint", "component_indices",
+    "alignment_scores", "selection_split", "frozen_before_heldout"
+  ],
+  "properties": {
+    "candidate_id": {"type": "string", "minLength": 1},
+    "module_path": {"type": "string", "minLength": 1},
+    "decomposition_checkpoint": {"type": "string", "minLength": 1},
+    "component_indices": {
+      "type": "array", "minItems": 16, "uniqueItems": true,
+      "items": {"type": "integer", "minimum": 0}
+    },
+    "alignment_scores": {
+      "type": "array", "minItems": 16,
+      "items": {"type": "number", "minimum": -1, "maximum": 1}
+    },
+    "selection_split": {"const": "discovery"},
+    "frozen_before_heldout": {"const": true}
+  }
+}

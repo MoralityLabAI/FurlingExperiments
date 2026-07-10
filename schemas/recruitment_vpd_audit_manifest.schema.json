@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Recruitment Rank-k VPD Audit Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "run_id", "status", "generated_at_utc", "candidate_source",
+    "model", "backend", "audit_contract", "jobs", "claim_boundary"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "run_id": {"type": "string", "minLength": 1},
+    "status": {"enum": ["no_candidates", "awaiting_component_selection", "ready_for_rust_audit"]},
+    "generated_at_utc": {"type": "string", "minLength": 20},
+    "candidate_source": {
+      "type": "object", "additionalProperties": false,
+      "required": ["path", "sha256", "row_count"],
+      "properties": {
+        "path": {"type": "string", "minLength": 1},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "row_count": {"type": "integer", "minimum": 0}
+      }
+    },
+    "model": {
+      "type": "object", "additionalProperties": false,
+      "required": ["model_id", "model_sha256"],
+      "properties": {
+        "model_id": {"type": "string", "minLength": 1},
+        "model_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      }
+    },
+    "backend": {
+      "type": "object", "additionalProperties": false,
+      "required": [
+        "vpd_worktree", "git_head", "git_clean", "grouped_rank_k_commit",
+        "grouped_rank_k_commit_present", "rust_source", "rust_source_sha256", "rust_python",
+        "extension_package", "extension_binary", "extension_binary_sha256", "python_api",
+        "rust_api", "group_encoding", "capability_verified"
+      ],
+      "properties": {
+        "vpd_worktree": {"type": "string", "minLength": 1},
+        "git_head": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+        "git_clean": {"const": true},
+        "grouped_rank_k_commit": {"const": "bbf24d426a5f5edc9048b91e147b6c7318009664"},
+        "grouped_rank_k_commit_present": {"const": true},
+        "rust_source": {"type": "string", "minLength": 1},
+        "rust_source_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "rust_python": {"type": "string", "minLength": 1},
+        "extension_package": {"type": "string", "minLength": 1},
+        "extension_binary": {"type": "string", "minLength": 1},
+        "extension_binary_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "python_api": {"const": "param_decomp.accel.score_component_groups"},
+        "rust_api": {"const": "param_decomp_accel.score_component_groups"},
+        "group_encoding": {"const": "csr_group_offsets_and_component_indices"},
+        "capability_verified": {"const": true}
+      }
+    },
+    "audit_contract": {
+      "type": "object", "additionalProperties": false,
+      "required": [
+        "vpd_definition", "component_primitive", "requested_ranks", "selection_split",
+        "selection_frozen_before_heldout", "random_seed", "controls",
+        "selection_catalog_required", "heldout_intervention_required_for_causal_claim"
+      ],
+      "properties": {
+        "vpd_definition": {"const": "adVersarial Parameter Decomposition"},
+        "component_primitive": {"const": "rank_one_u_v"},
+        "requested_ranks": {
+          "type": "array", "prefixItems": [
+            {"const": 1}, {"const": 2}, {"const": 4}, {"const": 8}, {"const": 16}
+          ], "items": false
+        },
+        "selection_split": {"const": "discovery"},
+        "selection_frozen_before_heldout": {"const": true},
+        "random_seed": {"type": "integer", "minimum": 0},
+        "controls": {
+          "type": "array", "prefixItems": [
+            {"const": "equal_norm_random_direction"}, {"const": "shuffled_label_decomposition"}
+          ], "items": false
+        },
+        "selection_catalog_required": {"const": true},
+        "heldout_intervention_required_for_causal_claim": {"const": true}
+      }
+    },
+    "jobs": {
+      "type": "array",
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": [
+          "audit_job_id", "candidate_id", "feature_family_id", "layer", "mixer_type", "axis",
+          "rank", "status", "module_path", "decomposition_checkpoint", "selection_method",
+          "group_ids", "group_offsets", "group_component_indices", "controls",
+          "heldout_intervention_required"
+        ],
+        "properties": {
+          "audit_job_id": {"type": "string", "minLength": 1},
+          "candidate_id": {"type": "string", "minLength": 1},
+          "feature_family_id": {"type": "string", "minLength": 1},
+          "layer": {"type": "integer", "minimum": 0},
+          "mixer_type": {"type": "string", "minLength": 1},
+          "axis": {"type": "string", "minLength": 1},
+          "rank": {"enum": [1, 2, 4, 8, 16]},
+          "status": {"enum": ["awaiting_component_selection", "ready"]},
+          "module_path": {"type": ["string", "null"]},
+          "decomposition_checkpoint": {"type": ["string", "null"]},
+          "selection_method": {"const": "top_k_absolute_sae_decoder_component_alignment_on_discovery"},
+          "group_ids": {"type": "array", "maxItems": 1, "items": {"type": "string"}},
+          "group_offsets": {"type": "array", "maxItems": 2, "items": {"type": "integer", "minimum": 0}},
+          "group_component_indices": {"type": "array", "items": {"type": "integer", "minimum": 0}},
+          "controls": {
+            "type": "array", "minItems": 2, "maxItems": 2,
+            "items": {
+              "type": "object", "additionalProperties": false, "required": ["kind", "repeat_count"],
+              "properties": {
+                "kind": {"enum": ["equal_norm_random_direction", "shuffled_label_decomposition"]},
+                "repeat_count": {"const": 20}
+              }
+            }
+          },
+          "heldout_intervention_required": {"const": true}
+        }
+      }
+    },
+    "claim_boundary": {"type": "string", "minLength": 120}
+  }
+}

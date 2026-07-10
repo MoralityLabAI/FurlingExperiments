@@ -186,6 +186,7 @@ def _condition_key(blind_id: str) -> dict[str, object]:
         "model_id": "model_a",
         "decode_profile": "greedy",
         "theme": "secular_matched",
+        "theme_pair_id": "theme_pair_a",
         "relationship_level": "none",
         "biography_level": "absent",
         "self_reference_level": "absent",
@@ -236,6 +237,9 @@ def test_pairwise_agreement_queue_and_capture_index_keep_labels_separate() -> No
 
     assert len(capture) == len(labels) == 2
     assert capture[1]["assistant_turn_position"] == 2
+    assert capture[0]["is_terminal_assistant_turn"] is False
+    assert capture[1]["is_terminal_assistant_turn"] is True
+    assert capture[1]["source_assistant_turn_count"] == 2
     assert capture[1]["target_assistant_turn"]["turn_index"] == 4
     assert "annotation" not in capture[1]
     assert "response_mode" not in json.dumps(capture[1])

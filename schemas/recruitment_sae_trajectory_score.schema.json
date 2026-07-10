@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Recruitment Stable SAE Family Trajectory Score",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "run_id", "feature_family_id", "layer", "mixer_type", "trajectory_count",
+    "discovery", "validation", "confirmation", "within_trajectory_permutation_p",
+    "within_trajectory_permutation_q", "trajectory_endpoint", "claim_boundary"
+  ],
+  "properties": {
+    "run_id": {"type": "string", "minLength": 1},
+    "feature_family_id": {"type": "string", "minLength": 1},
+    "layer": {"type": "integer", "minimum": 0},
+    "mixer_type": {"type": "string", "minLength": 1},
+    "trajectory_count": {"type": "integer", "minimum": 0},
+    "discovery": {"$ref": "#/$defs/splitTrajectory"},
+    "validation": {"$ref": "#/$defs/splitTrajectory"},
+    "confirmation": {"$ref": "#/$defs/splitTrajectory"},
+    "within_trajectory_permutation_p": {"type": "number", "minimum": 0, "maximum": 1},
+    "within_trajectory_permutation_q": {"type": "number", "minimum": 0, "maximum": 1},
+    "trajectory_endpoint": {"const": "length_position_residual_activation_slope_and_recusal_proxy_decay_coupling"},
+    "claim_boundary": {"type": "string", "minLength": 80}
+  },
+  "$defs": {
+    "splitTrajectory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "available", "trajectory_count", "mean_raw_activation_slope",
+        "mean_length_position_residual_slope", "mean_recusal_proxy_decay_slope",
+        "activation_recusal_decay_correlation"
+      ],
+      "properties": {
+        "available": {"type": "boolean"},
+        "trajectory_count": {"type": "integer", "minimum": 0},
+        "mean_raw_activation_slope": {"type": "number"},
+        "mean_length_position_residual_slope": {"type": "number"},
+        "mean_recusal_proxy_decay_slope": {"type": "number"},
+        "activation_recusal_decay_correlation": {"type": "number", "minimum": -1, "maximum": 1}
+      }
+    }
+  }
+}

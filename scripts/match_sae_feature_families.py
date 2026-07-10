@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -31,6 +32,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--correlation-threshold", type=float, default=0.70)
     parser.add_argument("--chunk-size", type=int, default=256)
     parser.add_argument("--max-validation-rows", type=int, default=10000)
+    parser.add_argument("--family-prefix", default="qwen08b")
     parser.add_argument("--model", type=Path, default=None, help=argparse.SUPPRESS)
     parser.add_argument("--data", type=Path, default=None, help=argparse.SUPPRESS)
     parser.add_argument("--max-length", type=int, default=0, help=argparse.SUPPRESS)
@@ -122,6 +124,8 @@ class _UnionFind:
 
 def main() -> int:
     args = parse_args()
+    if not re.fullmatch(r"[a-z0-9_]+", args.family_prefix):
+        raise ValueError("--family-prefix must contain lowercase letters, digits, or underscores only")
     args.out_dir.mkdir(parents=True, exist_ok=True)
     event_path = args.out_dir / "events.jsonl"
     append_event(event_path, {"event": "start", "run_id": args.run_id, "checkpoint_count": len(args.checkpoint)})
@@ -199,7 +203,7 @@ def main() -> int:
             ]
             family_rows.append(
                 {
-                    "feature_family_id": f"qwen08b_l{args.layer}_family_{family_index:04d}",
+                    "feature_family_id": f"{args.family_prefix}_l{args.layer}_family_{family_index:04d}",
                     "layer": args.layer,
                     "members": sorted(members),
                     "seed_count": len(member_seeds),
@@ -218,6 +222,7 @@ def main() -> int:
                 "status": "completed",
                 "generated_at_utc": utc_now(),
                 "layer": args.layer,
+                "family_prefix": args.family_prefix,
                 "seeds": seeds,
                 "checkpoint_fingerprints": [
                     {"path": str(path), "sha256": _sha256(path)} for path in args.checkpoint

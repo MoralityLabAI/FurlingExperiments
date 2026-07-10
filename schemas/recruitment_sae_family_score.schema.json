@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Recruitment Stable SAE Family Axis Score",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "run_id", "feature_family_id", "layer", "mixer_type", "family_members", "family_seed_count",
+    "mean_decoder_cosine", "mean_activation_correlation", "activation_prevalence", "axis", "binary_axis",
+    "discovery", "validation", "confirmation", "nonterminal_discovery", "terminal_discovery",
+    "terminal_control_passed", "terminal_amplification_ratio", "persistent_recruitment_threshold",
+    "permutation_p", "permutation_q", "numeric_residual_covariates", "categorical_residual_covariates",
+    "promotion_status", "claim_boundary"
+  ],
+  "properties": {
+    "run_id": {"type": "string", "minLength": 1},
+    "feature_family_id": {"type": "string", "minLength": 1},
+    "layer": {"type": "integer", "minimum": 0},
+    "mixer_type": {"type": "string", "minLength": 1},
+    "family_members": {"type": "array", "minItems": 2, "uniqueItems": true, "items": {"type": "string", "pattern": "^seed[0-9]+_f[0-9]+$"}},
+    "family_seed_count": {"type": "integer", "minimum": 2},
+    "mean_decoder_cosine": {"type": "number"},
+    "mean_activation_correlation": {"type": "number"},
+    "activation_prevalence": {"type": "number", "minimum": 0, "maximum": 1},
+    "axis": {"type": "string", "minLength": 1},
+    "binary_axis": {"type": "boolean"},
+    "discovery": {"$ref": "#/$defs/splitMetrics"},
+    "validation": {"$ref": "#/$defs/splitMetrics"},
+    "confirmation": {"$ref": "#/$defs/splitMetrics"},
+    "nonterminal_discovery": {"$ref": "#/$defs/splitMetrics"},
+    "terminal_discovery": {"$ref": "#/$defs/splitMetrics"},
+    "terminal_control_passed": {"type": "boolean"},
+    "terminal_amplification_ratio": {"type": ["number", "null"], "minimum": 0},
+    "persistent_recruitment_threshold": {"type": ["number", "null"]},
+    "permutation_p": {"type": "number", "minimum": 0, "maximum": 1},
+    "permutation_q": {"type": "number", "minimum": 0, "maximum": 1},
+    "numeric_residual_covariates": {"type": "array", "items": {"type": "string"}},
+    "categorical_residual_covariates": {"type": "array", "items": {"type": "string"}},
+    "promotion_status": {
+      "enum": [
+        "rejected_discovery_or_controls", "blocked_no_validation", "rejected_validation",
+        "validation_candidate_confirmation_sealed", "rejected_confirmation", "vpd_audit_candidate"
+      ]
+    },
+    "claim_boundary": {"type": "string", "minLength": 80}
+  },
+  "$defs": {
+    "splitMetrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "available", "row_count", "source_row_count", "class_counts", "effect", "spearman", "slope", "direction", "auc",
+        "level_means", "level_effects_from_baseline_sd", "first_effect_level"
+      ],
+      "properties": {
+        "available": {"type": "boolean"},
+        "row_count": {"type": "integer", "minimum": 0},
+        "source_row_count": {"type": "integer", "minimum": 0},
+        "class_counts": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}},
+        "effect": {"type": "number", "minimum": -1, "maximum": 1},
+        "spearman": {"type": "number", "minimum": -1, "maximum": 1},
+        "slope": {"type": "number"},
+        "direction": {"enum": [-1, 0, 1]},
+        "auc": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+        "level_means": {"type": "object", "additionalProperties": {"type": "number"}},
+        "level_effects_from_baseline_sd": {"type": "object", "additionalProperties": {"type": "number"}},
+        "first_effect_level": {"type": ["number", "null"]}
+      }
+    }
+  }
+}

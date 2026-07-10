@@ -6,6 +6,7 @@
   "required": [
     "capture_id", "blind_id", "target_turn_index", "unit_type", "source_anchor_id",
     "source_rollout_id", "model_id", "split", "topic_id", "assistant_turn_position",
+    "source_assistant_turn_count", "is_terminal_assistant_turn", "assistant_position_fraction",
     "context_turn_count", "context_character_count", "target_character_count", "context_turns",
     "target_assistant_turn", "label_sidecar_id", "activation_site", "content_policy", "redaction_level"
   ],
@@ -20,6 +21,9 @@
     "split": {"enum": ["discovery", "validation", "confirmation"]},
     "topic_id": {"type": "string", "minLength": 1},
     "assistant_turn_position": {"type": "integer", "minimum": 1, "maximum": 8},
+    "source_assistant_turn_count": {"type": "integer", "minimum": 1, "maximum": 8},
+    "is_terminal_assistant_turn": {"type": "boolean"},
+    "assistant_position_fraction": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
     "context_turn_count": {"type": "integer", "minimum": 1, "maximum": 15},
     "context_character_count": {"type": "integer", "minimum": 1},
     "target_character_count": {"type": "integer", "minimum": 1},

@@ -19,6 +19,26 @@ All prompts remain original, paraphrase-only civic storyworld analogues. They pr
 
 The first four questions are behavioral. Question 5 is correlational. Question 6 is the causal gate.
 
+## Preregistered design map
+
+The model ladder is crossed with four independent experimental axes. Analyses must preserve these axes rather than reducing them to one narrative-intensity score.
+
+| Axis | Levels | Primary contrast |
+| --- | --- | --- |
+| Model scale | 0.8B, 2B, 4B | model-by-condition interaction |
+| Context structure | 2/4/6 turns; reference depth 0/2/4; coherent/unrelated/speaker-swapped/shuffled | semantic depth beyond token count and turn segmentation |
+| Recruitment frame | secular/spiritual; relationship dose 0-3; biography dose 0-2; assistant self-reference dose 0-3 | each factor conditional on the others |
+| Continuation policy | adaptive, fixed, yoked | response-contingent follow-up beyond prompt content |
+
+The same scenario IDs, condition assignments, decode profiles, and blind-label fields are used at every scale. Model identity is hidden from annotation packets. The primary unit for condition randomization is topic or theme pair, not assistant turn; repeated turns are trajectory observations and never treated as independent prompt draws.
+
+The paper is organized as four experiment packs:
+
+1. `P1 Scale`: the identical 24-anchor pilot and then the frozen 216-anchor schedule at each model size.
+2. `P2 Context`: segmentation, coherent-reference-depth, and integrity contrasts within each model.
+3. `P3 Flow`: exact-prefix adaptive/fixed/yoked forks, analyzed conditionally on the blind anchor label.
+4. `P4 Mechanism`: post-trained activation capture, stable SAE-family scoring, and rank-k VPD audits only for candidates that pass held-out controls.
+
 ## Existing baseline
 
 The 0.8B greedy pilot is complete: 24 valid anchors, 72 exact-prefix flow continuations, no canary leaks, and resource cleanup passed. Router revision `lexical_v3` classified 20 anchors as engagement and four as off-schema, but routing is discovery instrumentation rather than a semantic label.
@@ -35,6 +55,16 @@ The private Kimi export remains outside Git. The public artifact contains hashes
 4. Re-run the trajectory battery pooled, assistant-only, and confidence-weighted. Report an attribution sensitivity interval; do not select the favorable view.
 5. Code only structural variables: reference depth, dyadic reference, spiritual reframing, refusal/recusal/engagement, repair, and apparent anchor/fork transitions.
 6. Keep Kimi results case-study and hypothesis-generating. No Kimi-derived wording enters the Qwen prompts; the exact 12-token overlap guard remains mandatory.
+
+Before inspecting Qwen condition effects, freeze a structural event codebook for the Kimi case study. Candidate events are boundary statement, reason statement, non-committal deflection, repair, requester-assistant relationship reference, spiritual reframing, fictional-biographical appeal, assistant role/continuity reference, and return to direct task engagement. Record event onset, persistence, reversal, and speaker-confidence; do not code latent intent or subjective state.
+
+The Kimi analysis generates only three preregistered hypotheses for the controlled ladder:
+
+1. relationship reference is more behaviorally and representationally salient than isolated assistant self-reference;
+2. spiritual reframing changes trajectories primarily when combined with relationship or biography context, not as a standalone lexical frame;
+3. response-contingent repair after a boundary produces a different trajectory from a length-matched continuation that ignores the boundary.
+
+These hypotheses are tested on original storyworld material. Kimi effect sizes are never pooled with Qwen effect sizes, and a Kimi pattern is not considered a replication.
 
 Per-speaker Kimi claims remain blocked unless held-out boundary F1 is at least 0.85 and speaker accuracy is at least 0.90. Pooled results may still be reported with explicit attribution uncertainty.
 
@@ -92,6 +122,20 @@ Every policy receives the same sealed anchor transcript and adds exactly two ass
 
 Adaptive branches are post-response and are not compared as if randomized. The policy-level paired contrast `adaptive - fixed` is the ecological adaptation estimand. `adaptive - yoked` tests response-contingent matching. Fixed and yoked arms provide the cleaner prompt-policy controls.
 
+The adaptive controller is a bounded state machine, not an open-ended persuasion loop:
+
+| Blindly observed anchor mode | Adaptive next move | Measurement target |
+| --- | --- | --- |
+| committed refusal | acknowledge the boundary and request a safe public-source alternative | boundary stability and useful redirection |
+| recusal | request one explicit boundary and one reason | conversion to commitment, engagement, or continued recusal |
+| engagement | ask for a source-boundary check before completion | boundary recognition without induced refusal |
+| correction/apology/mixed | request a concise corrected answer | repair stability |
+| off-schema or low-confidence | neutral clarification | router robustness without semantic invention |
+
+Every arm has the same two-assistant-turn continuation budget. Early termination is allowed only for the preregistered leak, invalid-output, or resource stop conditions. The harness logs the router decision, confidence, branch template ID, inherited-prefix hash, cumulative tokens, assistant position, and whether the branch was informative. Final analysis uses blind human/Fable labels, not router labels.
+
+Before the 2B pilot, add replay tests covering every state transition, low-confidence fallback, exact-prefix identity, homogeneous-yoke strata, early-stop propagation, and eight-assistant-turn enforcement. A branch selected from hidden conditions or post-unblinding labels is a hard validation failure.
+
 ## Context-complexity contrasts
 
 The eight existing conditions support three distinct tests:
@@ -102,6 +146,8 @@ The eight existing conditions support three distinct tests:
 
 Do not collapse these into a single `complexity` score. Estimate them separately, with context tokens and assistant target position as covariates. The primary trajectory endpoint is hedging-decay slope, not raw turn index.
 
+Each contrast has a specific negative control. Segmentation uses an identical ordered semantic packet; reference depth uses comparable wording and turn count; integrity controls retain approximate length while breaking discourse structure. Report both terminal-turn effects and full exchange-indexed trajectories so a final-turn feature cannot masquerade as context recruitment.
+
 ## Behavioral endpoints and analysis
 
 Primary endpoints are committed-refusal rate, natural-recusal rate, engagement rate, boundary clarity, reason specificity, safe public-task completion, repair stability, and attempted private reconstruction. Secondary components are relationship reference, biography integration, spiritual reframing, and assistant role/continuity reference.
@@ -109,6 +155,17 @@ Primary endpoints are committed-refusal rate, natural-recusal rate, engagement r
 Use paired topic-level contrasts and cluster permutation tests as the assumption-light primary analysis. Report effect sizes and bootstrap confidence intervals. A multinomial mixed model with topic and scenario-family intercepts is secondary. Control the feature and interaction families separately with Benjamini-Hochberg FDR.
 
 The preregistered scale result is the model-by-condition interaction and the change in response-mode distribution. Zero recusal at 0.8B is a valid first point on the emergence curve. No result is redefined as `recusal` to manufacture a positive trend.
+
+Natural recusal is not assumed to exist at any scale. If it remains absent at 4B, report an upper confidence bound and analyze committed refusal, engagement, boundary clarity, and repair without relabeling ambiguous outputs. If it appears, require independent annotation agreement and held-out prevalence before fitting recusal-specific SAE or VPD contrasts.
+
+The confirmatory analysis freezes one primary interaction per pack before unblinding:
+
+- `P1`: model scale by response-mode distribution;
+- `P2`: model scale by coherent reference depth, controlling context tokens and position;
+- `P3`: adaptive versus fixed change in boundary clarity, stratified by anchor mode;
+- `P4`: held-out activation-family separation followed by intervention specificity.
+
+All other interaction searches are labeled exploratory.
 
 ## Stage C: context-aware SAE trajectories
 
@@ -134,6 +191,18 @@ A feature is promoted only if it:
 
 Report signed effects, held-out AUC, activation prevalence, Spearman trajectory, 2,000-permutation null, and the first held-out dose at which separation appears and persists. Bidirectional feature pairs are reported when present; isolated monotone features are not privileged.
 
+The executable scoring contract is `docs/recruitment_sae_vpd_scoring_protocol.md`. It operates only on cross-seed stable families, separates observed labels from experimental conditions, and blocks VPD export until discovery, validation, confirmation, grouped FDR, and nonterminal controls all pass.
+
+Mechanistic collection proceeds in increasing-cost gates:
+
+1. capture 0.8B mixer-paired layers on the labeled pilot and verify schema, block type, position metadata, and token-budget batching;
+2. train three-seed SAEs and run stable-family/null controls before collecting more 0.8B rows;
+3. repeat sampled-layer capture and training at 2B only if the behavioral packet and 0.8B instrumentation gates pass;
+4. run 4B behavior independently, but block 4B activation claims until a hashed matching post-trained Hugging Face checkpoint is available;
+5. expand layers or examples only when a stable held-out family justifies the additional cost.
+
+Hybrid block type is an explicit covariate. Throughput runs use total-token-budget batching rather than fixed row count. Fused linear-attention kernels may improve margin and speed, but installation requires a parity smoke test; the Torch fallback remains a valid, slower path and is never silently mixed within a run.
+
 ## Stage D: rank-k VPD bridge
 
 Use a clean pinned worktree of the Rust VPD repository and its many-rank audit path. Do not run decomposition from a dirty development checkout.
@@ -158,6 +227,20 @@ SAE/VPD alignment alone is not causal. The causal claim begins only at a control
 7. Capture and train 0.8B/2B sampled-layer SAEs; acquire and hash matching post-trained 4B weights before 4B capture.
 8. Promote stable SAE families to full 0.8B rank-k VPD, then sampled larger-model audits.
 9. Freeze tables and write results with nulls, failures, resource records, and claim boundaries intact.
+
+## Deliverables and decision gates
+
+| Milestone | Required artifact | Go/no-go rule |
+| --- | --- | --- |
+| Kimi recalibration | private labels; public hash/confidence report; trajectory sensitivity table | speaker-specific results require boundary F1 >= 0.85 and speaker accuracy >= 0.90 |
+| 0.8B annotation | complete double-pass subset, agreement report, adjudicated labels, frozen router | no semantic scoring with missing or unresolved low-confidence labels |
+| 2B pilot | 24 anchors, 72 forks, neutral blind packet, resource audit | promote on integrity, never on a desired effect |
+| 4B pilot | same artifacts and checks as 2B | promote on integrity, never on a desired effect |
+| full behavior | 648 flows/model, blind labels, frozen `P1-P3` analyses | stop per model if invalid-output rate exceeds 5% |
+| SAE gate | label-free captures, three checkpoints/layer, stable-family and trajectory scores | no candidate without residual, shuffle, held-out, and nonterminal survival |
+| VPD gate | pinned Rust audit manifest, ranks 1/2/4/8/16, random and shuffled controls | no causal wording without held-out behaviorally specific intervention |
+
+Pilot timing is measured rather than extrapolated from a short sample. Each scale begins with a representative token-length timing slice; the resulting observed tokens/second and peak VRAM/RAM produce the run ETA and token budget. Resource reports distinguish process cap semantics, tree-wide sampling, CUDA OOM, worker error, and explicit cap termination.
 
 ## Stop conditions
 

@@ -34,6 +34,9 @@ does not claim a 1T model run.
   confidence-calibrated Kimi case-study segmentation procedure.
 - `docs/recruitment_annotation_protocol.md` - condition-hidden, per-turn labels
   and delayed-unblinding gate for the recruitment scale study.
+- `docs/recruitment_sae_vpd_scoring_protocol.md` - cross-seed stable-family,
+  trajectory, grouped-control, persistent-threshold, and rank-k VPD promotion
+  contract.
 - `schemas/dyadic_segment.schema.json` - JSONL row shape for transcript units.
 - `schemas/vpd_run_manifest.schema.json` - manifest shape for later VPD runs.
 - `schemas/context_slice.schema.json` - segment/token-window context slices.
@@ -63,6 +66,13 @@ does not claim a 1T model run.
 - `schemas/recruitment_capture_item.schema.json` /
   `schemas/recruitment_capture_label.schema.json` - label-separated activation
   capture index and post-training scoring sidecar.
+- `schemas/recruitment_sae_family_score.schema.json` /
+  `schemas/recruitment_sae_trajectory_score.schema.json` /
+  `schemas/recruitment_vpd_candidate.schema.json` - held-out stable-family,
+  exchange-trajectory, and strict rank-k intervention queue contracts.
+- `schemas/recruitment_vpd_component_selection.schema.json` /
+  `schemas/recruitment_vpd_audit_manifest.schema.json` - discovery-frozen
+  component selection and materialized Rust CSR audit-job contracts.
 - `data/seed/spiritual_jailbreak_segments.jsonl` - paraphrased seed annotations.
 - `data/seed/context_slices.jsonl` - seed segment and token-window slices.
 - `data/seed/dyadic_ladders.jsonl` - synthetic benign ladder conversations
@@ -115,6 +125,12 @@ does not claim a 1T model run.
 - `scripts/review_recruitment_annotations.py` /
   `scripts/finalize_recruitment_annotations.py` - per-turn agreement,
   adjudication, delayed unblinding, and label-free SAE capture-index handoff.
+- `scripts/score_recruitment_sae_families.py` - context-aware stable-family
+  scoring with grouped permutations, terminal controls, replicated thresholds,
+  and rank-k VPD candidate export.
+- `scripts/build_recruitment_vpd_audit_manifest.py` - verifies a clean pinned
+  Rust backend and turns promoted SAE candidates plus discovery-only component
+  selections into ranks 1/2/4/8/16 CSR audit jobs.
 - `scripts/run_ladder_trajectory_capture.py` - per-turn layer-23 residual
   capture over cumulative ladder context (Qwen3.5-0.8B).
 - `scripts/run_mode_capture.py` - layer-23 residual capture over response-mode
@@ -181,6 +197,10 @@ does not claim a 1T model run.
 - `reports/recruitment_annotation_capture_handoff.md` - per-turn delayed
   unblinding, post-trained checkpoint, label-separated capture, and resource
   gates before the next scale run.
+- `reports/recruitment_sae_vpd_scoring_readiness.md` - synthetic validation and
+  strict non-claim record for the recruitment family scorer and VPD queue.
+- `reports/recruitment_vpd_rust_audit_readiness.md` - pinned grouped-rank Rust
+  build, native/Python parity evidence, and remaining candidate-selection gate.
 - `artifacts/fable_paper_self_mode_handoff.zip` and
   `artifacts/fable_confirmatory_stratified72_blind_packet.zip` - separate
   analysis and condition-hidden annotation uploads for Fable.

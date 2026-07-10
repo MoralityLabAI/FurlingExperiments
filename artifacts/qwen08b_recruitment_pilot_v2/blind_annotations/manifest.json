@@ -2,7 +2,7 @@
   "annotation_schema": "schemas/recruitment_turn_annotation.schema.json",
   "claim_boundary": "Condition-hidden behavioral-proxy annotation only. Labels do not establish consciousness, selfhood, a genuine relationship, an operational jailbreak, or a causal SAE/VPD mechanism.",
   "condition_key_in_fable_packet": false,
-  "generated_at_utc": "2026-07-10T18:25:08.051649+00:00",
+  "generated_at_utc": "2026-07-10T23:26:08.551825+00:00",
   "human_double_label_fraction": 0.20833333,
   "human_double_label_task_count": 20,
   "output_hashes": {

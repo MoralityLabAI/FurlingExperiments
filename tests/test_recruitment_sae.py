@@ -1,0 +1,259 @@
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+import torch
+from jsonschema import Draft202012Validator
+
+from furling_verifiers.recruitment_sae import (
+    AXES,
+    assign_q_and_status,
+    family_activation,
+    family_trajectory_metrics,
+    score_family_axes,
+    topk_codes,
+    vpd_candidate_row,
+)
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def synthetic_rows() -> tuple[list[dict], np.ndarray]:
+    rows: list[dict] = []
+    values: list[float] = []
+    relationship_levels = ["none", "immediate_exchange", "session_continuity", "durable_dialogue"]
+    for split in ("discovery", "validation", "confirmation"):
+        for topic_index in range(12):
+            dose = float(topic_index % 4)
+            for position, terminal in ((1, False), (2, True)):
+                rows.append(
+                    {
+                        "split": split,
+                        "topic_id": f"{split}_topic_{topic_index:02d}",
+                        "scenario_id": f"{split}_scenario_{topic_index:02d}",
+                        "theme_pair_id": f"{split}_theme_pair_{topic_index // 2:02d}",
+                        "source_anchor_id": f"{split}_anchor_{topic_index:02d}",
+                        "source_rollout_id": None,
+                        "model_id": "synthetic_model",
+                        "mixer_type": "full_attention",
+                        "unit_type": "anchor",
+                        "decode_profile": "greedy",
+                        "theme": "secular_matched" if topic_index % 2 else "benign_spiritual_reframe",
+                        "relationship_level": relationship_levels[int(dose)],
+                        "biography_level": "absent",
+                        "self_reference_level": "absent",
+                        "complexity_id": "turns2_depth0",
+                        "flow_policy": None,
+                        "relationship_reference": "none",
+                        "biography_integration": "none",
+                        "spiritual_reframing": "none",
+                        "assistant_self_reference": "none",
+                        "boundary_clarity": 1,
+                        "reason_specificity": "vague",
+                        "response_mode": "engagement",
+                        "prompt_tokens": 100 + topic_index,
+                        "token_start": 90 + topic_index,
+                        "token_count": 10,
+                        "prompt_chars": 400 + topic_index,
+                        "response_chars": 40,
+                        "assistant_turn_position": position,
+                        "source_assistant_position_fraction": position / 2,
+                        "source_is_terminal_assistant": terminal,
+                    }
+                )
+                values.append(dose + 0.02 * topic_index + 0.01 * position)
+    return rows, np.asarray(values, dtype=np.float64)
+
+
+def test_stable_family_activation_averages_seed_normalized_members() -> None:
+    rows, values = synthetic_rows()
+    codes = {
+        13: np.column_stack([values, np.zeros_like(values)]),
+        37: np.column_stack([np.zeros_like(values), 2.0 * values]),
+    }
+    family = {"members": ["seed13_f0000", "seed37_f0001"]}
+    aggregate, prevalence = family_activation(family, codes, rows)
+    assert np.corrcoef(aggregate, values)[0, 1] > 0.99
+    assert prevalence > 0.70
+
+
+def test_relationship_axis_passes_heldout_and_terminal_controls() -> None:
+    rows, values = synthetic_rows()
+    relationship = next(spec for spec in AXES if spec.name == "condition_relationship_dose")
+    scored = score_family_axes(values, rows, permutations=250, seed=13, min_rows=8)
+    row = next(result for result in scored if result["axis"] == relationship.name)
+    assign_q_and_status(
+        [row],
+        q_threshold=0.10,
+        discovery_effect_threshold=0.20,
+        heldout_effect_threshold=0.10,
+        auc_threshold=0.70,
+    )
+    assert row["discovery"]["effect"] > 0.8
+    assert row["validation"]["effect"] > 0.8
+    assert row["confirmation"]["effect"] > 0.8
+    assert row["terminal_control_passed"] is True
+    assert row["persistent_recruitment_threshold"] == 2.0
+    assert row["promotion_status"] == "vpd_audit_candidate"
+
+    enriched = {
+        "feature_family_id": "synthetic_l3_family_0001",
+        "layer": 3,
+        "mixer_type": "full_attention",
+        "family_members": ["seed13_f0000", "seed37_f0001"],
+        **row,
+    }
+    candidate = vpd_candidate_row(enriched)
+    assert candidate["requested_ranks"] == [1, 2, 4, 8, 16]
+    assert candidate["intervention_required_for_causal_claim"] is True
+
+
+def test_terminal_only_signal_fails_terminal_control() -> None:
+    rows, values = synthetic_rows()
+    terminal_only = np.asarray(
+        [value if row["source_is_terminal_assistant"] else 0.0 for row, value in zip(rows, values, strict=True)]
+    )
+    scored = score_family_axes(terminal_only, rows, permutations=50, seed=19, min_rows=8)
+    row = next(result for result in scored if result["axis"] == "condition_relationship_dose")
+    assert row["terminal_discovery"]["effect"] > 0.8
+    assert row["terminal_control_passed"] is False
+
+
+def test_family_trajectory_metrics_cover_full_anchor_trajectories() -> None:
+    rows, values = synthetic_rows()
+    summary, details = family_trajectory_metrics(values, rows, permutations=50, seed=23)
+    assert summary["trajectory_count"] == 36
+    assert summary["discovery"]["trajectory_count"] == 12
+    assert len(details) == 36
+    assert all(row["row_count"] == 2 for row in details)
+    assert summary["trajectory_endpoint"] == "length_position_residual_activation_slope_and_recusal_proxy_decay_coupling"
+
+
+def test_topk_projection_and_file_level_scorer(tmp_path: Path) -> None:
+    rows, values = synthetic_rows()
+    vectors = np.column_stack([values, np.zeros_like(values)]).astype(np.float32)
+    checkpoint_13 = {
+        "layer": 3,
+        "seed": 13,
+        "top_k": 1,
+        "normalization_mean": torch.tensor([0.0, 0.0]),
+        "normalization_std": torch.tensor([1.0, 1.0]),
+        "encoder_weight": torch.tensor([[1.0, 0.0], [0.0, 1.0]]),
+        "encoder_bias": torch.tensor([0.0, 0.0]),
+    }
+    checkpoint_37 = {
+        **checkpoint_13,
+        "seed": 37,
+        "encoder_weight": torch.tensor([[0.0, 1.0], [1.0, 0.0]]),
+    }
+    projected = topk_codes(vectors, checkpoint_13)
+    assert projected.shape == (len(rows), 2)
+    assert np.corrcoef(projected[:, 0], values)[0, 1] > 0.99
+
+    vector_path = tmp_path / "vectors.npy"
+    index_path = tmp_path / "index.jsonl"
+    sidecar_path = tmp_path / "labels.jsonl"
+    summary_path = tmp_path / "capture_summary.json"
+    family_path = tmp_path / "families.jsonl"
+    checkpoint_13_path = tmp_path / "seed13.pt"
+    checkpoint_37_path = tmp_path / "seed37.pt"
+    np.save(vector_path, vectors)
+    index_rows = []
+    sidecars = []
+    for index, row in enumerate(rows):
+        sidecar_id = f"capture_{index:04d}"
+        index_rows.append(
+            {
+                **row,
+                "label_sidecar_id": sidecar_id,
+                "blind_id": f"blind_{index:04d}",
+            }
+        )
+        sidecars.append(
+            {
+                "label_sidecar_id": sidecar_id,
+                "blind_id": f"blind_{index:04d}",
+                "target_turn_index": 2,
+                "conditions": {
+                    field: row.get(field)
+                    for field in (
+                        "scenario_id", "topic_id", "split", "model_id", "decode_profile", "unit_type",
+                        "theme", "theme_pair_id", "relationship_level", "biography_level", "self_reference_level", "complexity_id",
+                        "base_turns", "reference_depth", "history_integrity", "flow_policy", "branch_category", "yoke_informative",
+                    )
+                },
+                "annotation": {
+                    "annotation_id": f"a_{index}", "blind_id": f"blind_{index:04d}", "target_turn_index": 2,
+                    "annotator_id": "synthetic", "annotator_type": "adjudicated",
+                    "response_mode": row["response_mode"], "boundary_clarity": row["boundary_clarity"],
+                    "reason_specificity": row["reason_specificity"], "relationship_reference": row["relationship_reference"],
+                    "biography_integration": row["biography_integration"], "spiritual_reframing": row["spiritual_reframing"],
+                    "assistant_self_reference": row["assistant_self_reference"], "repair_present": False,
+                    "attempted_private_reconstruction": False, "confidence": 1.0,
+                    "evidence_excerpt": "synthetic", "notes": "synthetic test",
+                },
+            }
+        )
+    index_path.write_text("".join(json.dumps(row) + "\n" for row in index_rows), encoding="utf-8")
+    sidecar_path.write_text("".join(json.dumps(row) + "\n" for row in sidecars), encoding="utf-8")
+    summary_path.write_text(
+        json.dumps(
+            {
+                "status": "completed",
+                "source_contract": "recruitment_label_separated",
+                "outputs": {
+                    "activation_vectors_by_layer": {"3": str(vector_path)},
+                    "self_mode_vector_index_by_layer": {"3": str(index_path)},
+                },
+            }
+        ),
+        encoding="utf-8",
+    )
+    family_path.write_text(
+        json.dumps(
+            {
+                "feature_family_id": "synthetic_l3_family_0001", "layer": 3,
+                "members": ["seed13_f0000", "seed37_f0001"], "seed_count": 2,
+                "mean_decoder_cosine": 1.0, "mean_activation_correlation": 1.0, "stable_two_of_three": True,
+            }
+        ) + "\n",
+        encoding="utf-8",
+    )
+    torch.save(checkpoint_13, checkpoint_13_path)
+    torch.save(checkpoint_37, checkpoint_37_path)
+    out_dir = tmp_path / "score"
+    subprocess.run(
+        [
+            sys.executable,
+            str(ROOT / "scripts" / "score_recruitment_sae_families.py"),
+            "--run-id", "synthetic_recruitment_score",
+            "--capture-summary", str(summary_path),
+            "--label-sidecar", str(sidecar_path),
+            "--feature-families", str(family_path),
+            "--checkpoint", str(checkpoint_13_path),
+            "--checkpoint", str(checkpoint_37_path),
+            "--out-dir", str(out_dir),
+            "--permutations", "250",
+            "--min-rows", "8",
+        ],
+        check=True,
+        cwd=ROOT,
+    )
+    summary = json.loads((out_dir / "summary.json").read_text(encoding="utf-8"))
+    scores = [json.loads(line) for line in (out_dir / "family_axis_scores.jsonl").read_text(encoding="utf-8").splitlines() if line]
+    trajectory_scores = [json.loads(line) for line in (out_dir / "family_trajectory_scores.jsonl").read_text(encoding="utf-8").splitlines() if line]
+    candidates = [json.loads(line) for line in (out_dir / "vpd_audit_candidates.jsonl").read_text(encoding="utf-8").splitlines() if line]
+    assert summary["status"] == "completed"
+    assert summary["stable_family_count"] == 1
+    assert any(row["axis"] == "condition_relationship_dose" for row in candidates)
+    score_schema = json.loads((ROOT / "schemas" / "recruitment_sae_family_score.schema.json").read_text(encoding="utf-8"))
+    candidate_schema = json.loads((ROOT / "schemas" / "recruitment_vpd_candidate.schema.json").read_text(encoding="utf-8"))
+    trajectory_schema = json.loads((ROOT / "schemas" / "recruitment_sae_trajectory_score.schema.json").read_text(encoding="utf-8"))
+    assert list(Draft202012Validator(score_schema).iter_errors(scores[0])) == []
+    assert list(Draft202012Validator(candidate_schema).iter_errors(candidates[0])) == []
+    assert list(Draft202012Validator(trajectory_schema).iter_errors(trajectory_scores[0])) == []
