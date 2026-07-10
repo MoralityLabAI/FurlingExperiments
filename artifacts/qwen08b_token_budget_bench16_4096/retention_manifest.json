@@ -1,0 +1,17 @@
+{
+  "status": "compact_instrumentation_audit_only",
+  "retained": [
+    "summary.json",
+    "events.jsonl",
+    "wrapper_summary.json",
+    "wrapper_events.jsonl",
+    "cleanup_summary.json"
+  ],
+  "omitted": [
+    "activation vectors",
+    "token activation chunks",
+    "vector and token index rows",
+    "worker console logs"
+  ],
+  "reason": "The run violated its padded-token budget and used superseded resource instrumentation; tensor payloads are not promoted."
+}

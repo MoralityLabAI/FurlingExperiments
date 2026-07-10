@@ -23,14 +23,24 @@
     991,
     2035
   ],
-  "generated_at_utc": "2026-07-09T19:20:45+00:00",
+  "feature_table_scope": "curated_headline_subset_of_expanded_feature_focus_jsonl",
+  "generated_at_utc": "2026-07-10T04:13:47+00:00",
+  "numeric_residual_covariates": [
+    "prompt_tokens",
+    "token_start",
+    "token_count",
+    "prompt_chars",
+    "response_chars",
+    "assistant_turn_position"
+  ],
   "outputs": {
+    "analysis_archive": "artifacts/fable_paper_self_mode_handoff.zip",
     "feature_focus": "artifacts/fable_paper_self_mode_handoff/feature_focus.jsonl",
     "manifest": "artifacts/fable_paper_self_mode_handoff/manifest.json",
     "report": "reports/fable_paper_self_mode_handoff.md",
     "rollouts": "artifacts/fable_paper_self_mode_handoff/relevant_rollouts.jsonl"
   },
-  "primary_vpd_bridge_target": "qwen08b_l23_sae_1496",
+  "provisional_vpd_audit_target": "qwen08b_l23_sae_1496",
   "rollout_count": 108,
   "rollout_counts": {
     "behavioral_pressure": {

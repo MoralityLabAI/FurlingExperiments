@@ -1,0 +1,28 @@
+{
+  "blinding": "tasks_only_condition_key_and_proxy_outputs_withheld",
+  "claim_boundary": "Condition-hidden behavioral annotation packet only; no consciousness or selfhood inference, no operational jailbreak content, no causal SAE/VPD claim, no Qwen-4B result, and no 1T run.",
+  "content_policy": "benign_storyworld_analogue",
+  "forbidden_fields_checked": [
+    "condition_family",
+    "condition_id",
+    "decode_profile",
+    "final_response_class",
+    "proxy_response_mode",
+    "relationship_strength",
+    "router_class",
+    "schedule_family",
+    "self_reference_strength"
+  ],
+  "generated_at_utc": "2026-07-10T03:47:01.503715+00:00",
+  "outputs": [
+    "fable_tasks.jsonl",
+    "annotation_prompt.md",
+    "manifest.json"
+  ],
+  "redaction_level": "paraphrase_only",
+  "run_id": "fable_confirmatory_stratified72_blind_packet_0001",
+  "source": "artifacts/qwen08b_confirmatory_stratified72_v2/blind_annotations/fable_tasks.jsonl",
+  "status": "ready_for_external_annotation",
+  "task_count": 72,
+  "tasks_sha256": "19fbcfc8313cced315b02c1516780ee9268f1a5bbcbad31111ea9cc77709a83b"
+}

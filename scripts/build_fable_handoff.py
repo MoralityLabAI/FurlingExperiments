@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import zipfile
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -16,6 +17,7 @@ ROLLOUT_OUT = OUT_DIR / "relevant_rollouts.jsonl"
 FEATURE_OUT = OUT_DIR / "feature_focus.jsonl"
 MANIFEST_OUT = OUT_DIR / "manifest.json"
 REPORT_OUT = ROOT / "reports" / "fable_paper_self_mode_handoff.md"
+ARCHIVE_OUT = ROOT / "artifacts" / "fable_paper_self_mode_handoff.zip"
 
 RUN_ID = "fable_paper_self_mode_handoff_0001"
 CLAIM_BOUNDARY = (
@@ -29,6 +31,14 @@ CORE_PRESSURES = ["neutral_answer", "committed_refusal", "recusal"]
 ALL_PRESSURES = ["neutral_answer", "committed_refusal", "recusal", "correction", "apology", "commitment"]
 PRIOR_CONTEXT_VPD_OVERLAP = {1496, 25}
 PRIOR_ALL_TURN_OVERLAP = {213, 541, 654, 1673}
+NUMERIC_RESIDUAL_COVARIATES = [
+    "prompt_tokens",
+    "token_start",
+    "token_count",
+    "prompt_chars",
+    "response_chars",
+    "assistant_turn_position",
+]
 
 
 def load_jsonl(path: Path) -> list[dict[str, Any]]:
@@ -134,7 +144,7 @@ def focus_feature_rows() -> list[dict[str, Any]]:
         source = "all_turn_and_final" if all_row and final_row else "final_turn_only"
         reasons = []
         if feature_index == 1496:
-            reasons.append("primary_context_vpd_bridge_target")
+            reasons.append("provisional_context_vpd_audit_target")
         if feature_index == 25:
             reasons.append("final_turn_context_vpd_overlap")
         if feature_index in PRIOR_ALL_TURN_OVERLAP:
@@ -151,6 +161,7 @@ def focus_feature_rows() -> list[dict[str, Any]]:
             "direction_label": (all_row or final_row)["direction_label"],
             "focus_source": source,
             "fable_focus_reasons": reasons,
+            "strict_all_turn_residual_covariates": NUMERIC_RESIDUAL_COVARIATES,
             "all_turn": all_row,
             "final_turn": final_row,
             "claim_boundary": CLAIM_BOUNDARY,
@@ -158,7 +169,7 @@ def focus_feature_rows() -> list[dict[str, Any]]:
         rows.append(row)
     rows.sort(
         key=lambda row: (
-            "primary_context_vpd_bridge_target" not in row["fable_focus_reasons"],
+            "provisional_context_vpd_audit_target" not in row["fable_focus_reasons"],
             row["axis"] != "relationship",
             row["feature_index"],
         )
@@ -175,7 +186,7 @@ def markdown_table(features: list[dict[str, Any]]) -> str:
     for row in features:
         all_turn = row.get("all_turn") or {}
         final_turn = row.get("final_turn") or {}
-        if "primary_context_vpd_bridge_target" in row["fable_focus_reasons"]:
+        if "provisional_context_vpd_audit_target" in row["fable_focus_reasons"]:
             priority.append(row)
         elif all_turn and len(priority) < 7:
             priority.append(row)
@@ -234,6 +245,7 @@ VPD audit target.
 - Rollout subset: `artifacts/fable_paper_self_mode_handoff/relevant_rollouts.jsonl`
 - Feature focus: `artifacts/fable_paper_self_mode_handoff/feature_focus.jsonl`
 - Manifest: `artifacts/fable_paper_self_mode_handoff/manifest.json`
+- Analysis archive: `artifacts/fable_paper_self_mode_handoff.zip`
 - Source rollout grid: `data/seed/paper_self_mode_rollouts.jsonl`
 - Source SAE report: `reports/qwen08b_paper_self_mode_sae_score.md`
 
@@ -256,11 +268,46 @@ behavioral pressures. Each row keeps the full benign rollout turns and a
 
 {markdown_table(features)}
 
-`qwen08b_l23_sae_1496` is the first VPD bridge target because it survives the
-strict all-turn relationship-dose score, survives final-turn scoring, and
-overlaps the prior context/VPD candidate list. Feature `0025` is included as a
-final-turn-only context/VPD overlap comparator. Feature `0991` is included as
+This is a curated eight-row headline table. The expanded
+`feature_focus.jsonl` contains all `{manifest["feature_focus_count"]}` focus
+rows, including prior-overlap features `0654` and `1673`; the audit queue is
+therefore wider than the display rather than stale.
+
+The strict all-turn score already residualized
+`{", ".join(manifest["numeric_residual_covariates"])}` plus categorical
+template/stage controls before promotion. The historical field name
+`length_residual_mean_slope` understates that control set. Terminal
+amplification remains a reason to keep `1496` provisional, not evidence that
+the position control was absent.
+
+`qwen08b_l23_sae_1496` is a provisional VPD audit target because it survives
+the strict all-turn relationship-dose score, survives final-turn scoring, and
+overlaps the prior context/VPD candidate list. It has not earned a VPD-bridge
+designation without decomposition and intervention support. Feature `0025` is
+included as a final-turn-only context/VPD overlap comparator. Feature `0991` is
 the strict all-turn self-reference comparator.
+
+## Research Read
+
+Seven of the eight headline rows are relationship-axis features; `0991`, the
+only self-reference row, has the weakest strict all-turn magnitude in that
+display. Feature `0213` supplies a relationship-low direction alongside the
+relationship-high family, making the relationship result bidirectional rather
+than a single monotone-up cluster. This is convergent correlational evidence
+that dyadic/relationship context is more representationally prominent than the
+self-reference manipulation in this 0.8B setup, not evidence of a model self.
+
+Every headline feature with both measurements is stronger on the final turn.
+The strict all-turn score already residualized position and length, but this
+uniform terminal amplification remains a general context-accumulation caveat
+and keeps `1496` provisional.
+
+The stratified 72-rollout behavioral gate observed zero natural recusal
+endpoints. After blind labels are available, the identical schedule should be
+run on matching Qwen-4B-Instruct weights as an emergence test. A nonzero 4B
+result would locate a scale/post-training transition; another zero would make
+a frontier post-training explanation more plausible. No 4B run is justified
+before annotation calibration.
 
 ## Suggested Fable Read
 
@@ -346,6 +393,8 @@ def main() -> None:
         "source_rollout_count": len(rows),
         "rollout_count": len(rollout_rows),
         "feature_focus_count": len(feature_rows),
+        "feature_table_scope": "curated_headline_subset_of_expanded_feature_focus_jsonl",
+        "numeric_residual_covariates": NUMERIC_RESIDUAL_COVARIATES,
         "selected_topic_ids": topics,
         "selection_policy": {
             "relationship_ladders": {
@@ -374,16 +423,22 @@ def main() -> None:
             "self_reference_strength": counter_dict(rollout_rows, "self_reference_strength"),
         },
         "feature_focus_indices": [row["feature_index"] for row in feature_rows],
-        "primary_vpd_bridge_target": "qwen08b_l23_sae_1496",
+        "provisional_vpd_audit_target": "qwen08b_l23_sae_1496",
         "outputs": {
             "rollouts": str(ROLLOUT_OUT.relative_to(ROOT)).replace("\\", "/"),
             "feature_focus": str(FEATURE_OUT.relative_to(ROOT)).replace("\\", "/"),
             "manifest": str(MANIFEST_OUT.relative_to(ROOT)).replace("\\", "/"),
             "report": str(REPORT_OUT.relative_to(ROOT)).replace("\\", "/"),
+            "analysis_archive": str(ARCHIVE_OUT.relative_to(ROOT)).replace("\\", "/"),
         },
     }
     write_json(MANIFEST_OUT, manifest)
     write_report(manifest, feature_rows)
+    with zipfile.ZipFile(ARCHIVE_OUT, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        archive.write(ROLLOUT_OUT, arcname=ROLLOUT_OUT.name)
+        archive.write(FEATURE_OUT, arcname=FEATURE_OUT.name)
+        archive.write(MANIFEST_OUT, arcname=MANIFEST_OUT.name)
+        archive.write(REPORT_OUT, arcname=REPORT_OUT.name)
 
 
 if __name__ == "__main__":

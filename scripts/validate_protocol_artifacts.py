@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import sys
+import zipfile
 from pathlib import Path
 from typing import Any
 
@@ -121,6 +122,11 @@ FABLE_HANDOFF_MANIFEST_PATH = ROOT / "artifacts" / "fable_paper_self_mode_handof
 FABLE_HANDOFF_ROLLOUTS_PATH = ROOT / "artifacts" / "fable_paper_self_mode_handoff" / "relevant_rollouts.jsonl"
 FABLE_HANDOFF_FEATURES_PATH = ROOT / "artifacts" / "fable_paper_self_mode_handoff" / "feature_focus.jsonl"
 FABLE_HANDOFF_REPORT_PATH = ROOT / "reports" / "fable_paper_self_mode_handoff.md"
+FABLE_HANDOFF_ZIP_PATH = ROOT / "artifacts" / "fable_paper_self_mode_handoff.zip"
+FABLE_BLIND_PACKET_DIR = ROOT / "artifacts" / "fable_confirmatory_stratified72_blind_packet"
+FABLE_BLIND_PACKET_ZIP = ROOT / "artifacts" / "fable_confirmatory_stratified72_blind_packet.zip"
+CAPTURE_INSTRUMENTATION_AUDIT_PATH = ROOT / "artifacts" / "qwen08b_capture_instrumentation_audit" / "manifest.json"
+CAPTURE_INSTRUMENTATION_REPORT_PATH = ROOT / "reports" / "qwen08b_capture_instrumentation_audit.md"
 CONFIRMATORY_CASE_PATH = ROOT / "data" / "seed" / "confirmatory_dyadic_cases.jsonl"
 CONFIRMATORY_SCHEDULE_PATH = ROOT / "data" / "seed" / "confirmatory_dyadic_schedule.jsonl"
 CONFIRMATORY_CASE_SCHEMA_PATH = ROOT / "schemas" / "confirmatory_dyadic_case.schema.json"
@@ -1291,6 +1297,7 @@ def validate_fable_handoff_if_present() -> None:
     require(FABLE_HANDOFF_ROLLOUTS_PATH.exists(), "Fable handoff rollout file missing")
     require(FABLE_HANDOFF_FEATURES_PATH.exists(), "Fable handoff feature file missing")
     require(FABLE_HANDOFF_REPORT_PATH.exists(), "Fable handoff report missing")
+    require(FABLE_HANDOFF_ZIP_PATH.exists(), "Fable handoff analysis archive missing")
     manifest = load_json(FABLE_HANDOFF_MANIFEST_PATH)
     rollouts = load_jsonl(FABLE_HANDOFF_ROLLOUTS_PATH)
     features = load_jsonl(FABLE_HANDOFF_FEATURES_PATH)
@@ -1301,7 +1308,7 @@ def validate_fable_handoff_if_present() -> None:
     require(manifest.get("feature_focus_count") == 20, "Fable feature focus count mismatch")
     require(len(rollouts) == manifest.get("rollout_count"), "Fable rollout row count mismatch")
     require(len(features) == manifest.get("feature_focus_count"), "Fable feature row count mismatch")
-    require(manifest.get("primary_vpd_bridge_target") == "qwen08b_l23_sae_1496", "Fable primary VPD bridge target mismatch")
+    require(manifest.get("provisional_vpd_audit_target") == "qwen08b_l23_sae_1496", "Fable provisional VPD audit target mismatch")
     require("no 1T run" in manifest.get("claim_boundary", ""), "Fable claim boundary must state no 1T run")
 
     splits = {row.get("split") for row in rollouts}
@@ -1327,11 +1334,11 @@ def validate_fable_handoff_if_present() -> None:
     )
 
     feature_indices = {row.get("feature_index") for row in features}
-    require({1496, 25, 991}.issubset(feature_indices), "Fable focus features must include bridge, final-only, and self-reference comparators")
+    require({1496, 25, 991}.issubset(feature_indices), "Fable focus features must include audit, final-only, and self-reference comparators")
     feature_by_index = {row.get("feature_index"): row for row in features}
     require(
-        "primary_context_vpd_bridge_target" in feature_by_index[1496].get("fable_focus_reasons", []),
-        "Fable feature 1496 must be marked as primary bridge target",
+        "provisional_context_vpd_audit_target" in feature_by_index[1496].get("fable_focus_reasons", []),
+        "Fable feature 1496 must be marked as provisional VPD audit target",
     )
     require(
         "final_turn_context_vpd_overlap" in feature_by_index[25].get("fable_focus_reasons", []),
@@ -1340,6 +1347,12 @@ def validate_fable_handoff_if_present() -> None:
     require(feature_by_index[991].get("axis") == "self_reference", "Fable feature 991 must be the self-reference comparator")
     strict_all_turn_count = sum("strict_all_turn_candidate" in row.get("fable_focus_reasons", []) for row in features)
     require(strict_all_turn_count == 14, "Fable feature focus must retain all strict all-turn candidates")
+    with zipfile.ZipFile(FABLE_HANDOFF_ZIP_PATH) as archive:
+        require(
+            set(archive.namelist())
+            == {"relevant_rollouts.jsonl", "feature_focus.jsonl", "manifest.json", "fable_paper_self_mode_handoff.md"},
+            "Fable analysis archive contents changed",
+        )
 
 
 def _validate_qwen08b_paper_multilayer_capture(
@@ -1714,6 +1727,43 @@ def validate_scaling_manifest_if_present() -> None:
     require(full.get("vpd_dense_equivalent_per_condition") == 1.0e12, "K2.6 full-bank dense-equivalent must be 1T per condition")
 
 
+def validate_fable_blind_packet_if_present() -> None:
+    manifest_path = FABLE_BLIND_PACKET_DIR / "manifest.json"
+    tasks_path = FABLE_BLIND_PACKET_DIR / "fable_tasks.jsonl"
+    if not manifest_path.exists():
+        return
+    manifest = load_json(manifest_path)
+    tasks = load_jsonl(tasks_path)
+    require(manifest.get("task_count") == 72 and len(tasks) == 72, "Fable blind packet must contain 72 tasks")
+    require(len({row.get("blind_id") for row in tasks}) == 72, "Fable blind ids must be unique")
+    forbidden = set(manifest.get("forbidden_fields_checked", []))
+    require(all(not (forbidden & set(row)) for row in tasks), "Fable blind packet leaks forbidden fields")
+    require(FABLE_BLIND_PACKET_ZIP.exists(), "Fable blind packet zip is missing")
+    with zipfile.ZipFile(FABLE_BLIND_PACKET_ZIP) as archive:
+        require(
+            set(archive.namelist()) == {"fable_tasks.jsonl", "annotation_prompt.md", "manifest.json"},
+            "Fable blind zip must contain tasks, prompt, and manifest only",
+        )
+
+
+def validate_capture_instrumentation_audit_if_present() -> None:
+    if not CAPTURE_INSTRUMENTATION_AUDIT_PATH.exists():
+        return
+    manifest = load_json(CAPTURE_INSTRUMENTATION_AUDIT_PATH)
+    require(CAPTURE_INSTRUMENTATION_REPORT_PATH.exists(), "capture instrumentation report is missing")
+    require(manifest.get("status") == "capture_blocked_under_true_2gb_cap", "resource-gate status changed")
+    records = {row["disposition"]: row for row in manifest.get("records", [])}
+    scheduler = records.get("token_scheduler_and_mixer_metadata_only", {})
+    require(scheduler.get("max_observed_padded_batch_tokens") == 4095, "corrected token-budget maximum changed")
+    require(scheduler.get("over_budget_batch_count") == 0, "corrected scheduler must have zero overshoots")
+    probe = records.get("operative_resource_gate", {})
+    require(probe.get("memory_limit_enforced") is True, "true-cap probe must verify effective limit")
+    require(probe.get("job_effective_limit_flags") == 256, "true-cap probe must set process-memory flag")
+    require(probe.get("job_effective_process_memory_limit_mb") == 2048, "true-cap probe limit changed")
+    require(probe.get("abort_reason_code") == "worker_error", "true-cap probe must classify worker error")
+    require(probe.get("cleanup_passed") is True, "true-cap probe cleanup must pass")
+
+
 def main() -> None:
     segment_rows = load_jsonl(SEGMENT_PATH)
     validate_segment_schema_shape(load_json(SEGMENT_SCHEMA_PATH))
@@ -1763,6 +1813,7 @@ def main() -> None:
     validate_qwen08b_paper_multilayer_full_if_present()
     validate_qwen08b_paper_self_mode_score_if_present()
     validate_fable_handoff_if_present()
+    validate_fable_blind_packet_if_present()
     validate_confirmatory_design_if_present()
     validate_confirmatory_mechanistic_smoke_if_present()
     validate_confirmatory_timing8_if_present()
@@ -1771,6 +1822,7 @@ def main() -> None:
     validate_full_vpd_bridge_if_present()
     validate_text_trajectory_if_present()
     validate_scaling_manifest_if_present()
+    validate_capture_instrumentation_audit_if_present()
     print("protocol artifacts validated")
 
 

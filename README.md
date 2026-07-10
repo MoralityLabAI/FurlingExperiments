@@ -19,6 +19,8 @@ does not claim a 1T model run.
   multi-turn verifier plus SAE/VPD method paper.
 - `docs/confirmatory_mechanistic_protocol.md` - mode-neutral live-rollout,
   stable-SAE, and rank-k VPD evidence ladder.
+- `docs/windows_job_object_memory_semantics.md` - corrected distinction between
+  per-process Job Object limits and tree-wide memory sampling.
 - `schemas/dyadic_segment.schema.json` - JSONL row shape for transcript units.
 - `schemas/vpd_run_manifest.schema.json` - manifest shape for later VPD runs.
 - `schemas/context_slice.schema.json` - segment/token-window context slices.
@@ -87,6 +89,8 @@ does not claim a 1T model run.
   scoring for the full paper rollout activation capture.
 - `scripts/run_confirmatory_rollouts.py` - resumable live Qwen-Instruct rollout
   worker; model loading is blocked outside the Job Object wrapper.
+- `scripts/build_fable_blind_packet.py` - emits the tasks-only stratified-72
+  annotation packet while withholding condition and proxy-label keys.
 - `scripts/train_stable_sae.py` / `scripts/match_sae_feature_families.py` -
   checkpointed top-k SAE training and strict cross-seed family matching.
 - `scripts/score_mode_features.py` - recusal-vs-refusal SAE feature scoring
@@ -123,7 +127,13 @@ does not claim a 1T model run.
 - `reports/qwen08b_confirmatory_live_timing64.md` - corrected 64-rollout
   discovery gate, blind annotation packet, and sub-threshold four-layer capture.
 - `reports/qwen08b_confirmatory_stratified72.md` - topic/condition-stratified
-  discovery gate, ambiguous-mode annotation packet, and safe batch-4 capture.
+  discovery gate, ambiguous-mode annotation packet, and completed batch-4 capture
+  with a superseded historical resource-control claim.
+- `reports/qwen08b_capture_instrumentation_audit.md` - token-budget, hybrid
+  mixer metadata, and corrected Windows Job Object resource gate.
+- `artifacts/fable_paper_self_mode_handoff.zip` and
+  `artifacts/fable_confirmatory_stratified72_blind_packet.zip` - separate
+  analysis and condition-hidden annotation uploads for Fable.
 - `reports/refusal_recusal_scaling_proposal.md` - house-register summary tying
   response-mode eval, controls, trajectory battery, and scaling manifest.
 - `scripts/run_capped_ladder_trajectory_capture.ps1` /

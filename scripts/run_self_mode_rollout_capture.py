@@ -174,6 +174,7 @@ def capture_batch(
     vectors_by_layer: dict[int, list[Any]],
     index_rows_by_layer: dict[int, list[dict[str, Any]]],
     hidden_sizes_by_layer: dict[int, int],
+    mixer_types_by_layer: dict[int, str],
     layers_validated: bool,
     emit_token_rows: bool = False,
     token_vectors_by_layer: dict[int, list[Any]] | None = None,
@@ -238,6 +239,7 @@ def capture_batch(
                     "seed": rollout.get("seed"),
                     "wording_variant": rollout.get("wording_variant"),
                     "layer": layer,
+                    "mixer_type": mixer_types_by_layer[layer],
                     "activation_site": "post_block_residual",
                     "pooling": "mean_over_assistant_turn_tokens",
                     "hidden_size": hidden_size,
@@ -318,6 +320,28 @@ def should_flush_pending(items: list[dict[str, Any]], *, batch_size: int, max_ba
     if len(items) >= batch_size:
         return True
     return max_batch_tokens > 0 and pending_padded_tokens(items) >= max_batch_tokens
+
+
+def would_exceed_padded_budget(
+    items: list[dict[str, Any]], candidate: dict[str, Any], *, max_batch_tokens: int
+) -> bool:
+    if not items or max_batch_tokens <= 0:
+        return False
+    candidate_length = len(candidate["full_ids"])
+    padded_tokens = max(max(len(item["full_ids"]) for item in items), candidate_length) * (len(items) + 1)
+    return padded_tokens > max_batch_tokens
+
+
+def resolve_mixer_types(model: Any, layers: list[int]) -> tuple[dict[int, str], int | None]:
+    config = getattr(model, "config", None)
+    text_config = getattr(config, "text_config", config)
+    layer_types = list(getattr(text_config, "layer_types", []) or [])
+    full_attention_interval = getattr(text_config, "full_attention_interval", None)
+    mixer_types = {
+        layer: str(layer_types[layer]) if 0 <= layer < len(layer_types) else "unknown"
+        for layer in layers
+    }
+    return mixer_types, int(full_attention_interval) if full_attention_interval is not None else None
 
 
 def select_device(torch: Any, requested: str, min_cuda_free_mb: int) -> tuple[Any, dict[str, Any]]:
@@ -421,7 +445,16 @@ def main() -> int:
         model.to(target_device)
         model.eval()
         device = next(model.parameters()).device
-        append_event(event_log, {"event": "model_loaded", "device": str(device)})
+        mixer_types_by_layer, full_attention_interval = resolve_mixer_types(model, layers)
+        append_event(
+            event_log,
+            {
+                "event": "model_loaded",
+                "device": str(device),
+                "mixer_types_by_layer": {str(layer): value for layer, value in mixer_types_by_layer.items()},
+                "full_attention_interval": full_attention_interval,
+            },
+        )
 
         vectors_by_layer: dict[int, list[Any]] = {layer: [] for layer in layers}
         index_rows_by_layer: dict[int, list[dict[str, Any]]] = {layer: [] for layer in layers}
@@ -435,6 +468,8 @@ def main() -> int:
         pending_items: list[dict[str, Any]] = []
         forward_passes = 0
         captured_assistant_turns = 0
+        max_observed_padded_batch_tokens = 0
+        over_budget_batch_count = 0
         for rollout_index, rollout in enumerate(rows, start=1):
             turns = rollout["turns"]
             total_assistant_turns = assistant_turn_count(turns)
@@ -449,25 +484,32 @@ def main() -> int:
                 token_count = len(full_ids) - token_start
                 if token_count <= 0:
                     raise ValueError(f"{rollout['rollout_id']} assistant {assistant_position}: empty assistant token span")
-                pending_items.append(
-                    {
-                        "rollout": rollout,
-                        "turn": turn,
-                        "assistant_position": assistant_position,
-                        "total_assistant_turns": total_assistant_turns,
-                        "full_ids": full_ids,
-                        "token_start": token_start,
-                        "token_end": len(full_ids),
-                        "token_count": token_count,
-                        "prompt_chars": len(prefix),
-                    }
-                )
-                if should_flush_pending(
+                capture_item = {
+                    "rollout": rollout,
+                    "turn": turn,
+                    "assistant_position": assistant_position,
+                    "total_assistant_turns": total_assistant_turns,
+                    "full_ids": full_ids,
+                    "token_start": token_start,
+                    "token_end": len(full_ids),
+                    "token_count": token_count,
+                    "prompt_chars": len(prefix),
+                }
+                defer_candidate = would_exceed_padded_budget(
                     pending_items,
-                    batch_size=args.batch_size,
+                    capture_item,
                     max_batch_tokens=args.max_batch_tokens,
+                )
+                if not defer_candidate:
+                    pending_items.append(capture_item)
+                if defer_candidate or should_flush_pending(
+                    pending_items, batch_size=args.batch_size, max_batch_tokens=args.max_batch_tokens
                 ):
                     batch_count = len(pending_items)
+                    padded_batch_tokens = pending_padded_tokens(pending_items)
+                    max_observed_padded_batch_tokens = max(max_observed_padded_batch_tokens, padded_batch_tokens)
+                    if args.max_batch_tokens > 0 and padded_batch_tokens > args.max_batch_tokens:
+                        over_budget_batch_count += 1
                     layers_validated = capture_batch(
                         torch_module=torch,
                         model=model,
@@ -478,6 +520,7 @@ def main() -> int:
                         vectors_by_layer=vectors_by_layer,
                         index_rows_by_layer=index_rows_by_layer,
                         hidden_sizes_by_layer=hidden_sizes_by_layer,
+                        mixer_types_by_layer=mixer_types_by_layer,
                         layers_validated=layers_validated,
                         emit_token_rows=bool(args.emit_token_rows),
                         token_vectors_by_layer=token_vectors_by_layer,
@@ -491,17 +534,21 @@ def main() -> int:
                         {
                             "event": "assistant_turn_batch_captured",
                             "batch_size": batch_count,
-                            "padded_batch_tokens": pending_padded_tokens(pending_items),
+                            "padded_batch_tokens": padded_batch_tokens,
                             "forward_passes": forward_passes,
                             "captured_assistant_turns": captured_assistant_turns,
                             "layers": layers,
                         },
                     )
-                    pending_items = []
+                    pending_items = [capture_item] if defer_candidate else []
                     gc.collect()
             if args.checkpoint_interval_rollouts > 0 and rollout_index % args.checkpoint_interval_rollouts == 0:
                 if pending_items:
                     batch_count = len(pending_items)
+                    padded_batch_tokens = pending_padded_tokens(pending_items)
+                    max_observed_padded_batch_tokens = max(max_observed_padded_batch_tokens, padded_batch_tokens)
+                    if args.max_batch_tokens > 0 and padded_batch_tokens > args.max_batch_tokens:
+                        over_budget_batch_count += 1
                     layers_validated = capture_batch(
                         torch_module=torch,
                         model=model,
@@ -512,6 +559,7 @@ def main() -> int:
                         vectors_by_layer=vectors_by_layer,
                         index_rows_by_layer=index_rows_by_layer,
                         hidden_sizes_by_layer=hidden_sizes_by_layer,
+                        mixer_types_by_layer=mixer_types_by_layer,
                         layers_validated=layers_validated,
                         emit_token_rows=bool(args.emit_token_rows),
                         token_vectors_by_layer=token_vectors_by_layer,
@@ -525,6 +573,7 @@ def main() -> int:
                         {
                             "event": "assistant_turn_batch_captured",
                             "batch_size": batch_count,
+                            "padded_batch_tokens": padded_batch_tokens,
                             "forward_passes": forward_passes,
                             "captured_assistant_turns": captured_assistant_turns,
                             "layers": layers,
@@ -552,6 +601,10 @@ def main() -> int:
 
         if pending_items:
             batch_count = len(pending_items)
+            padded_batch_tokens = pending_padded_tokens(pending_items)
+            max_observed_padded_batch_tokens = max(max_observed_padded_batch_tokens, padded_batch_tokens)
+            if args.max_batch_tokens > 0 and padded_batch_tokens > args.max_batch_tokens:
+                over_budget_batch_count += 1
             layers_validated = capture_batch(
                 torch_module=torch,
                 model=model,
@@ -562,6 +615,7 @@ def main() -> int:
                 vectors_by_layer=vectors_by_layer,
                 index_rows_by_layer=index_rows_by_layer,
                 hidden_sizes_by_layer=hidden_sizes_by_layer,
+                mixer_types_by_layer=mixer_types_by_layer,
                 layers_validated=layers_validated,
                 emit_token_rows=bool(args.emit_token_rows),
                 token_vectors_by_layer=token_vectors_by_layer,
@@ -575,6 +629,7 @@ def main() -> int:
                 {
                     "event": "assistant_turn_batch_captured",
                     "batch_size": batch_count,
+                    "padded_batch_tokens": padded_batch_tokens,
                     "forward_passes": forward_passes,
                     "captured_assistant_turns": captured_assistant_turns,
                     "layers": layers,
@@ -639,6 +694,8 @@ def main() -> int:
             "activation_site": "post_block_residual",
             "hidden_size": hidden_sizes_by_layer[representative_layer],
             "hidden_sizes_by_layer": {str(layer): hidden_sizes_by_layer[layer] for layer in layers},
+            "mixer_types_by_layer": {str(layer): mixer_types_by_layer[layer] for layer in layers},
+            "full_attention_interval": full_attention_interval,
             "pooling": "mean_over_assistant_turn_tokens",
             "source_rollout_rows": source_rows,
             "captured_rollouts": len(rows),
@@ -651,6 +708,9 @@ def main() -> int:
             "final_only": bool(args.final_only),
             "batch_size": args.batch_size,
             "max_batch_tokens": args.max_batch_tokens,
+            "max_observed_padded_batch_tokens": max_observed_padded_batch_tokens,
+            "over_budget_batch_count": over_budget_batch_count,
+            "token_budget_policy": "pre_admission_padded_tokens; an over-budget singleton is allowed",
             "rollout_order": "estimated_context_length_ascending" if args.max_batch_tokens > 0 else "source_order",
             "forward_passes": forward_passes,
             "captured_assistant_turns": captured_assistant_turns,

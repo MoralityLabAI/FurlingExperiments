@@ -55,14 +55,26 @@ Run `qwen08b_confirmatory_stratified72_v2_token_capture_b4_0001` restarted in a 
 
 - 72 rollouts, 285 assistant turns, and 73 forward passes.
 - Post-block residual layers 0, 8, 16, and 23; hidden width 1,024.
+- Layers 0, 8, and 16 are linear-attention blocks; layer 23 is a full-attention
+  block. Mixer type is a required cross-layer covariate despite the shared
+  post-block residual capture site.
 - 21,687 fp16 token vectors and 285 turn-pooled vectors per layer.
 - Nine checkpoint chunks per layer; no SAE training or VPD scoring.
 - Wrapper wall time 1,199.6 seconds, including a 9.6-minute cold import; cleanup passed.
 
 This capture has zero rollout overlap with the timing-64 capture. Together they provide 35,953 unique token rows per layer, 59.9% of the preregistered 60,000-row train/validation gate, leaving 24,047 rows per layer. The datasets still lack a validated recusal class, so reaching token volume alone would not unlock mode-feature training.
 
+The original wrapper summary mixed a per-process committed-memory Job Object
+limit with a tree-wide resident working-set sample and used an ambiguous abort
+code. The batch-8 failure was a structured worker CUDA OOM, not evidence of a
+Job Object cap termination. `docs/windows_job_object_memory_semantics.md`
+supersedes that historical resource interpretation.
+
 ## Decision
 
 The experiment passes topic/condition/wording coverage, fixed selection, adaptive-turn execution, blind packaging, and complete four-layer replay. It fails the validated recusal-support and total-token gates.
 
-Blind semantic annotation and router calibration come next. Additional collection should use a non-overlapping stratified schedule and target roughly 24,000 more token rows per layer, but stable-SAE training remains blocked until both the 60,000-row threshold and defensible recusal/refusal labels are available.
+Blind semantic annotation and router calibration come next. A tasks-only packet
+is available at `artifacts/fable_confirmatory_stratified72_blind_packet.zip`;
+its condition key and proxy table are withheld. No additional activation
+collection is justified before defensible recusal/refusal labels are available.

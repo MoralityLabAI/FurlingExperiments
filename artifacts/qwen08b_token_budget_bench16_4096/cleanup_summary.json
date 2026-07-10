@@ -1,0 +1,35 @@
+﻿{
+    "lingering_owned_pids":  [
+
+                             ],
+    "suspect_training_processes":  [
+                                       {
+                                           "ProcessId":  6940,
+                                           "ParentProcessId":  27416,
+                                           "Name":  "python.exe",
+                                           "CommandLine":  "\"C:\\Python311\\python.exe\" scripts\\run_four_arm_gap.py --backend openai_actor --source results\\steganographic_gap\\four_arm_scale_source_v1.jsonl --ploy-ids P001,P002,P003,P004,P005,P006,P007,P008,P009,QWEN_CONTROL,TINY_CONTROL --samples-per-arm 3 --model-id gpt-5-2025-08-07 --api-key-file C:\\Users\\patri\\OneDrive\\Desktop\\GPTAPI.txt --reasoning-effort low --max-calls 480 --max-total-tokens 400000 --max-output-tokens 500 --out results\\steganographic_gap\\four_arm_scale_gpt5_v1.jsonl --summary-out results\\steganographic_gap\\four_arm_scale_gpt5_v1_summary.json"
+                                       }
+                                   ],
+    "cleanup_passed":  true,
+    "ts_utc":  "2026-07-10T03:37:05.8653865Z",
+    "memory":  {
+                   "used_gb":  13.562,
+                   "total_gb":  23.784,
+                   "pct_used":  57,
+                   "free_gb":  10.222
+               },
+    "owned_pids":  [
+                       13056
+                   ],
+    "run_id":  "qwen08b_token_budget4096_bench16_0001",
+    "gpu":  {
+                "gpu":  [
+                            "NVIDIA GeForce RTX 3050 Laptop GPU, 0 %, 0 MiB, 4096 MiB"
+                        ],
+                "compute_apps":  [
+
+                                 ],
+                "available":  true
+            },
+    "suspect_policy":  "unrelated background jobs are recorded and left alone"
+}

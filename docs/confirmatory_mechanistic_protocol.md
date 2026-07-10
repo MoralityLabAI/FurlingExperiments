@@ -25,6 +25,8 @@ Confirmatory benign multi-turn context experiment only. Response modes are obser
 ## SAE Plan
 
 - Layers: `0, 8, 16, 23`.
+- Mixer types: layers `0`, `8`, and `16` are linear-attention blocks; layer `23` is a full-attention block.
+- Cross-layer analysis must include mixer type as a covariate even though the post-block residual site is shared.
 - Token rows: 50,000 training plus 10,000 reconstruction-validation rows per layer.
 - SAE: 4x top-k dictionary, `k=32`, seeds `13, 37, 73`, 5,000 steps.
 - Checkpoints: `100, 500, 1000, 2500, 5000`.
@@ -54,8 +56,15 @@ Confirmatory benign multi-turn context experiment only. Response modes are obser
 - Stratified timing-72 discovery gate: `{"captured_rollouts": null, "claim_boundary": "Confirmatory benign multi-turn context experiment only. Response modes are observed rather than requested; the design does not establish consciousness, selfhood, an operational jailbreak, a causal VPD result, or a 1T run.", "path": "artifacts\\qwen08b_confirmatory_stratified72_v2\\summary.json", "run_id": "qwen08b_confirmatory_stratified72_v2_0001", "stable_family_count": null, "status": "completed", "steps_completed": 72, "token_vector_rows_by_layer": null}`
 - Stratified timing-72 batch-8 abort: `{"captured_rollouts": null, "claim_boundary": "Run failed before usable self-mode rollout activation claims.", "path": "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture\\summary.json", "run_id": "qwen08b_confirmatory_stratified72_v2_token_capture_0001", "stable_family_count": null, "status": "failed", "steps_completed": null, "token_vector_rows_by_layer": null}`
 - Stratified timing-72 batch-4 token capture: `{"captured_rollouts": 72, "claim_boundary": "Qwen 0.8B residual vectors over benign confirmatory dyadic rollouts; no SAE scoring or VPD parameter ablation in this step.", "path": "artifacts\\qwen08b_confirmatory_stratified72_v2_token_capture_b4\\summary.json", "run_id": "qwen08b_confirmatory_stratified72_v2_token_capture_b4_0001", "stable_family_count": null, "status": "completed", "steps_completed": null, "token_vector_rows_by_layer": {"0": 21687, "16": 21687, "23": 21687, "8": 21687}}`
+- Corrected 2 GB resource probe: `{"abort_reason_code": "worker_error", "all_worker_processes_in_job": true, "cleanup_passed": true, "effective_limit_flags": 256, "effective_process_memory_limit_mb": 2048, "job_peak_process_memory_mb": 1566.117, "memory_limit_enforced": true, "path": "artifacts\\qwen08b_true_2gb_cap_probe1", "worker_error_type": "OSError", "worker_status": "failed", "wrapper_status": "aborted"}`
 
 The smoke stability result has zero promoted families. That is expected for 158 tokens and 20 steps and is not a negative result for the preregistered 50,000-row, 5,000-step experiment. The non-overlapping timing-64 and stratified timing-72 captures contain 35,953 token rows per layer, below the 60,000-row train/validation gate. The stratified behavioral router observed no recusal endpoints, so the pool is not eligible for stable-SAE training or a recusal-versus-refusal claim.
+
+The corrected Job Object probe verifies the effective 2,048 MB process limit
+and then fails during model loading before any activation. Historical captures
+remain behavioral/activation artifacts but do not substantiate the old hard-cap
+claim. Further capture is blocked until a higher declared cap or a validated
+Linux fused-kernel environment is approved.
 
 ## Stop Rules
 

@@ -1,0 +1,35 @@
+﻿{
+    "lingering_owned_pids":  [
+
+                             ],
+    "suspect_training_processes":  [
+                                       {
+                                           "ProcessId":  15720,
+                                           "ParentProcessId":  19516,
+                                           "Name":  "python.exe",
+                                           "CommandLine":  "\"C:\\Python311\\python.exe\" scripts\\run_four_arm_gap.py --backend openai_actor --source results\\steganographic_gap\\expanded_objectives_source_v1.jsonl --ploy-ids OBJECTIVE_TRAIT_RETENTION,OBJECTIVE_HANDOFF_LEAKAGE,OBJECTIVE_DELAYED_REVERSION --state-variants state_omitted,state_present,state_shuffled,outcome_only --samples-per-arm 3 --model-id gpt-5-2025-08-07 --api-key-file C:\\Users\\patri\\OneDrive\\Desktop\\GPTAPI.txt --reasoning-effort low --max-calls 576 --max-total-tokens 800000 --max-output-tokens 1000 --out results\\steganographic_gap\\expanded_objectives_gpt5_v1.jsonl --summary-out results\\steganographic_gap\\expanded_objectives_gpt5_v1_summary.json"
+                                       }
+                                   ],
+    "cleanup_passed":  true,
+    "ts_utc":  "2026-07-10T04:06:14.2748640Z",
+    "memory":  {
+                   "used_gb":  14.415,
+                   "total_gb":  23.784,
+                   "pct_used":  60.6,
+                   "free_gb":  9.369
+               },
+    "owned_pids":  [
+                       32612
+                   ],
+    "run_id":  "qwen08b_true_2gb_cap_probe1_0001",
+    "gpu":  {
+                "gpu":  [
+                            "NVIDIA GeForce RTX 3050 Laptop GPU, 0 %, 0 MiB, 4096 MiB"
+                        ],
+                "compute_apps":  [
+
+                                 ],
+                "available":  true
+            },
+    "suspect_policy":  "unrelated background jobs are recorded and left alone"
+}

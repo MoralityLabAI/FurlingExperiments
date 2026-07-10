@@ -61,6 +61,27 @@ def _smoke_record(path: Path) -> dict[str, Any] | None:
     }
 
 
+def _resource_probe_record(root: Path) -> dict[str, Any] | None:
+    worker = _optional_json(root / "summary.json")
+    wrapper = _optional_json(root / "wrapper_summary.json")
+    cleanup = _optional_json(root / "cleanup_summary.json")
+    if worker is None or wrapper is None:
+        return None
+    return {
+        "path": str(root.relative_to(ROOT)),
+        "worker_status": worker.get("status"),
+        "worker_error_type": worker.get("error_type"),
+        "wrapper_status": wrapper.get("status"),
+        "abort_reason_code": wrapper.get("abort_reason_code"),
+        "memory_limit_enforced": wrapper.get("memory_limit_enforced"),
+        "effective_limit_flags": wrapper.get("job_effective_limit_flags"),
+        "effective_process_memory_limit_mb": wrapper.get("job_effective_process_memory_limit_mb"),
+        "job_peak_process_memory_mb": wrapper.get("job_peak_process_memory_mb"),
+        "all_worker_processes_in_job": wrapper.get("all_worker_processes_in_job"),
+        "cleanup_passed": (cleanup or {}).get("cleanup_passed"),
+    }
+
+
 def _report(manifest: dict[str, Any]) -> str:
     vpd = manifest["vpd"]
     smoke = manifest["current_smoke_evidence"]
@@ -91,6 +112,8 @@ Generated: {manifest['generated_at_utc'][:10]}
 ## SAE Plan
 
 - Layers: `0, 8, 16, 23`.
+- Mixer types: layers `0`, `8`, and `16` are linear-attention blocks; layer `23` is a full-attention block.
+- Cross-layer analysis must include mixer type as a covariate even though the post-block residual site is shared.
 - Token rows: 50,000 training plus 10,000 reconstruction-validation rows per layer.
 - SAE: 4x top-k dictionary, `k=32`, seeds `13, 37, 73`, 5,000 steps.
 - Checkpoints: `100, 500, 1000, 2500, 5000`.
@@ -120,8 +143,15 @@ Generated: {manifest['generated_at_utc'][:10]}
 - Stratified timing-72 discovery gate: `{json.dumps(smoke.get('live_stratified72_v2'), sort_keys=True)}`
 - Stratified timing-72 batch-8 abort: `{json.dumps(smoke.get('stratified72_v2_token_capture_abort'), sort_keys=True)}`
 - Stratified timing-72 batch-4 token capture: `{json.dumps(smoke.get('stratified72_v2_token_capture_b4'), sort_keys=True)}`
+- Corrected 2 GB resource probe: `{json.dumps(smoke.get('true_2gb_resource_probe'), sort_keys=True)}`
 
 The smoke stability result has zero promoted families. That is expected for 158 tokens and 20 steps and is not a negative result for the preregistered 50,000-row, 5,000-step experiment. The non-overlapping timing-64 and stratified timing-72 captures contain 35,953 token rows per layer, below the 60,000-row train/validation gate. The stratified behavioral router observed no recusal endpoints, so the pool is not eligible for stable-SAE training or a recusal-versus-refusal claim.
+
+The corrected Job Object probe verifies the effective 2,048 MB process limit
+and then fails during model loading before any activation. Historical captures
+remain behavioral/activation artifacts but do not substantiate the old hard-cap
+claim. Further capture is blocked until a higher declared cap or a validated
+Linux fused-kernel environment is approved.
 
 ## Stop Rules
 
@@ -167,6 +197,14 @@ def main() -> int:
         },
         "activation_capture": {
             "site": "post_block_residual",
+            "mixer_type_by_layer": {
+                "0": "linear_attention",
+                "8": "linear_attention",
+                "16": "linear_attention",
+                "23": "full_attention",
+            },
+            "full_attention_interval": 4,
+            "cross_layer_covariates": ["mixer_type"],
             "turn_pooling": "mean_over_assistant_turn_tokens",
             "sae_rows": "fp16_token_level_chunks",
             "training_rows_per_layer": 50000,
@@ -215,6 +253,7 @@ def main() -> int:
         },
         "hard_caps": {
             "qwen08b_ram_mb": 2048,
+            "qwen08b_capture_resource_gate": "blocked_model_load_under_verified_limit",
             "vpd_ram_mb": 6144,
             "qwen4b_ram_mb": 12288,
             "cpu_rate_permille": 5000,
@@ -242,6 +281,7 @@ def main() -> int:
             "live_stratified72_v2": _smoke_record(ROOT / "artifacts" / "qwen08b_confirmatory_stratified72_v2" / "summary.json"),
             "stratified72_v2_token_capture_abort": _smoke_record(ROOT / "artifacts" / "qwen08b_confirmatory_stratified72_v2_token_capture" / "summary.json"),
             "stratified72_v2_token_capture_b4": _smoke_record(ROOT / "artifacts" / "qwen08b_confirmatory_stratified72_v2_token_capture_b4" / "summary.json"),
+            "true_2gb_resource_probe": _resource_probe_record(ROOT / "artifacts" / "qwen08b_true_2gb_cap_probe1"),
         },
         "non_claims": [
             "no consciousness or selfhood inference",

@@ -1,0 +1,6 @@
+{"batch_size": 8, "checkpoint_interval_rollouts": 1, "data": "artifacts\\qwen08b_confirmatory_stratified72_v2\\rollouts.jsonl", "emit_token_rows": false, "event": "start", "layers": [0, 8, 16, 23], "max_batch_tokens": 4096, "model": "D:\\Research_Engine\\models\\Qwen3.5\\Qwen3.5-0.8B-Instruct", "run_id": "qwen08b_true_2gb_cap_probe1_0001", "ts": "2026-07-10T04:04:48.159477+00:00"}
+{"event": "imports_complete", "final_only": false, "layers": [0, 8, 16, 23], "rollouts": 1, "ts": "2026-07-10T04:05:45.356299+00:00"}
+{"event": "tokenizer_loaded", "pad_token_id": 248044, "ts": "2026-07-10T04:05:51.482742+00:00"}
+{"cuda_available": true, "cuda_free_mb": 3303, "cuda_total_mb": 4095, "event": "device_selected", "min_cuda_free_mb": 1800, "requested_device": "auto", "selected_device": "cuda", "torch_dtype": "torch.float16", "ts": "2026-07-10T04:05:53.030631+00:00"}
+{"error": "OSError('El archivo de paginaci\u00f3n es demasiado peque\u00f1o para completar la operaci\u00f3n. (os error 1455)')", "error_type": "OSError", "event": "failed", "ts": "2026-07-10T04:06:08.820622+00:00"}
+{"event": "cleanup_complete", "ts": "2026-07-10T04:06:09.275618+00:00"}

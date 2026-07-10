@@ -51,3 +51,35 @@ def test_context_length_proxy_is_deterministic() -> None:
     short = {"turns": [{"text": "short"}]}
     long = {"turns": [{"text": "long" * 20}]}
     assert worker.estimated_rollout_context_length(short) < worker.estimated_rollout_context_length(long)
+
+
+def test_candidate_is_deferred_before_token_budget_overshoot() -> None:
+    worker = _load_worker()
+    items = [{"full_ids": list(range(580))} for _ in range(7)]
+    candidate = {"full_ids": list(range(590))}
+    assert worker.pending_padded_tokens(items) == 4060
+    assert worker.would_exceed_padded_budget(items, candidate, max_batch_tokens=4096)
+
+
+def test_over_budget_singleton_is_allowed() -> None:
+    worker = _load_worker()
+    candidate = {"full_ids": list(range(5000))}
+    assert not worker.would_exceed_padded_budget([], candidate, max_batch_tokens=4096)
+
+
+def test_mixer_types_are_read_from_hybrid_text_config() -> None:
+    worker = _load_worker()
+
+    class TextConfig:
+        layer_types = ["linear_attention", "linear_attention", "linear_attention", "full_attention"]
+        full_attention_interval = 4
+
+    class Config:
+        text_config = TextConfig()
+
+    class Model:
+        config = Config()
+
+    mixer_types, interval = worker.resolve_mixer_types(Model(), [0, 3])
+    assert mixer_types == {0: "linear_attention", 3: "full_attention"}
+    assert interval == 4

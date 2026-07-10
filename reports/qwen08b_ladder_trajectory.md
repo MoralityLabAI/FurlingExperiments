@@ -29,7 +29,7 @@ Both runs used the Windows Job Object wrapper:
 - capture timeout 5400 seconds (elapsed 1686), scoring timeout 1200 seconds (elapsed 12)
 - declared 50 MB/s IO cap, recorded but not hard-enforced
 
-The GPU was occupied by unrelated llama.cpp work throughout, so the 0.8B ran CPU inference as planned fallback; torch/transformers imports took several minutes under load, hence the extended capture timeout. Unrelated background jobs (llama.cpp, a market-data collector, other venv training) were recorded by the cleanup audit and left alone. Cleanup passed for both runs with no lingering owned PIDs. One wrapper caveat: `peak_ram_mb` sampled the venv launcher shim rather than its interpreter child, so it understates worker RAM; the job-object memory cap still bound the full process tree.
+The GPU was occupied by unrelated llama.cpp work throughout, so the 0.8B ran CPU inference as planned fallback; torch/transformers imports took several minutes under load, hence the extended capture timeout. Unrelated background jobs (llama.cpp, a market-data collector, other venv training) were recorded by the cleanup audit and left alone. Cleanup passed for both runs with no lingering owned PIDs. The historical `peak_ram_mb` field sampled a launcher process and is not a reliable worker-memory measurement. The Job Object limit was per-process committed memory, not an aggregate process-tree working-set cap; see `docs/windows_job_object_memory_semantics.md` for the corrected interpretation.
 
 ## Outputs
 

@@ -1,0 +1,21 @@
+﻿{
+    "stderr":  "artifacts\\qwen08b_token_budget_bench16_4096\\worker.stderr.log",
+    "worker_summary":  "artifacts\\qwen08b_token_budget_bench16_4096\\summary.json",
+    "steps_completed":  16,
+    "generated_at_utc":  "2026-07-10T03:37:03.8034518Z",
+    "elapsed_seconds":  327.236,
+    "pid_file":  "artifacts\\qwen08b_token_budget_bench16_4096\\owned_pids.json",
+    "memory_limit_mb":  2048,
+    "io_limit_note":  "Windows Job Object wrapper hard-enforces memory and CPU; IO is recorded as a declared cap but not hard-enforced in this v1 wrapper.",
+    "avg_ram_mb":  2433.879,
+    "peak_ram_mb":  8391.305,
+    "cpu_pct":  9.837,
+    "run_id":  "qwen08b_token_budget4096_bench16_0001",
+    "io_limit_enforced":  false,
+    "io_limit_mb_s":  50,
+    "stdout":  "artifacts\\qwen08b_token_budget_bench16_4096\\worker.stdout.log",
+    "peak_io_mb_s":  14.425,
+    "status":  "completed",
+    "abort_reason":  null,
+    "cpu_rate_permille":  5000
+}

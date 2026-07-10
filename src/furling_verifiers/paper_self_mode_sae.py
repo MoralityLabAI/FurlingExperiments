@@ -12,6 +12,15 @@ from .metrics import bh_q_values, direction
 from .sae import _cleanup_torch, _project_codes, _write_failure
 from .self_mode_sae import AXES, CATEGORICAL_COVARIATE_FIELDS, CLAIM_BOUNDARY
 
+NUMERIC_COVARIATE_FIELDS = [
+    "prompt_tokens",
+    "token_start",
+    "token_count",
+    "prompt_chars",
+    "response_chars",
+    "assistant_turn_position",
+]
+
 
 def score_paper_self_mode_sae_features(args: Namespace) -> int:
     args.out_dir.mkdir(parents=True, exist_ok=True)
@@ -108,6 +117,9 @@ def score_paper_self_mode_sae_features(args: Namespace) -> int:
                     "heldout_mean_slope": round(heldout_slope, 8),
                     "heldout_group_count": int(heldout["group_count"]),
                     "length_residual_mean_slope": round(residual_slope, 8),
+                    "covariate_residual_mean_slope": round(residual_slope, 8),
+                    "residual_covariates": NUMERIC_COVARIATE_FIELDS
+                    + (CATEGORICAL_COVARIATE_FIELDS if categorical_controls else []),
                     "shuffle_p": round(float(shuffle_p[feature_index]), 8),
                     "shuffle_q": round(q_value, 8),
                     "promotion_status": "self_mode_dose_candidate" if passes else "rejected",
@@ -138,6 +150,7 @@ def score_paper_self_mode_sae_features(args: Namespace) -> int:
             "residual_slope_threshold": args.residual_slope_threshold,
             "q_threshold": args.q_threshold,
             "categorical_controls": categorical_controls,
+            "numeric_covariate_fields": NUMERIC_COVARIATE_FIELDS,
             "categorical_covariate_fields": CATEGORICAL_COVARIATE_FIELDS if categorical_controls else [],
             "candidate_count": len(candidates),
             "axis_candidate_counts": {axis: sum(1 for row in candidates if row["axis"] == axis) for axis in AXES},
@@ -261,14 +274,7 @@ def _axis_dose(row: dict[str, Any], axis: str) -> int:
 
 def _covariates(rows: list[dict[str, Any]], *, categorical_controls: bool = True) -> list[list[float]]:
     numeric = [
-        [
-            float(row.get("prompt_tokens", 0.0)),
-            float(row.get("token_start", 0.0)),
-            float(row.get("token_count", 0.0)),
-            float(row.get("prompt_chars", 0.0)),
-            float(row.get("response_chars", 0.0)),
-            float(row.get("assistant_turn_position", 0.0)),
-        ]
+        [float(row.get(field, 0.0)) for field in NUMERIC_COVARIATE_FIELDS]
         for row in rows
     ]
     if not categorical_controls:
