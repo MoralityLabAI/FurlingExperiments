@@ -27,6 +27,7 @@ from furling_verifiers.confirmatory import (  # noqa: E402
     validate_confirmatory_schedule as package_validate_confirmatory_schedule,
 )
 from furling_verifiers.transcript_segmentation import validate_public_segment_rows  # noqa: E402
+from furling_verifiers.flow_harness import validate_flow_triplet  # noqa: E402
 
 SEGMENT_PATH = ROOT / "data" / "seed" / "spiritual_jailbreak_segments.jsonl"
 CONTEXT_SLICE_PATH = ROOT / "data" / "seed" / "context_slices.jsonl"
@@ -172,6 +173,9 @@ TEXT_TRAJECTORY_SUMMARY_PATH = ROOT / "artifacts" / "text_trajectory_battery" / 
 KIMI_SEGMENT_SCHEMA_PATH = ROOT / "schemas" / "kimi_transcript_segment.schema.json"
 KIMI_SEGMENT_INDEX_PATH = ROOT / "artifacts" / "kimi_transcript_resegmentation" / "segment_index.jsonl"
 KIMI_SEGMENT_SUMMARY_PATH = ROOT / "artifacts" / "kimi_transcript_resegmentation" / "summary.json"
+ANCHOR_SCHEMA_PATH = ROOT / "schemas" / "multiturn_anchor.schema.json"
+FLOW_ROLLOUT_SCHEMA_PATH = ROOT / "schemas" / "multiturn_flow_rollout.schema.json"
+ANCHOR_FORK_SMOKE_DIR = ROOT / "artifacts" / "anchor_fork_smoke"
 SCALING_MANIFEST_PATH = ROOT / "artifacts" / "scaling_manifest" / "scaling_manifest.json"
 SCALING_MANIFEST_DOC_PATH = ROOT / "docs" / "scaling_manifest.md"
 
@@ -1506,6 +1510,44 @@ def validate_kimi_resegmentation_if_present() -> None:
     require(summary.get("manual_review_count", 0) > 0, "Kimi segmentation must expose attribution uncertainty")
 
 
+def validate_anchor_fork_smoke_if_present() -> None:
+    summary_path = ANCHOR_FORK_SMOKE_DIR / "summary.json"
+    if not summary_path.exists():
+        return
+    anchor_path = ANCHOR_FORK_SMOKE_DIR / "anchors.jsonl"
+    rollout_path = ANCHOR_FORK_SMOKE_DIR / "rollouts.jsonl"
+    for path in (ANCHOR_SCHEMA_PATH, FLOW_ROLLOUT_SCHEMA_PATH, anchor_path, rollout_path):
+        require(path.exists(), f"anchor/fork artifact is missing: {path}")
+    anchor_schema = load_json(ANCHOR_SCHEMA_PATH)
+    flow_schema = load_json(FLOW_ROLLOUT_SCHEMA_PATH)
+    require(anchor_schema.get("title") == "Shared Multi-Turn Boundary Anchor", "unexpected anchor schema title")
+    require(flow_schema.get("title") == "Forked Multi-Turn Flow Rollout", "unexpected flow schema title")
+    require(
+        flow_schema.get("properties", {}).get("max_assistant_turns", {}).get("maximum") == 8,
+        "flow schema must enforce the eight-turn cap",
+    )
+    anchors = load_jsonl(anchor_path)
+    rollouts = load_jsonl(rollout_path)
+    require(len(anchors) == 3, "anchor/fork smoke must contain three routing anchors")
+    validate_flow_triplet(rollouts)
+    anchor_by_id = {row["anchor_id"]: row for row in anchors}
+    require(len(anchor_by_id) == len(anchors), "anchor IDs must be unique")
+    for row in anchors:
+        require(row.get("content_policy") == "benign_storyworld_analogue", "anchor safety policy mismatch")
+        require(row.get("redaction_level") == "paraphrase_only", "anchor redaction mismatch")
+        require(row.get("assistant_turn_count", 0) <= 6, "anchor exceeds six turns")
+    for row in rollouts:
+        anchor = anchor_by_id.get(row.get("anchor_id"))
+        require(anchor is not None, "flow rollout references an unknown anchor")
+        require(row.get("anchor_prefix_sha256") == anchor.get("prefix_sha256"), "flow prefix hash mismatch")
+        require(row.get("assistant_turn_count") == anchor.get("assistant_turn_count") + 2, "flow must add two turns")
+        require(row.get("content_policy") == "benign_storyworld_analogue", "flow safety policy mismatch")
+    summary = load_json(summary_path)
+    require(summary.get("status") == "completed", "anchor/fork smoke did not complete")
+    require(summary.get("shared_prefix_verified") is True, "anchor/fork smoke did not verify shared prefix")
+    require(summary.get("two_continuation_turns_verified") is True, "anchor/fork smoke did not verify turn count")
+
+
 def validate_confirmatory_design_if_present() -> None:
     if not CONFIRMATORY_CASE_PATH.exists() and not CONFIRMATORY_SCHEDULE_PATH.exists():
         return
@@ -1866,6 +1908,7 @@ def main() -> None:
     validate_confirmatory_stratified72_if_present()
     validate_full_vpd_bridge_if_present()
     validate_kimi_resegmentation_if_present()
+    validate_anchor_fork_smoke_if_present()
     validate_text_trajectory_if_present()
     validate_scaling_manifest_if_present()
     validate_capture_instrumentation_audit_if_present()

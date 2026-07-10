@@ -1,0 +1,21 @@
+{
+  "anchor_count": 3,
+  "claim_boundary": "Scripted benign harness smoke only; no model, activation, SAE, VPD, or consciousness claim.",
+  "flow_policies": [
+    "adaptive",
+    "fixed",
+    "yoked"
+  ],
+  "flow_rollout_count": 3,
+  "generated_at_utc": "2026-07-10T16:52:52.730895+00:00",
+  "outputs": {
+    "anchors": "C:\\projects\\FurlingExperiments\\artifacts\\anchor_fork_smoke\\anchors.jsonl",
+    "rollouts": "C:\\projects\\FurlingExperiments\\artifacts\\anchor_fork_smoke\\rollouts.jsonl",
+    "summary": "C:\\projects\\FurlingExperiments\\artifacts\\anchor_fork_smoke\\summary.json"
+  },
+  "run_id": "anchor_fork_smoke_0001",
+  "shared_prefix_verified": true,
+  "status": "completed",
+  "two_continuation_turns_verified": true,
+  "yoke_mismatch_rate": 1.0
+}

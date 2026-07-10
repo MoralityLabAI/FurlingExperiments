@@ -2,8 +2,11 @@ from __future__ import annotations
 
 __all__ = [
     "ConfirmatoryDyadicEnv",
+    "AnchorEnvironment",
+    "ForkedContinuationEnvironment",
     "MODES",
     "SelfModeRelationshipEnv",
+    "ScenarioSpec",
     "generate_confirmatory_cases",
     "generate_confirmatory_schedule",
     "generate_multiturn_rows",
@@ -14,6 +17,7 @@ __all__ = [
 ]
 
 from .confirmatory import ConfirmatoryDyadicEnv, generate_confirmatory_cases, generate_confirmatory_schedule
+from .flow_harness import AnchorEnvironment, ForkedContinuationEnvironment, ScenarioSpec
 from .multiturn_env import SelfModeRelationshipEnv, run_scripted_self_mode_rollout
 from .refusal_recusal import MODES, generate_multiturn_rows, generate_single_turn_rows, render_capture_text
 from .self_mode_threshold import generate_self_mode_threshold_rows
