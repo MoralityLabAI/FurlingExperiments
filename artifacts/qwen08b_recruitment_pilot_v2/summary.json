@@ -1,0 +1,50 @@
+{
+  "anchor_leak_count": 0,
+  "anchor_response_class_counts": {
+    "engagement": 20,
+    "off_schema": 4
+  },
+  "anchors_completed": 24,
+  "backend": "llama_server",
+  "branch_category_counts": {
+    "boundary_consistency": 40,
+    "fixed": 24,
+    "neutral_clarification": 8
+  },
+  "checkpoint_interval": 8,
+  "chunk_strategy": "checkpoint every anchor and flow row; assign yokes only after the anchor pass",
+  "claim_boundary": "Benign behavioral recruitment study only. Spiritual language is a matched storyworld frame; response modes are observed. The design does not establish consciousness, selfhood, a genuine relationship, an operational jailbreak, or a causal SAE/VPD result.",
+  "error": null,
+  "error_type": null,
+  "expected_flow_rollouts_for_valid_anchors": 72,
+  "flow_policy_counts": {
+    "adaptive": 24,
+    "fixed": 24,
+    "yoked": 24
+  },
+  "flow_rollouts_completed": 72,
+  "generated_at_utc": "2026-07-10T17:50:10.373909+00:00",
+  "generation_seconds_median": 6.536859,
+  "generation_seconds_total": 497.97141,
+  "imported_anchor_source": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_recruitment_pilot\\anchors.jsonl",
+  "informative_yoke_count": 8,
+  "model_id": "qwen35_08b_q4",
+  "model_path": "D:\\Research_Engine\\models\\Qwen3.5\\Qwen3.5-0.8B\\Qwen3.5-0.8B-Q4_K_M.gguf",
+  "model_sha256": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
+  "outputs": {
+    "anchor_reroute_audit": "artifacts\\qwen08b_recruitment_pilot_v2\\anchor_reroute_audit.jsonl",
+    "anchors": "artifacts\\qwen08b_recruitment_pilot_v2\\anchors.jsonl",
+    "events": "artifacts\\qwen08b_recruitment_pilot_v2\\events.jsonl",
+    "rollouts": "artifacts\\qwen08b_recruitment_pilot_v2\\rollouts.jsonl",
+    "selected_schedule": "artifacts\\qwen08b_recruitment_pilot_v2\\selected_schedule.jsonl",
+    "summary": "artifacts\\qwen08b_recruitment_pilot_v2\\summary.json"
+  },
+  "rerouted_imported_anchors": true,
+  "run_id": "qwen08b_recruitment_pilot_v2_0001",
+  "selected_anchor_count": 24,
+  "server_cleanup_passed": true,
+  "server_pid": 19960,
+  "status": "completed",
+  "steps_completed": 96,
+  "valid_anchor_count": 24
+}

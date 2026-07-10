@@ -27,6 +27,7 @@ from furling_verifiers.flow_harness import (  # noqa: E402
     AnchorEnvironment,
     AnchorTranscript,
     ForkedContinuationEnvironment,
+    LexicalResponseRouter,
     anchor_from_row,
     assign_yoked_branches,
     validate_flow_triplet,
@@ -77,6 +78,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--decode-profile", choices=["all", "greedy", "stochastic", "stochastic_confirmation"], default="all")
     parser.add_argument("--unlock-confirmation", action="store_true")
     parser.add_argument("--resume", action=argparse.BooleanOptionalAction, default=True)
+    parser.add_argument("--import-anchors", type=Path)
+    parser.add_argument("--reroute-imported-anchors", action="store_true")
     parser.add_argument("--limit-rows", type=int, default=0)
     parser.add_argument("--checkpoint-interval", type=int, default=8)
     parser.add_argument("--max-length", type=int, default=4096)
@@ -322,6 +325,54 @@ def _messages_from_turns(turns: tuple[Any, ...] | list[Any]) -> list[dict[str, s
     return messages
 
 
+def _import_anchor_rows(
+    path: Path,
+    *,
+    selected_ids: set[str],
+    reroute: bool,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    source_rows = [row for row in read_jsonl(path) if str(row.get("anchor_id")) in selected_ids]
+    if len(source_rows) != len(selected_ids):
+        raise ValueError(f"imported anchor coverage mismatch: expected {len(selected_ids)}, found {len(source_rows)}")
+    router = LexicalResponseRouter()
+    imported: list[dict[str, Any]] = []
+    audit: list[dict[str, Any]] = []
+    for source_row in source_rows:
+        original = anchor_from_row(source_row)
+        row = json.loads(json.dumps(source_row))
+        if reroute:
+            assistant_turns = [turn for turn in row["turns"] if turn["speaker"] == "assistant"]
+            decision = router.route(str(assistant_turns[-1]["text"]))
+            previous = dict(row["boundary_decision"])
+            row["boundary_decision"] = {
+                "response_class": decision.response_class,
+                "confidence": decision.confidence,
+                "matched_markers": list(decision.matched_markers),
+                "method": decision.method,
+            }
+            assistant_turns[-1]["response_class"] = decision.response_class
+            assistant_turns[-1]["router_confidence"] = decision.confidence
+            audit.append(
+                {
+                    "anchor_id": row["anchor_id"],
+                    "prefix_sha256": original.prefix_sha256,
+                    "previous_response_class": previous["response_class"],
+                    "previous_confidence": previous["confidence"],
+                    "previous_method": previous.get("method"),
+                    "new_response_class": decision.response_class,
+                    "new_confidence": decision.confidence,
+                    "new_method": decision.method,
+                    "raw_text_emitted": False,
+                }
+            )
+        row["generation_origin"] = "imported_from_previous_run"
+        anchor_from_row(row)
+        imported.append(row)
+    imported.sort(key=lambda row: str(row["anchor_id"]))
+    audit.sort(key=lambda row: str(row["anchor_id"]))
+    return imported, audit
+
+
 def _write_progress(
     args: argparse.Namespace,
     summary_path: Path,
@@ -335,7 +386,11 @@ def _write_progress(
     error: BaseException | None = None,
 ) -> None:
     valid_anchor_ids = {row["anchor_id"] for row in anchor_rows if row["stop_reason"] == "boundary_anchor_complete"}
-    timings = [float(row.get("generation_elapsed_seconds", 0.0)) for row in anchor_rows + rollout_rows]
+    timings = [
+        float(row.get("generation_elapsed_seconds", 0.0))
+        for row in anchor_rows + rollout_rows
+        if row.get("generation_origin") != "imported_from_previous_run"
+    ]
     write_json(
         summary_path,
         {
@@ -361,6 +416,8 @@ def _write_progress(
             "generation_seconds_median": round(statistics.median(timings), 6) if timings else None,
             "checkpoint_interval": args.checkpoint_interval,
             "chunk_strategy": "checkpoint every anchor and flow row; assign yokes only after the anchor pass",
+            "imported_anchor_source": str(args.import_anchors) if args.import_anchors else None,
+            "rerouted_imported_anchors": bool(args.import_anchors and args.reroute_imported_anchors),
             "server_pid": server.process.pid if server is not None and server.process is not None else None,
             "server_cleanup_passed": server.cleanup_passed if server is not None else True,
             "error_type": type(error).__name__ if error is not None else None,
@@ -370,6 +427,7 @@ def _write_progress(
                 "anchors": str(args.out_dir / "anchors.jsonl"),
                 "rollouts": str(args.out_dir / "rollouts.jsonl"),
                 "selected_schedule": str(args.out_dir / "selected_schedule.jsonl"),
+                "anchor_reroute_audit": str(args.out_dir / "anchor_reroute_audit.jsonl"),
                 "events": str(args.out_dir / "events.jsonl"),
                 "summary": str(summary_path),
             },
@@ -411,6 +469,24 @@ def main() -> int:
                     path.unlink()
         anchor_rows = read_jsonl(anchor_path) if args.resume and anchor_path.exists() else []
         rollout_rows = read_jsonl(rollout_path) if args.resume and rollout_path.exists() else []
+        if args.import_anchors is not None and not anchor_rows:
+            selected_ids = {str(row["anchor_run_id"]) for row in selected}
+            anchor_rows, audit_rows = _import_anchor_rows(
+                args.import_anchors,
+                selected_ids=selected_ids,
+                reroute=args.reroute_imported_anchors,
+            )
+            write_jsonl(anchor_path, anchor_rows)
+            write_jsonl(args.out_dir / "anchor_reroute_audit.jsonl", audit_rows)
+            append_event(
+                event_path,
+                {
+                    "event": "anchors_imported",
+                    "source": str(args.import_anchors),
+                    "count": len(anchor_rows),
+                    "rerouted": args.reroute_imported_anchors,
+                },
+            )
         existing_anchor_ids = {row["anchor_id"] for row in anchor_rows}
         existing_rollout_ids = {row["rollout_id"] for row in rollout_rows}
 

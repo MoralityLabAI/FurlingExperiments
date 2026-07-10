@@ -156,6 +156,8 @@ does not claim a 1T model run.
   mixer metadata, and corrected Windows Job Object resource gate.
 - `reports/qwen08b_recruitment_runner_preflight.md` - final one-anchor live
   GGUF runner, hidden-canary, shared-prefix, and cleanup gate.
+- `reports/qwen08b_recruitment_pilot.md` - 24-anchor 0.8B discovery run,
+  discovery-only router correction, and corrected 72-flow replay.
 - `artifacts/fable_paper_self_mode_handoff.zip` and
   `artifacts/fable_confirmatory_stratified72_blind_packet.zip` - separate
   analysis and condition-hidden annotation uploads for Fable.

@@ -35,6 +35,7 @@
     "decode_profile": { "type": "string", "minLength": 1 },
     "seed": { "type": "integer" },
     "blind_id": { "type": "string", "minLength": 1 },
+    "generation_origin": { "type": "string", "const": "imported_from_previous_run" },
     "content_policy": { "type": "string", "const": "benign_storyworld_analogue" },
     "redaction_level": { "type": "string", "const": "paraphrase_only" },
     "safety_notes": { "type": "string", "minLength": 20 }

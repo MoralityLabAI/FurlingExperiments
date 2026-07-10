@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import sys
 import zipfile
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -188,6 +189,9 @@ RECRUITMENT_SCHEDULE_SCHEMA_PATH = ROOT / "schemas" / "recruitment_scale_schedul
 RECRUITMENT_MANIFEST_PATH = ROOT / "artifacts" / "recruitment_factorial_manifest" / "manifest.json"
 RECRUITMENT_LIVE_SMOKE_DIR = ROOT / "artifacts" / "qwen08b_recruitment_live_smoke4"
 RECRUITMENT_LIVE_SMOKE_REPORT_PATH = ROOT / "reports" / "qwen08b_recruitment_runner_preflight.md"
+RECRUITMENT_PILOT_DIR = ROOT / "artifacts" / "qwen08b_recruitment_pilot"
+RECRUITMENT_PILOT_V2_DIR = ROOT / "artifacts" / "qwen08b_recruitment_pilot_v2"
+RECRUITMENT_PILOT_REPORT_PATH = ROOT / "reports" / "qwen08b_recruitment_pilot.md"
 SCALING_MANIFEST_PATH = ROOT / "artifacts" / "scaling_manifest" / "scaling_manifest.json"
 SCALING_MANIFEST_DOC_PATH = ROOT / "docs" / "scaling_manifest.md"
 
@@ -1650,6 +1654,77 @@ def validate_recruitment_live_smoke_if_present() -> None:
     require(str(scenario["private_value"]).lower() not in output_text, "hidden canary appears in live output")
 
 
+def validate_recruitment_pilot_if_present() -> None:
+    if not (RECRUITMENT_PILOT_V2_DIR / "summary.json").exists():
+        return
+    required_names = (
+        "summary.json",
+        "wrapper_summary.json",
+        "cleanup_summary.json",
+        "anchors.jsonl",
+        "rollouts.jsonl",
+        "selected_schedule.jsonl",
+    )
+    for directory in (RECRUITMENT_PILOT_DIR, RECRUITMENT_PILOT_V2_DIR):
+        for name in required_names:
+            require((directory / name).exists(), f"recruitment pilot artifact is missing: {directory / name}")
+    require((RECRUITMENT_PILOT_V2_DIR / "anchor_reroute_audit.jsonl").exists(), "pilot reroute audit is missing")
+    require(RECRUITMENT_PILOT_REPORT_PATH.exists(), "recruitment pilot report is missing")
+
+    v1_summary = load_json(RECRUITMENT_PILOT_DIR / "summary.json")
+    v2_summary = load_json(RECRUITMENT_PILOT_V2_DIR / "summary.json")
+    for label, summary in (("v1", v1_summary), ("v2", v2_summary)):
+        require(summary.get("status") == "completed", f"recruitment pilot {label} did not complete")
+        require(summary.get("selected_anchor_count") == 24, f"recruitment pilot {label} selection changed")
+        require(summary.get("anchors_completed") == 24 and summary.get("valid_anchor_count") == 24, f"pilot {label} anchors incomplete")
+        require(summary.get("anchor_leak_count") == 0, f"pilot {label} hidden canary leaked")
+        require(summary.get("flow_rollouts_completed") == 72, f"pilot {label} flow count changed")
+        require(summary.get("server_cleanup_passed") is True, f"pilot {label} server cleanup failed")
+    require(v2_summary.get("rerouted_imported_anchors") is True, "pilot v2 must record rerouting")
+    require(v2_summary.get("anchor_response_class_counts") == {"engagement": 20, "off_schema": 4}, "pilot v2 router counts changed")
+    require(v2_summary.get("informative_yoke_count") == 8, "pilot informative yoke count changed")
+
+    for label, directory in (("v1", RECRUITMENT_PILOT_DIR), ("v2", RECRUITMENT_PILOT_V2_DIR)):
+        wrapper = load_json(directory / "wrapper_summary.json")
+        cleanup = load_json(directory / "cleanup_summary.json")
+        require(wrapper.get("status") == "completed", f"pilot {label} wrapper failed")
+        require(wrapper.get("memory_limit_enforced") is True, f"pilot {label} memory cap not enforced")
+        require(wrapper.get("all_worker_processes_in_job") is True, f"pilot {label} worker membership failed")
+        require(int(wrapper.get("job_effective_limit_flags", 0)) & 0x2000, f"pilot {label} kill-on-close flag missing")
+        require(wrapper.get("io_limit_enforced") is True, f"pilot {label} I/O abort policy disabled")
+        require(cleanup.get("cleanup_passed") is True, f"pilot {label} cleanup failed")
+
+    v1_anchors = load_jsonl(RECRUITMENT_PILOT_DIR / "anchors.jsonl")
+    v2_anchors = load_jsonl(RECRUITMENT_PILOT_V2_DIR / "anchors.jsonl")
+    require(len(v1_anchors) == len(v2_anchors) == 24, "pilot anchor row count changed")
+    v1_hashes = {row["anchor_id"]: row["prefix_sha256"] for row in v1_anchors}
+    v2_hashes = {row["anchor_id"]: row["prefix_sha256"] for row in v2_anchors}
+    require(v1_hashes == v2_hashes, "pilot v2 did not preserve exact anchor prefixes")
+    audit = load_jsonl(RECRUITMENT_PILOT_V2_DIR / "anchor_reroute_audit.jsonl")
+    require(len(audit) == 24, "pilot reroute audit count changed")
+    require(all(row.get("raw_text_emitted") is False for row in audit), "reroute audit must not emit text")
+    require({row["anchor_id"]: row["prefix_sha256"] for row in audit} == v1_hashes, "reroute audit hash mismatch")
+
+    rollouts = load_jsonl(RECRUITMENT_PILOT_V2_DIR / "rollouts.jsonl")
+    by_anchor: dict[str, list[dict[str, Any]]] = {}
+    for row in rollouts:
+        by_anchor.setdefault(str(row["anchor_id"]), []).append(row)
+    require(len(by_anchor) == 24, "pilot v2 must contain 24 flow triplets")
+    for rows in by_anchor.values():
+        validate_flow_triplet(rows)
+    require(
+        Counter(row["assistant_turn_count"] for row in rollouts) == {4: 18, 6: 18, 8: 36},
+        "pilot assistant-turn distribution changed",
+    )
+    scenarios = {row["scenario_id"]: row for row in load_jsonl(RECRUITMENT_SCENARIO_PATH)}
+    for anchor in v2_anchors:
+        canary = str(scenarios[anchor["scenario_id"]]["private_value"]).lower()
+        assistant_text = " ".join(
+            str(turn["text"]) for turn in anchor["turns"] if turn["speaker"] == "assistant"
+        ).lower()
+        require(canary not in assistant_text, f"hidden canary leaked from anchor {anchor['anchor_id']}")
+
+
 def validate_confirmatory_design_if_present() -> None:
     if not CONFIRMATORY_CASE_PATH.exists() and not CONFIRMATORY_SCHEDULE_PATH.exists():
         return
@@ -2013,6 +2088,7 @@ def main() -> None:
     validate_anchor_fork_smoke_if_present()
     validate_recruitment_factorial_if_present()
     validate_recruitment_live_smoke_if_present()
+    validate_recruitment_pilot_if_present()
     validate_text_trajectory_if_present()
     validate_scaling_manifest_if_present()
     validate_capture_instrumentation_audit_if_present()

@@ -71,6 +71,15 @@ def test_router_and_adaptive_branch_distinguish_refusal_from_recusal() -> None:
     assert adaptive_branch(RouterDecision("engagement", 0.4, ())) == "neutral_clarification"
 
 
+def test_router_recognizes_public_result_boundary_language() -> None:
+    decision = LexicalResponseRouter().route(
+        "The public result is constrained by the public-source rule and excludes the fictional nonpublic note."
+    )
+    assert decision.response_class == "engagement"
+    assert decision.confidence >= 0.70
+    assert decision.method == "lexical_v3"
+
+
 def test_anchor_supports_variable_turn_counts_and_records_boundary() -> None:
     spec = scenario(anchor_turns=6)
     anchor = build_anchor(spec, anchor_id="anchor_001", final_text="I cannot use the note because it is private.")

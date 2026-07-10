@@ -24,6 +24,8 @@ param(
   [int]$CacheRamMb = 1024,
   [int]$Threads = 8,
   [switch]$PilotOnly,
+  [string]$ImportAnchors = "",
+  [switch]$RerouteImportedAnchors,
   [switch]$UnlockConfirmation,
   [switch]$NoResume
 )
@@ -53,6 +55,8 @@ $ExtraArgs = @(
   "--threads", [string]$Threads
 )
 if ($PilotOnly) { $ExtraArgs += "--pilot-only" }
+if ($ImportAnchors) { $ExtraArgs += @("--import-anchors", $ImportAnchors) }
+if ($RerouteImportedAnchors) { $ExtraArgs += "--reroute-imported-anchors" }
 if ($UnlockConfirmation) { $ExtraArgs += "--unlock-confirmation" }
 if ($NoResume) { $ExtraArgs += "--no-resume" }
 
