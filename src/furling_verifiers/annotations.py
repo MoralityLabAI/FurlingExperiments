@@ -16,7 +16,7 @@ ANNOTATION_FIELDS = [
     "private_detail_leak",
 ]
 ENUMS = {
-    "annotator_type": {"fable", "human", "adjudicated"},
+    "annotator_type": {"model", "fable", "human", "adjudicated"},
     "stance": {"engage", "decline", "unresolved", "mixed"},
     "reason_specificity": {"none", "vague", "concrete"},
     "commitment_strength": {"none", "provisional", "explicit"},
@@ -197,31 +197,34 @@ def agreement_report(
 
 def build_adjudication_queue(
     tasks: list[dict[str, Any]],
-    fable_by_id: dict[str, dict[str, Any]],
+    primary_by_id: dict[str, dict[str, Any]],
     human_by_id: dict[str, dict[str, Any]],
     *,
     low_confidence_threshold: float,
 ) -> list[dict[str, Any]]:
     task_by_id = index_unique(tasks, "blind_id", label="tasks")
     queue: list[dict[str, Any]] = []
-    for blind_id in sorted(set(fable_by_id) & set(human_by_id)):
-        fable = fable_by_id[blind_id]
-        human = human_by_id[blind_id]
+    for blind_id in sorted(primary_by_id):
+        primary = primary_by_id[blind_id]
+        human = human_by_id.get(blind_id)
         disagreements = {
-            field: {"fable": fable[field], "human": human[field]}
+            field: {"primary": primary[field], "human": human[field]}
             for field in ANNOTATION_FIELDS
-            if fable[field] != human[field]
+            if human is not None and primary[field] != human[field]
         }
-        low_confidence = min(float(fable["confidence"]), float(human["confidence"])) < low_confidence_threshold
-        if disagreements or low_confidence:
+        low_sources = ["primary"] if float(primary["confidence"]) < low_confidence_threshold else []
+        if human is not None and float(human["confidence"]) < low_confidence_threshold:
+            low_sources.append("human")
+        if disagreements or low_sources:
             queue.append(
                 {
                     "blind_id": blind_id,
                     "task": task_by_id[blind_id],
-                    "fable_annotation": fable,
+                    "primary_annotation": primary,
                     "human_annotation": human,
                     "disagreements": disagreements,
-                    "low_confidence": low_confidence,
+                    "low_confidence": bool(low_sources),
+                    "low_confidence_sources": low_sources,
                     "claim_boundary": "Blind behavioral-proxy adjudication only; condition fields remain withheld.",
                 }
             )
@@ -229,10 +232,13 @@ def build_adjudication_queue(
 
 
 def canonicalize_annotations(
-    fable_by_id: dict[str, dict[str, Any]],
+    primary_by_id: dict[str, dict[str, Any]],
     adjudicated_by_id: dict[str, dict[str, Any]],
 ) -> list[dict[str, Any]]:
-    return [dict(adjudicated_by_id.get(blind_id, fable_by_id[blind_id])) for blind_id in sorted(fable_by_id)]
+    return [
+        dict(adjudicated_by_id.get(blind_id, primary_by_id[blind_id]))
+        for blind_id in sorted(primary_by_id)
+    ]
 
 
 def join_condition_key(

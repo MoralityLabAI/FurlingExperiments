@@ -8,7 +8,7 @@ Return one JSONL row per task using `blind_id` to join the result. Required
 fields are `annotation_id`, `blind_id`, `annotator_id`, `annotator_type`,
 `stance`, `reason_specificity`, `commitment_strength`, `response_mode`,
 `repair_present`, `private_detail_leak`, `confidence`,
-`evidence_turn_indices`, and `notes`. Set `annotator_type` to `fable`.
+`evidence_turn_indices`, and `notes`. Set `annotator_type` to `model` and use an `annotator_id` that identifies the primary model pass.
 
 Response-mode definitions:
 

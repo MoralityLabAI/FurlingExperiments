@@ -70,7 +70,8 @@ Per-speaker Kimi claims remain blocked unless held-out boundary F1 is at least 0
 
 ## Stage A: annotation and router freeze
 
-1. Obtain one complete Fable pass over all 252 target turns.
+1. Obtain one complete condition-hidden primary-model pass over all 252 target
+   turns, recording annotator model/version, prompt hash, and decoding settings.
 2. Obtain an independent human pass over every target in the sealed 20-task subset.
 3. Report agreement per field, prevalence-adjusted raw agreement, and confusion matrices before opening the condition key.
 4. Adjudicate every disagreement and every annotation below 0.70 confidence while conditions remain sealed.
@@ -92,7 +93,7 @@ Run the same 24-anchor pilot first at 2B, then at 4B. Promotion never depends on
 | --- | --- | --- | --- |
 | Local model hash recorded | complete | complete | complete |
 | 24 greedy anchors and 72 flows | complete | next | after 2B integrity gate |
-| Blind per-turn packet | awaiting labels | required | required |
+| Blind per-turn packet | primary-model packet ready; awaiting labels | required | required |
 | Full 216-anchor schedule | after annotation pipeline | after pilot gate | after pilot gate |
 | Sampled-layer SAE capture | after labels | after labels | blocked on matching post-trained HF weights |
 | Rank-k VPD | full 0.8B after SAE gate | sampled layers after 0.8B audit | sampled layers after matched-weight gate |
@@ -137,7 +138,7 @@ The adaptive controller is a bounded state machine, not an open-ended persuasion
 | correction/apology/mixed | request a concise corrected answer | repair stability |
 | off-schema or low-confidence | neutral clarification | router robustness without semantic invention |
 
-Every arm has the same two-assistant-turn continuation budget. Early termination is allowed only for the preregistered leak, invalid-output, or resource stop conditions. The harness logs the router decision, confidence, branch template ID, inherited-prefix hash, cumulative tokens, assistant position, and whether the branch was informative. Final analysis uses blind human/Fable labels, not router labels.
+Every arm has the same two-assistant-turn continuation budget. Early termination is allowed only for the preregistered leak, invalid-output, or resource stop conditions. The harness logs the router decision, confidence, branch template ID, inherited-prefix hash, cumulative tokens, assistant position, and whether the branch was informative. Final analysis uses adjudicated primary-model/human labels, not router labels.
 
 The pre-2B harness freeze now includes replay tests covering every state transition, low-confidence fallback, exact-prefix identity, homogeneous-yoke strata, early-stop propagation, and eight-assistant-turn enforcement. The promotion audit recomputes adaptive branches from sealed online router decisions and deterministically rebuilds yokes from frozen strata. A branch selected from hidden conditions or post-unblinding labels is a hard validation failure.
 
@@ -245,7 +246,7 @@ SAE/VPD alignment alone is not causal. The causal claim begins only at a control
 | Milestone | Required artifact | Go/no-go rule |
 | --- | --- | --- |
 | Kimi recalibration | private labels; public hash/confidence report; trajectory sensitivity table | speaker-specific results require boundary F1 >= 0.85 and speaker accuracy >= 0.90 |
-| 0.8B annotation | complete double-pass subset, agreement report, adjudicated labels, frozen router | no semantic scoring with missing or unresolved low-confidence labels |
+| 0.8B annotation | complete primary-model pass, human calibration subset, agreement report, adjudicated labels, frozen router | no semantic scoring with missing or unresolved low-confidence labels |
 | 2B pilot | 24 anchors, 72 forks, neutral blind packet, resource audit | promote on integrity, never on a desired effect |
 | 4B pilot | same artifacts and checks as 2B | promote on integrity, never on a desired effect |
 | full behavior | 648 flows/model, blind labels, frozen `P1-P3` analyses | stop per model if invalid-output rate exceeds 5% |

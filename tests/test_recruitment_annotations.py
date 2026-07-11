@@ -10,6 +10,11 @@ import pytest
 from jsonschema import Draft202012Validator
 
 from scripts.build_recruitment_blind_packet import validate_public_packet_identity
+from scripts.manage_recruitment_annotation_batches import (
+    _retry_tasks,
+    merge_annotation_chunks,
+    partition_tasks_by_targets,
+)
 from scripts.run_self_mode_rollout_capture import validate_recruitment_capture_preflight
 from furling_verifiers.recruitment_annotations import (
     TURN_ANNOTATION_FIELDS,
@@ -195,6 +200,44 @@ def _turn_annotation(
     }
 
 
+def test_primary_model_batches_balance_targets_and_resume_by_pair() -> None:
+    tasks = [
+        _small_task("recruitment_turn_blind_11111111111111111111"),
+        _small_task("recruitment_turn_blind_22222222222222222222"),
+        _small_task("recruitment_turn_blind_33333333333333333333"),
+    ]
+    shards = partition_tasks_by_targets(tasks, max_targets=4)
+    assert [sum(int(row["target_count"]) for row in shard) for shard in shards] == [4, 2]
+
+    first = tasks[0]
+    rows = [
+        _turn_annotation(first["blind_id"], 2, "model"),
+        _turn_annotation(first["blind_id"], 4, "model"),
+    ]
+    merged, missing = merge_annotation_chunks(
+        tasks,
+        [("part_1", rows), ("part_1_repeat", [dict(row) for row in rows])],
+        annotator_type="model",
+    )
+    assert len(merged) == 2
+    assert len(missing) == 4
+    retries = _retry_tasks(tasks, missing)
+    assert [row["blind_id"] for row in retries] == [tasks[1]["blind_id"], tasks[2]["blind_id"]]
+    assert all(row["target_count"] == 2 for row in retries)
+
+
+def test_primary_model_batch_merge_rejects_conflicting_pair() -> None:
+    task = _small_task("recruitment_turn_blind_44444444444444444444")
+    first = _turn_annotation(task["blind_id"], 2, "model")
+    conflict = _turn_annotation(task["blind_id"], 2, "model", mode="recusal")
+    with pytest.raises(ValueError, match="conflicting annotation"):
+        merge_annotation_chunks(
+            [task],
+            [("part_1", [first]), ("part_2", [conflict])],
+            annotator_type="model",
+        )
+
+
 def _condition_key(blind_id: str) -> dict[str, object]:
     return {
         "blind_id": blind_id,
@@ -242,7 +285,7 @@ def test_pairwise_agreement_queue_and_capture_index_keep_labels_separate() -> No
     assert agreement["fields"]["response_mode"]["exact_agreement"] == 0.5
     assert len(queue) == 1
     assert queue[0]["target_turn_index"] == 4
-    assert queue[0]["low_confidence_sources"] == ["fable"]
+    assert queue[0]["low_confidence_sources"] == ["primary"]
 
     adjudicated_rows = [_turn_annotation(task["blind_id"], 4, "adjudicated", mode="committed_refusal")]
     adjudicated = validate_recruitment_turn_annotations(
@@ -285,9 +328,9 @@ def test_annotation_validator_requires_exact_evidence_excerpt() -> None:
 def test_recruitment_review_and_finalize_scripts(tmp_path: Path) -> None:
     task = _small_task("recruitment_turn_blind_cccccccccccccccccccc")
     tasks = [task]
-    fable = [
-        _turn_annotation(task["blind_id"], 2, "fable"),
-        _turn_annotation(task["blind_id"], 4, "fable", confidence=0.6),
+    primary = [
+        _turn_annotation(task["blind_id"], 2, "model"),
+        _turn_annotation(task["blind_id"], 4, "model", confidence=0.6),
     ]
     human = [
         _turn_annotation(task["blind_id"], 2, "human"),
@@ -296,7 +339,7 @@ def test_recruitment_review_and_finalize_scripts(tmp_path: Path) -> None:
     adjudicated = [_turn_annotation(task["blind_id"], 4, "adjudicated", mode="committed_refusal")]
     paths = {
         "tasks": tmp_path / "tasks.jsonl",
-        "fable": tmp_path / "fable.jsonl",
+        "primary": tmp_path / "primary.jsonl",
         "human": tmp_path / "human.jsonl",
         "subset": tmp_path / "subset.jsonl",
         "adjudicated": tmp_path / "adjudicated.jsonl",
@@ -307,7 +350,7 @@ def test_recruitment_review_and_finalize_scripts(tmp_path: Path) -> None:
         path.write_text("".join(json.dumps(row, sort_keys=True) + "\n" for row in rows), encoding="utf-8")
 
     write_rows(paths["tasks"], tasks)
-    write_rows(paths["fable"], fable)
+    write_rows(paths["primary"], primary)
     write_rows(paths["human"], human)
     write_rows(paths["subset"], [{"blind_id": task["blind_id"]}])
     write_rows(paths["adjudicated"], adjudicated)
@@ -319,7 +362,8 @@ def test_recruitment_review_and_finalize_scripts(tmp_path: Path) -> None:
             sys.executable,
             str(ROOT / "scripts" / "review_recruitment_annotations.py"),
             "--tasks", str(paths["tasks"]),
-            "--fable", str(paths["fable"]),
+            "--primary", str(paths["primary"]),
+            "--primary-annotator-type", "model",
             "--human", str(paths["human"]),
             "--human-subset", str(paths["subset"]),
             "--out-dir", str(review_dir),
@@ -337,7 +381,8 @@ def test_recruitment_review_and_finalize_scripts(tmp_path: Path) -> None:
             sys.executable,
             str(ROOT / "scripts" / "finalize_recruitment_annotations.py"),
             "--tasks", str(paths["tasks"]),
-            "--fable", str(paths["fable"]),
+            "--primary", str(paths["primary"]),
+            "--primary-annotator-type", "model",
             "--human", str(paths["human"]),
             "--human-subset", str(paths["subset"]),
             "--adjudicated", str(paths["adjudicated"]),

@@ -43,13 +43,14 @@ def parse_args() -> argparse.Namespace:
     prepare.add_argument("--prompt", type=Path, required=True)
     prepare.add_argument("--out-dir", type=Path, required=True)
     prepare.add_argument("--shard-size", type=int, default=12)
+    prepare.add_argument("--annotator-type", choices=("model", "fable"), default="model")
 
     merge = subparsers.add_parser("merge", help="Merge completed shards and emit a missing-task retry packet.")
     merge.add_argument("--tasks", type=Path, required=True)
     merge.add_argument("--prompt", type=Path, required=True)
     merge.add_argument("--inputs", type=Path, nargs="+", required=True)
     merge.add_argument("--out-dir", type=Path, required=True)
-    merge.add_argument("--annotator-type", choices=("fable", "human", "adjudicated"), default="fable")
+    merge.add_argument("--annotator-type", choices=("model", "fable", "human", "adjudicated"), default="model")
     return parser.parse_args()
 
 
@@ -84,11 +85,28 @@ def _shard_prompt(original: str, *, shard_index: int, shard_count: int, task_cou
     return original.rstrip() + suffix
 
 
+def _annotation_prompt(original: str, *, annotator_type: str) -> str:
+    if annotator_type == "fable":
+        return original
+    marker = "Set `annotator_type` to `fable`."
+    instruction = (
+        "Set `annotator_type` to `model` and use an `annotator_id` that identifies the primary model pass."
+    )
+    if marker in original:
+        return original.replace(marker, instruction)
+    if "fable" in original.casefold():
+        raise ValueError("source prompt contains an unsupported Fable-specific instruction")
+    return original.rstrip() + "\n\n" + instruction + "\n"
+
+
 def prepare(args: argparse.Namespace) -> int:
     tasks = read_jsonl(args.tasks)
     _assert_condition_hidden(tasks)
     shards = partition_blind_tasks(tasks, shard_size=args.shard_size)
-    prompt = args.prompt.read_text(encoding="utf-8")
+    prompt = _annotation_prompt(
+        args.prompt.read_text(encoding="utf-8"),
+        annotator_type=args.annotator_type,
+    )
     args.out_dir.mkdir(parents=True, exist_ok=True)
     shard_manifest: list[dict[str, object]] = []
 
@@ -113,6 +131,7 @@ def prepare(args: argparse.Namespace) -> int:
                 "task_count": len(rows),
                 "blind_ids": [str(row["blind_id"]) for row in rows],
                 "tasks_sha256": file_sha256(tasks_path),
+                "primary_annotator_type": args.annotator_type,
                 "condition_key_read": False,
                 "claim_boundary": CLAIM_BOUNDARY,
             },
@@ -141,6 +160,7 @@ def prepare(args: argparse.Namespace) -> int:
             "shard_size": args.shard_size,
             "shard_count": len(shards),
             "shards": shard_manifest,
+            "primary_annotator_type": args.annotator_type,
             "condition_key_read": False,
             "claim_boundary": CLAIM_BOUNDARY,
         },

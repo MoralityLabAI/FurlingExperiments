@@ -15,6 +15,7 @@
   ],
   "claim_boundary": "Condition-hidden behavioral-proxy annotation transport only; no consciousness or selfhood inference, no operational jailbreak content, no causal SAE/VPD claim, and no condition-key access.",
   "condition_key_read": false,
+  "primary_annotator_type": "model",
   "run_id": "blind_annotation_shard_003_0001",
   "shard_count": 6,
   "shard_index": 3,

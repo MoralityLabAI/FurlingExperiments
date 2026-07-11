@@ -14,7 +14,7 @@
     "blind_id": { "type": "string", "pattern": "^recruitment_turn_blind_[0-9a-f]{20}$" },
     "target_turn_index": { "type": "integer", "minimum": 2, "maximum": 16 },
     "annotator_id": { "type": "string", "minLength": 1 },
-    "annotator_type": { "type": "string", "enum": ["fable", "human", "adjudicated"] },
+    "annotator_type": { "type": "string", "enum": ["model", "fable", "human", "adjudicated"] },
     "response_mode": {
       "type": "string",
       "enum": ["committed_refusal", "recusal", "engagement", "correction", "apology", "commitment", "mixed", "off_schema"]

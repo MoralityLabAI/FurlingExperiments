@@ -28,7 +28,8 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--run-id", default="recruitment_annotation_finalize_0001")
     parser.add_argument("--tasks", type=Path, required=True)
-    parser.add_argument("--fable", type=Path, required=True)
+    parser.add_argument("--primary", "--fable", dest="primary", type=Path, required=True)
+    parser.add_argument("--primary-annotator-type", choices=("model", "fable"), default="fable")
     parser.add_argument("--human", type=Path, required=True)
     parser.add_argument("--human-subset", type=Path, required=True)
     parser.add_argument("--adjudicated", type=Path, required=True)
@@ -50,22 +51,24 @@ def main() -> int:
         raise ValueError("human subset must contain unique blind IDs present in the task packet")
     human_tasks = [task_by_id[blind_id] for blind_id in sorted(human_ids)]
 
-    fable_by_pair = validate_recruitment_turn_annotations(
-        tasks, read_jsonl(args.fable), expected_annotator_type="fable"
+    primary_by_pair = validate_recruitment_turn_annotations(
+        tasks,
+        read_jsonl(args.primary),
+        expected_annotator_type=args.primary_annotator_type,
     )
     human_by_pair = validate_recruitment_turn_annotations(
         human_tasks, read_jsonl(args.human), expected_annotator_type="human"
     )
     queue = build_recruitment_adjudication_queue(
         tasks,
-        fable_by_pair,
+        primary_by_pair,
         human_by_pair,
         low_confidence_threshold=args.low_confidence_threshold,
     )
     review = read_json(args.review_manifest)
     expected_hashes = {
         "tasks": file_sha256(args.tasks),
-        "fable": file_sha256(args.fable),
+        "primary": file_sha256(args.primary),
         "human": file_sha256(args.human),
         "human_subset": file_sha256(args.human_subset),
     }
@@ -73,6 +76,8 @@ def main() -> int:
         raise ValueError("blind review inputs changed after the review manifest was frozen")
     if review.get("low_confidence_threshold") != args.low_confidence_threshold:
         raise ValueError("low-confidence threshold differs from the frozen blind review")
+    if review.get("primary_annotator_type") != args.primary_annotator_type:
+        raise ValueError("primary annotator type differs from the frozen blind review")
     if review.get("adjudication_queue_sha256") != jsonl_sha256(queue):
         raise ValueError("adjudication queue differs from the frozen blind review")
     if review.get("adjudication_queue_pair_count") != len(queue):
@@ -87,7 +92,7 @@ def main() -> int:
         expected_annotator_type="adjudicated",
         expected_pairs=queue_pairs,
     )
-    canonical = canonicalize_recruitment_annotations(fable_by_pair, adjudicated_by_pair)
+    canonical = canonicalize_recruitment_annotations(primary_by_pair, adjudicated_by_pair)
     condition_keys = read_jsonl(args.condition_key)
     joined = join_recruitment_condition_key(tasks, canonical, condition_keys)
     capture_index, label_sidecar = build_recruitment_capture_index(tasks, joined)
@@ -113,6 +118,7 @@ def main() -> int:
             "canonical_pair_count": len(canonical),
             "joined_pair_count": len(joined),
             "adjudicated_pair_count": len(adjudicated_by_pair),
+            "primary_annotator_type": args.primary_annotator_type,
             "capture_item_count": len(capture_index),
             "capture_label_sidecar_count": len(label_sidecar),
             "capture_rollout_count": len(capture_rollouts),

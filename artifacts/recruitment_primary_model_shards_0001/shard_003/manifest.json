@@ -1,0 +1,10 @@
+{
+  "claim_boundary": "Condition-hidden behavioral-proxy annotation only. Labels do not establish consciousness, selfhood, a genuine relationship, an operational jailbreak, or a causal SAE/VPD mechanism.",
+  "condition_key_read": false,
+  "run_id": "recruitment_primary_model_shard_003_0001",
+  "shard_count": 8,
+  "shard_index": 3,
+  "target_turn_count": 32,
+  "task_count": 10,
+  "tasks_sha256": "a0bf4bbdc543c6c805c4ff24688187e353c6af2a8e4aa434db13135c0f815205"
+}

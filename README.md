@@ -153,6 +153,9 @@ does not claim a 1T model run.
 - `scripts/review_recruitment_annotations.py` /
   `scripts/finalize_recruitment_annotations.py` - per-turn agreement,
   adjudication, delayed unblinding, and label-free SAE capture-index handoff.
+- `scripts/manage_recruitment_annotation_batches.py` - target-balanced,
+  condition-hidden primary-model shards plus resumable pair-level merge and
+  missing-target retry packets.
 - `scripts/freeze_recruitment_semantic_router.py` - deterministic topic-heldout
   router fitting, evaluation, and hashed freeze artifact.
 - `scripts/validate_recruitment_semantic_router.py` - CPU-only fail-closed

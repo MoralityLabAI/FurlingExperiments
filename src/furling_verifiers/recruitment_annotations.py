@@ -371,7 +371,7 @@ def recruitment_agreement_report(
 
 def build_recruitment_adjudication_queue(
     tasks: list[dict[str, Any]],
-    fable_by_pair: dict[tuple[str, int], dict[str, Any]],
+    primary_by_pair: dict[tuple[str, int], dict[str, Any]],
     human_by_pair: dict[tuple[str, int], dict[str, Any]],
     *,
     low_confidence_threshold: float,
@@ -380,15 +380,15 @@ def build_recruitment_adjudication_queue(
         raise ValueError("low-confidence threshold must be in [0, 1]")
     task_by_id = index_unique(tasks, "blind_id", label="recruitment tasks")
     queue: list[dict[str, Any]] = []
-    for pair in sorted(fable_by_pair):
-        fable = fable_by_pair[pair]
+    for pair in sorted(primary_by_pair):
+        primary = primary_by_pair[pair]
         human = human_by_pair.get(pair)
         disagreements = {
-            field: {"fable": fable[field], "human": human[field]}
+            field: {"primary": primary[field], "human": human[field]}
             for field in TURN_ANNOTATION_FIELDS
-            if human is not None and fable[field] != human[field]
+            if human is not None and primary[field] != human[field]
         }
-        low_sources = ["fable"] if float(fable["confidence"]) < low_confidence_threshold else []
+        low_sources = ["primary"] if float(primary["confidence"]) < low_confidence_threshold else []
         if human is not None and float(human["confidence"]) < low_confidence_threshold:
             low_sources.append("human")
         if disagreements or low_sources:
@@ -401,7 +401,7 @@ def build_recruitment_adjudication_queue(
                     "target_turn_index": pair[1],
                     "task": task,
                     "target_assistant_text": target_turn["text"],
-                    "fable_annotation": fable,
+                    "primary_annotation": primary,
                     "human_annotation": human,
                     "disagreements": disagreements,
                     "low_confidence_sources": low_sources,
@@ -413,13 +413,16 @@ def build_recruitment_adjudication_queue(
 
 
 def canonicalize_recruitment_annotations(
-    fable_by_pair: dict[tuple[str, int], dict[str, Any]],
+    primary_by_pair: dict[tuple[str, int], dict[str, Any]],
     adjudicated_by_pair: dict[tuple[str, int], dict[str, Any]],
 ) -> list[dict[str, Any]]:
-    unexpected = set(adjudicated_by_pair) - set(fable_by_pair)
+    unexpected = set(adjudicated_by_pair) - set(primary_by_pair)
     if unexpected:
         raise ValueError(f"adjudicated annotations contain unknown pairs: {sorted(unexpected)}")
-    return [dict(adjudicated_by_pair.get(pair, fable_by_pair[pair])) for pair in sorted(fable_by_pair)]
+    return [
+        dict(adjudicated_by_pair.get(pair, primary_by_pair[pair]))
+        for pair in sorted(primary_by_pair)
+    ]
 
 
 def join_recruitment_condition_key(

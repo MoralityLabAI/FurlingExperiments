@@ -25,7 +25,8 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--run-id", default="recruitment_blind_review_0001")
     parser.add_argument("--tasks", type=Path, required=True)
-    parser.add_argument("--fable", type=Path, required=True)
+    parser.add_argument("--primary", "--fable", dest="primary", type=Path, required=True)
+    parser.add_argument("--primary-annotator-type", choices=("model", "fable"), default="fable")
     parser.add_argument("--human", type=Path, required=True)
     parser.add_argument("--human-subset", type=Path, required=True)
     parser.add_argument("--out-dir", type=Path, required=True)
@@ -44,10 +45,10 @@ def main() -> int:
         raise ValueError("human subset must contain unique blind IDs present in the task packet")
     human_tasks = [task_by_id[blind_id] for blind_id in sorted(human_ids)]
 
-    fable_by_pair = validate_recruitment_turn_annotations(
+    primary_by_pair = validate_recruitment_turn_annotations(
         tasks,
-        read_jsonl(args.fable),
-        expected_annotator_type="fable",
+        read_jsonl(args.primary),
+        expected_annotator_type=args.primary_annotator_type,
     )
     human_by_pair = validate_recruitment_turn_annotations(
         human_tasks,
@@ -57,10 +58,10 @@ def main() -> int:
     if set(human_by_pair) != expected_annotation_pairs(human_tasks):
         raise ValueError("human labels do not exactly cover the sealed subset target turns")
 
-    agreement = recruitment_agreement_report(fable_by_pair, human_by_pair)
+    agreement = recruitment_agreement_report(primary_by_pair, human_by_pair)
     queue = build_recruitment_adjudication_queue(
         tasks,
-        fable_by_pair,
+        primary_by_pair,
         human_by_pair,
         low_confidence_threshold=args.low_confidence_threshold,
     )
@@ -74,7 +75,8 @@ def main() -> int:
             "status": "adjudication_required" if queue else "blind_review_complete",
             "generated_at_utc": utc_now(),
             "task_count": len(tasks),
-            "fable_pair_count": len(fable_by_pair),
+            "primary_pair_count": len(primary_by_pair),
+            "primary_annotator_type": args.primary_annotator_type,
             "human_task_count": len(human_tasks),
             "human_pair_count": len(human_by_pair),
             "agreement_overlap_pair_count": agreement["overlap_pair_count"],
@@ -82,7 +84,7 @@ def main() -> int:
             "low_confidence_threshold": args.low_confidence_threshold,
             "input_sha256": {
                 "tasks": file_sha256(args.tasks),
-                "fable": file_sha256(args.fable),
+                "primary": file_sha256(args.primary),
                 "human": file_sha256(args.human),
                 "human_subset": file_sha256(args.human_subset),
             },
@@ -100,7 +102,8 @@ def main() -> int:
         },
     )
     print(
-        f"validated {len(fable_by_pair)} Fable and {len(human_by_pair)} human turn labels; "
+        f"validated {len(primary_by_pair)} {args.primary_annotator_type} primary and "
+        f"{len(human_by_pair)} human turn labels; "
         f"queue={len(queue)}"
     )
     return 0

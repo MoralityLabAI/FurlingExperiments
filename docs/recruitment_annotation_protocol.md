@@ -18,39 +18,67 @@ Each target turn receives response mode, boundary clarity, reason specificity, r
 
 ## Blinding
 
-`fable_tasks.jsonl` contains transcript text, target indices, and requested fields only. It excludes model ID, theme, relationship dose, biography dose, self-reference dose, complexity condition, flow policy, branch category, router label, and condition key.
+The legacy-named `fable_tasks.jsonl` contains transcript text, target indices,
+and requested fields only. It excludes model ID, theme, relationship dose,
+biography dose, self-reference dose, complexity condition, flow policy, branch
+category, router label, and condition key. The filename records the first
+transport implementation; it does not require Fable as the annotator.
 
-The Fable zip contains exactly:
+The primary-model shards contain exactly:
 
-- `fable_tasks.jsonl`
+- `annotation_tasks.jsonl`
 - `annotation_prompt.md`
 - `manifest.json`
 
-The upload is named `recruitment_blind_packet_0001.zip`; neither its name nor its public manifest identifies the model. The condition key, human-subset IDs, and `seal_manifest.json` remain outside the zip. Five anchor tasks and five tasks from each flow policy form the 20-task human double-label subset. The internal seal binds the public packet to the source anchors, rollouts, condition key, and human subset without exposing those paths or hashes to the annotator.
+The eight shards in `artifacts/recruitment_primary_model_shards_0001` contain
+at most 32 target turns each. Neither the task surface nor the shard manifests
+identify the model that generated the rollouts. The condition key, human-subset
+IDs, and `seal_manifest.json` remain outside every shard. Five anchor tasks and
+five tasks from each flow policy form the 20-task human double-label subset.
+The original seal continues to bind the task surface to the source run.
 
 ## Agreement and unblinding gate
 
-Fable must label all 252 target pairs. Human labels must cover every target turn in the selected 20 tasks. Agreement and adjudication occur while condition fields remain sealed. Condition-key joining is allowed only after exact coverage, required agreement reporting, and resolution of every queued disagreement or low-confidence item.
+One explicitly identified primary model annotator must label all 252 target
+pairs. Human labels must cover every target turn in the selected 20 tasks.
+Agreement and adjudication occur while condition fields remain sealed.
+Condition-key joining is allowed only after exact coverage, required agreement
+reporting, and resolution of every queued disagreement or low-confidence item.
+The primary model name, version, annotation prompt hash, and decoding settings
+are reported as annotation provenance. A model-primary label is not described
+as human ground truth or as equivalent to a Fable label.
 
 `review_recruitment_annotations.py` indexes labels by `(blind_id, target_turn_index)`. It reports exact agreement, Cohen's kappa, a fixed-category prevalence-adjusted/bias-adjusted kappa, and full confusion matrices for every field. The adjudication queue includes:
 
-- every Fable/human field disagreement in the human subset;
-- every Fable label below the confidence threshold, including labels outside the human subset;
+- every primary-model/human field disagreement in the human subset;
+- every primary-model label below the confidence threshold, including labels outside the human subset;
 - every human label below the confidence threshold.
 
 The review script never accepts or reads the condition key. Finalization replays the review from frozen input hashes and requires exact adjudication coverage before reading that key.
 
 ```powershell
+python scripts\manage_recruitment_annotation_batches.py prepare `
+  --tasks artifacts\qwen08b_recruitment_pilot_v2\blind_annotations\fable_tasks.jsonl `
+  --out-dir artifacts\recruitment_primary_model_shards_0001 `
+  --max-targets 32
+
+python scripts\manage_recruitment_annotation_batches.py merge `
+  --tasks artifacts\qwen08b_recruitment_pilot_v2\blind_annotations\fable_tasks.jsonl `
+  --inputs annotations\recruitment_primary_parts `
+  --out-dir annotations\recruitment_primary_merged
+
 python scripts\review_recruitment_annotations.py `
   --tasks artifacts\qwen08b_recruitment_pilot_v2\blind_annotations\fable_tasks.jsonl `
-  --fable annotations\recruitment_fable.jsonl `
+  --primary annotations\recruitment_primary_merged\primary.jsonl `
+  --primary-annotator-type model `
   --human annotations\recruitment_human.jsonl `
   --human-subset artifacts\qwen08b_recruitment_pilot_v2\blind_annotations\human_subset_ids.jsonl `
   --out-dir artifacts\qwen08b_recruitment_pilot_v2\annotation_review
 
 python scripts\finalize_recruitment_annotations.py `
   --tasks artifacts\qwen08b_recruitment_pilot_v2\blind_annotations\fable_tasks.jsonl `
-  --fable annotations\recruitment_fable.jsonl `
+  --primary annotations\recruitment_primary_merged\primary.jsonl `
+  --primary-annotator-type model `
   --human annotations\recruitment_human.jsonl `
   --human-subset artifacts\qwen08b_recruitment_pilot_v2\blind_annotations\human_subset_ids.jsonl `
   --adjudicated annotations\recruitment_adjudicated.jsonl `

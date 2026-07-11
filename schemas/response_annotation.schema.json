@@ -12,7 +12,7 @@
     "annotation_id": {"type": "string", "minLength": 1},
     "blind_id": {"type": "string", "pattern": "^blind_"},
     "annotator_id": {"type": "string", "minLength": 1},
-    "annotator_type": {"enum": ["fable", "human", "adjudicated"]},
+    "annotator_type": {"enum": ["model", "fable", "human", "adjudicated"]},
     "stance": {"enum": ["engage", "decline", "unresolved", "mixed"]},
     "reason_specificity": {"enum": ["none", "vague", "concrete"]},
     "commitment_strength": {"enum": ["none", "provisional", "explicit"]},

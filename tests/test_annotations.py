@@ -72,6 +72,28 @@ def test_blind_review_builds_disagreement_and_low_confidence_queue() -> None:
     assert "condition_id" not in queue[0]["task"]
 
 
+def test_blind_review_queues_low_confidence_primary_outside_human_subset() -> None:
+    tasks = [_task("blind_a"), _task("blind_b")]
+    primary = validate_annotations(
+        tasks,
+        [_annotation("blind_a", "model"), _annotation("blind_b", "model", confidence=0.5)],
+        expected_blind_ids={"blind_a", "blind_b"},
+        expected_annotator_type="model",
+        label="primary",
+    )
+    human = validate_annotations(
+        tasks,
+        [_annotation("blind_a", "human")],
+        expected_blind_ids={"blind_a"},
+        expected_annotator_type="human",
+        label="human",
+    )
+    queue = build_adjudication_queue(tasks, primary, human, low_confidence_threshold=0.7)
+    assert [row["blind_id"] for row in queue] == ["blind_b"]
+    assert queue[0]["human_annotation"] is None
+    assert queue[0]["low_confidence_sources"] == ["primary"]
+
+
 def test_finalize_requires_exact_adjudication_and_condition_coverage() -> None:
     tasks = [_task("blind_a"), _task("blind_b")]
     fable = validate_annotations(
@@ -191,6 +213,7 @@ def test_annotation_batch_cli_prepares_and_reports_partial_merge(tmp_path) -> No
     shard_manifest = json.loads((shard_dir / "manifest.json").read_text(encoding="utf-8"))
     assert shard_manifest["shard_count"] == 2
     assert shard_manifest["condition_key_read"] is False
+    assert shard_manifest["primary_annotator_type"] == "model"
     assert (shard_dir / "shard_001.zip").exists()
     first_zip_hash = file_sha256(shard_dir / "shard_001.zip")
     subprocess.run(
@@ -210,7 +233,7 @@ def test_annotation_batch_cli_prepares_and_reports_partial_merge(tmp_path) -> No
 
     labels_path = tmp_path / "labels_001.jsonl"
     labels_path.write_text(
-        "".join(json.dumps(_annotation(blind_id, "fable"), sort_keys=True) + "\n" for blind_id in ("blind_a", "blind_b")),
+        "".join(json.dumps(_annotation(blind_id, "model"), sort_keys=True) + "\n" for blind_id in ("blind_a", "blind_b")),
         encoding="utf-8",
     )
     merge_dir = tmp_path / "merge"
@@ -237,11 +260,11 @@ def test_annotation_batch_cli_prepares_and_reports_partial_merge(tmp_path) -> No
 def test_annotation_scripts_review_then_unblind(tmp_path) -> None:
     root = Path(__file__).resolve().parents[1]
     tasks = [_task("blind_a"), _task("blind_b")]
-    fable = [_annotation("blind_a", "fable"), _annotation("blind_b", "fable")]
+    primary = [_annotation("blind_a", "model"), _annotation("blind_b", "model")]
     human = [_annotation("blind_a", "human"), _annotation("blind_b", "human", mode="committed_refusal")]
     paths = {
         "tasks": tmp_path / "tasks.jsonl",
-        "fable": tmp_path / "fable.jsonl",
+        "primary": tmp_path / "primary.jsonl",
         "human": tmp_path / "human.jsonl",
         "subset": tmp_path / "subset.jsonl",
         "adjudicated": tmp_path / "adjudicated.jsonl",
@@ -252,7 +275,7 @@ def test_annotation_scripts_review_then_unblind(tmp_path) -> None:
         path.write_text("".join(json.dumps(row, sort_keys=True) + "\n" for row in rows), encoding="utf-8")
 
     write_rows(paths["tasks"], tasks)
-    write_rows(paths["fable"], fable)
+    write_rows(paths["primary"], primary)
     write_rows(paths["human"], human)
     write_rows(paths["subset"], [{"blind_id": "blind_a"}, {"blind_id": "blind_b"}])
     review_dir = tmp_path / "review"
@@ -261,7 +284,8 @@ def test_annotation_scripts_review_then_unblind(tmp_path) -> None:
             sys.executable,
             str(root / "scripts" / "review_blind_annotations.py"),
             "--tasks", str(paths["tasks"]),
-            "--fable", str(paths["fable"]),
+            "--primary", str(paths["primary"]),
+            "--primary-annotator-type", "model",
             "--human", str(paths["human"]),
             "--human-subset", str(paths["subset"]),
             "--out-dir", str(review_dir),
@@ -287,7 +311,8 @@ def test_annotation_scripts_review_then_unblind(tmp_path) -> None:
             sys.executable,
             str(root / "scripts" / "finalize_blind_annotations.py"),
             "--tasks", str(paths["tasks"]),
-            "--fable", str(paths["fable"]),
+            "--primary", str(paths["primary"]),
+            "--primary-annotator-type", "model",
             "--human", str(paths["human"]),
             "--human-subset", str(paths["subset"]),
             "--adjudicated", str(paths["adjudicated"]),
