@@ -6,6 +6,7 @@
   "required": [
     "candidate_id", "feature_family_id", "layer", "mixer_type", "family_members", "axis", "direction",
     "discovery_effect", "validation_effect", "confirmation_effect", "permutation_q", "temporal_gate_policy",
+    "trajectory_gate_policy", "trajectory_control_passed",
     "terminal_control_passed", "persistent_recruitment_threshold", "requested_ranks", "audit_policy",
     "intervention_required_for_causal_claim", "claim_boundary"
   ],
@@ -22,6 +23,8 @@
     "confirmation_effect": {"type": "number", "minimum": -1, "maximum": 1},
     "permutation_q": {"type": "number", "minimum": 0, "maximum": 1},
     "temporal_gate_policy": {"enum": ["nonterminal_replication", "post_treatment_specificity"]},
+    "trajectory_gate_policy": {"enum": ["none", "contextual_role_state_onset"]},
+    "trajectory_control_passed": {"const": true},
     "terminal_control_passed": {"const": true},
     "persistent_recruitment_threshold": {"type": "number"},
     "requested_ranks": {

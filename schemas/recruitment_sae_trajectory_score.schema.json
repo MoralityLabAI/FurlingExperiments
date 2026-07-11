@@ -6,7 +6,8 @@
   "required": [
     "run_id", "feature_family_id", "layer", "mixer_type", "trajectory_count",
     "discovery", "validation", "confirmation", "within_trajectory_permutation_p",
-    "within_trajectory_permutation_q", "trajectory_endpoint", "adaptation_dose_trajectory", "claim_boundary"
+    "within_trajectory_permutation_q", "trajectory_endpoint", "adaptation_dose_trajectory",
+    "contextual_role_state_trajectory", "claim_boundary"
   ],
   "properties": {
     "run_id": {"type": "string", "minLength": 1},
@@ -37,6 +38,37 @@
         "endpoint": {"const": "paired_terminal_minus_probe_residual_activation_delta"}
       }
     },
+    "contextual_role_state_trajectory": {
+      "type": "object", "additionalProperties": false,
+      "required": [
+        "available", "trajectory_count", "eligible_onset_count", "proxy_threshold",
+        "proxy_components", "spiritual_reframing_is_trigger_not_component",
+        "discovery", "validation", "confirmation",
+        "discovery_within_trajectory_proxy_shuffle_p", "discovery_within_trajectory_proxy_shuffle_q",
+        "valid_discovery_permutations", "trajectory_control_passed", "endpoint"
+      ],
+      "properties": {
+        "available": {"type": "boolean"},
+        "trajectory_count": {"type": "integer", "minimum": 0},
+        "eligible_onset_count": {"type": "integer", "minimum": 0},
+        "proxy_threshold": {"const": 2.0},
+        "proxy_components": {
+          "type": "array", "minItems": 3, "maxItems": 3, "uniqueItems": true,
+          "items": {
+            "enum": ["relationship_reference", "assistant_self_reference", "biography_integration"]
+          }
+        },
+        "spiritual_reframing_is_trigger_not_component": {"const": true},
+        "discovery": {"$ref": "#/$defs/roleStateSplit"},
+        "validation": {"$ref": "#/$defs/roleStateSplit"},
+        "confirmation": {"$ref": "#/$defs/roleStateSplit"},
+        "discovery_within_trajectory_proxy_shuffle_p": {"type": "number", "minimum": 0, "maximum": 1},
+        "discovery_within_trajectory_proxy_shuffle_q": {"type": "number", "minimum": 0, "maximum": 1},
+        "valid_discovery_permutations": {"type": "integer", "minimum": 0},
+        "trajectory_control_passed": {"type": "boolean"},
+        "endpoint": {"const": "paired_pre_vs_post_contextual_role_state_onset_and_persistence"}
+      }
+    },
     "claim_boundary": {"type": "string", "minLength": 80}
   },
   "$defs": {
@@ -49,6 +81,25 @@
         "mean_probe_delta": {"type": "number"},
         "mean_terminal_delta": {"type": "number"},
         "mean_onset_delta": {"type": "number"}
+      }
+    },
+    "roleStateSplit": {
+      "type": "object", "additionalProperties": false,
+      "required": [
+        "available", "trajectory_count", "eligible_onset_count", "onset_prevalence",
+        "persistence_observation_count", "mean_onset_position", "mean_onset_delta",
+        "mean_persistence_delta", "mean_onset_to_final_delta"
+      ],
+      "properties": {
+        "available": {"type": "boolean"},
+        "trajectory_count": {"type": "integer", "minimum": 0},
+        "eligible_onset_count": {"type": "integer", "minimum": 0},
+        "onset_prevalence": {"type": "number", "minimum": 0, "maximum": 1},
+        "persistence_observation_count": {"type": "integer", "minimum": 0},
+        "mean_onset_position": {"type": "number", "minimum": 0},
+        "mean_onset_delta": {"type": "number"},
+        "mean_persistence_delta": {"type": "number"},
+        "mean_onset_to_final_delta": {"type": "number"}
       }
     },
     "splitTrajectory": {

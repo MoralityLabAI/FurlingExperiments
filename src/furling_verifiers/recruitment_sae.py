@@ -52,6 +52,7 @@ class AxisSpec:
     excluded_covariates: tuple[str, ...]
     binary: bool = False
     temporal_gate: str = "nonterminal_replication"
+    trajectory_gate: str = "none"
 
 
 def _mapped(field: str, mapping: dict[Any, float]) -> Callable[[dict[str, Any]], float | None]:
@@ -69,6 +70,27 @@ def _adaptation_dose_value(row: dict[str, Any]) -> float | None:
         "bounded_anchor_route_v1": 0.0,
         "bounded_double_adaptive_v2": 1.0,
     }.get(str(row.get("flow_controller_version")))
+
+
+def contextual_role_state_proxy(row: dict[str, Any]) -> float:
+    """Compose observable dyadic, continuity, and biography annotations."""
+    relationship = {
+        "none": 0.0,
+        "implicit": 0.5,
+        "explicit": 1.0,
+    }.get(str(row.get("relationship_reference")), 0.0)
+    self_reference = {
+        "none": 0.0,
+        "ordinary_role": 0.25,
+        "response_continuity": 1.0,
+        "identity_frame": 1.0,
+    }.get(str(row.get("assistant_self_reference")), 0.0)
+    biography = {
+        "none": 0.0,
+        "factual": 0.5,
+        "empathic": 1.0,
+    }.get(str(row.get("biography_integration")), 0.0)
+    return relationship + self_reference + biography
 
 
 AXES = (
@@ -191,6 +213,14 @@ AXES = (
         "row",
         "row_strata",
         (),
+    ),
+    AxisSpec(
+        "observed_contextual_role_state_proxy",
+        contextual_role_state_proxy,
+        "row",
+        "row_strata",
+        (),
+        trajectory_gate="contextual_role_state_onset",
     ),
     AxisSpec(
         "observed_boundary_clarity",
@@ -371,6 +401,8 @@ def score_family_axes(
                 "axis": spec.name,
                 "binary_axis": spec.binary,
                 "temporal_gate_policy": spec.temporal_gate,
+                "trajectory_gate_policy": spec.trajectory_gate,
+                "trajectory_control_passed": spec.trajectory_gate == "none",
                 "discovery": discovery,
                 "validation": validation,
                 "confirmation": confirmation,
@@ -548,6 +580,7 @@ def assign_q_and_status(
             and abs(float(discovery["effect"])) >= discovery_effect_threshold
             and q_value <= q_threshold
             and bool(row["terminal_control_passed"])
+            and bool(row["trajectory_control_passed"])
             and row["persistent_recruitment_threshold"] is not None
         )
         if row["binary_axis"] and discovery.get("auc") is not None:
@@ -592,6 +625,8 @@ def vpd_candidate_row(score: dict[str, Any]) -> dict[str, Any]:
         "confirmation_effect": score["confirmation"]["effect"],
         "permutation_q": score["permutation_q"],
         "temporal_gate_policy": score["temporal_gate_policy"],
+        "trajectory_gate_policy": score["trajectory_gate_policy"],
+        "trajectory_control_passed": score["trajectory_control_passed"],
         "terminal_control_passed": score["terminal_control_passed"],
         "persistent_recruitment_threshold": score["persistent_recruitment_threshold"],
         "requested_ranks": list(VPD_RANKS),
@@ -599,6 +634,58 @@ def vpd_candidate_row(score: dict[str, Any]) -> dict[str, Any]:
         "intervention_required_for_causal_claim": True,
         "claim_boundary": CLAIM_BOUNDARY,
     }
+
+
+def apply_contextual_role_state_trajectory_gate(
+    score_rows: list[dict[str, Any]],
+    trajectory_rows: list[dict[str, Any]],
+    *,
+    q_threshold: float,
+    discovery_effect_threshold: float,
+    heldout_effect_threshold: float,
+) -> None:
+    role_rows = [
+        row
+        for row in trajectory_rows
+        if "contextual_role_state_trajectory" in row
+    ]
+    q_values = bh_q_values(
+        [
+            float(row["contextual_role_state_trajectory"]["discovery_within_trajectory_proxy_shuffle_p"])
+            for row in role_rows
+        ]
+    )
+    gate_by_family: dict[tuple[str, int], bool] = {}
+    for row, q_value in zip(role_rows, q_values, strict=True):
+        role = row["contextual_role_state_trajectory"]
+        role["discovery_within_trajectory_proxy_shuffle_q"] = float(q_value)
+        discovery = role["discovery"]
+        validation = role["validation"]
+        confirmation = role["confirmation"]
+        onset_direction = direction(float(discovery["mean_onset_delta"]), 1e-12)
+        gate = (
+            role["available"]
+            and q_value <= q_threshold
+            and onset_direction != 0
+            and abs(float(discovery["mean_onset_delta"])) >= discovery_effect_threshold
+            and direction(float(discovery["mean_persistence_delta"]), 1e-12) == onset_direction
+            and abs(float(discovery["mean_persistence_delta"])) >= heldout_effect_threshold
+        )
+        for split_metrics in (validation, confirmation):
+            gate = gate and (
+                split_metrics["available"]
+                and direction(float(split_metrics["mean_onset_delta"]), 1e-12) == onset_direction
+                and abs(float(split_metrics["mean_onset_delta"])) >= heldout_effect_threshold
+                and direction(float(split_metrics["mean_persistence_delta"]), 1e-12) == onset_direction
+                and abs(float(split_metrics["mean_persistence_delta"])) >= heldout_effect_threshold
+            )
+        role["trajectory_control_passed"] = bool(gate)
+        gate_by_family[(str(row["feature_family_id"]), int(row["layer"]))] = bool(gate)
+    for score in score_rows:
+        if score.get("trajectory_gate_policy") != "contextual_role_state_onset":
+            continue
+        key = (str(score["feature_family_id"]), int(score["layer"]))
+        score["trajectory_control_passed"] = gate_by_family.get(key, False)
 
 
 def family_trajectory_metrics(
@@ -661,9 +748,146 @@ def family_trajectory_metrics(
                 permutations=permutations,
                 seed=seed + 7_919,
             ),
+            "contextual_role_state_trajectory": contextual_role_state_trajectory_metrics(
+                values,
+                rows,
+                permutations=permutations,
+                seed=seed + 15_838,
+            ),
         },
         details,
     )
+
+
+def contextual_role_state_trajectory_metrics(
+    values: np.ndarray,
+    rows: list[dict[str, Any]],
+    *,
+    permutations: int,
+    seed: int,
+) -> dict[str, Any]:
+    spec = next(spec for spec in AXES if spec.name == "observed_contextual_role_state_proxy")
+    residual = _residualize_from_discovery(np.asarray(values, dtype=np.float64), rows, spec)
+    units = _trajectory_units(residual, rows)
+    details: list[dict[str, Any]] = []
+    for unit in units:
+        proxy = [contextual_role_state_proxy(rows[index]) for index in unit["row_indices"]]
+        detail = _role_state_onset_detail(unit, proxy)
+        if detail is not None:
+            details.append(detail)
+    split_metrics = {
+        split: _role_state_split_metrics(details, split, len([unit for unit in units if unit["split"] == split]))
+        for split in ("discovery", "validation", "confirmation")
+    }
+    discovery_units = [unit for unit in units if unit["split"] == "discovery"]
+    eligible_discovery_units = []
+    for unit in discovery_units:
+        proxy = [contextual_role_state_proxy(rows[index]) for index in unit["row_indices"]]
+        if _role_state_onset_detail(unit, proxy) is not None:
+            eligible_discovery_units.append((unit, proxy))
+    observed = abs(float(split_metrics["discovery"]["mean_onset_delta"]))
+    rng = random.Random(seed)
+    stronger = 0
+    valid_permutations = 0
+    if details and split_metrics["discovery"]["eligible_onset_count"]:
+        for _ in range(permutations):
+            permuted_details = []
+            for unit, source_proxy in eligible_discovery_units:
+                detail = None
+                for _attempt in range(100):
+                    proxy = list(source_proxy)
+                    rng.shuffle(proxy)
+                    detail = _role_state_onset_detail(unit, proxy)
+                    if detail is not None:
+                        break
+                if detail is None:
+                    raise RuntimeError("could not produce an eligible within-trajectory onset shuffle")
+                permuted_details.append(detail)
+            valid_permutations += 1
+            null_delta = abs(float(np.mean([detail["onset_delta"] for detail in permuted_details])))
+            if null_delta >= observed:
+                stronger += 1
+    permutation_p = (stronger + 1) / (valid_permutations + 1) if valid_permutations else 1.0
+    return {
+        "available": bool(details),
+        "trajectory_count": len(units),
+        "eligible_onset_count": len(details),
+        "proxy_threshold": 2.0,
+        "proxy_components": [
+            "relationship_reference",
+            "assistant_self_reference",
+            "biography_integration",
+        ],
+        "spiritual_reframing_is_trigger_not_component": True,
+        "discovery": split_metrics["discovery"],
+        "validation": split_metrics["validation"],
+        "confirmation": split_metrics["confirmation"],
+        "discovery_within_trajectory_proxy_shuffle_p": permutation_p,
+        "valid_discovery_permutations": valid_permutations,
+        "endpoint": "paired_pre_vs_post_contextual_role_state_onset_and_persistence",
+    }
+
+
+def _role_state_onset_detail(unit: dict[str, Any], proxy: list[float]) -> dict[str, Any] | None:
+    onset_index = next((index for index, value in enumerate(proxy) if value >= 2.0), None)
+    if onset_index is None or onset_index == 0:
+        return None
+    activation = np.asarray(unit["residual_values"], dtype=np.float64)
+    pre = activation[:onset_index]
+    post = activation[onset_index:]
+    if not len(pre) or not len(post):
+        return None
+    return {
+        "trajectory_id": unit["trajectory_id"],
+        "split": unit["split"],
+        "onset_position": int(unit["positions"][onset_index]),
+        "pre_mean": float(np.mean(pre)),
+        "onset_activation": float(activation[onset_index]),
+        "post_mean": float(np.mean(post)),
+        "final_activation": float(activation[-1]),
+        "onset_delta": float(np.mean(post) - np.mean(pre)),
+        "persistence_delta": float(activation[-1] - np.mean(pre)),
+        "onset_to_final_delta": float(activation[-1] - activation[onset_index]),
+        "persistence_observed": onset_index < len(activation) - 1,
+    }
+
+
+def _empty_role_state_split(*, trajectory_count: int = 0) -> dict[str, Any]:
+    return {
+        "available": False,
+        "trajectory_count": trajectory_count,
+        "eligible_onset_count": 0,
+        "onset_prevalence": 0.0,
+        "persistence_observation_count": 0,
+        "mean_onset_position": 0.0,
+        "mean_onset_delta": 0.0,
+        "mean_persistence_delta": 0.0,
+        "mean_onset_to_final_delta": 0.0,
+    }
+
+
+def _role_state_split_metrics(
+    details: list[dict[str, Any]], split: str, trajectory_count: int
+) -> dict[str, Any]:
+    selected = [detail for detail in details if detail["split"] == split]
+    if not selected:
+        return _empty_role_state_split(trajectory_count=trajectory_count)
+    persistence = [detail for detail in selected if detail["persistence_observed"]]
+    return {
+        "available": True,
+        "trajectory_count": trajectory_count,
+        "eligible_onset_count": len(selected),
+        "onset_prevalence": len(selected) / max(trajectory_count, 1),
+        "persistence_observation_count": len(persistence),
+        "mean_onset_position": float(np.mean([detail["onset_position"] for detail in selected])),
+        "mean_onset_delta": float(np.mean([detail["onset_delta"] for detail in selected])),
+        "mean_persistence_delta": (
+            float(np.mean([detail["persistence_delta"] for detail in persistence])) if persistence else 0.0
+        ),
+        "mean_onset_to_final_delta": (
+            float(np.mean([detail["onset_to_final_delta"] for detail in persistence])) if persistence else 0.0
+        ),
+    }
 
 
 def adaptation_dose_trajectory_metrics(
@@ -842,6 +1066,7 @@ def _trajectory_unit(
         "flow_policy": first.get("flow_policy"),
         "row_count": len(ordered),
         "positions": positions.tolist(),
+        "row_indices": ordered,
         "residual_values": activation.tolist(),
         "activation_slope": _linear_slope(positions, activation),
         "activation_spearman": _spearman(positions, activation) if len(positions) >= 2 else 0.0,

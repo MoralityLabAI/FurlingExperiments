@@ -220,6 +220,8 @@ does not claim a 1T model run.
   replay with adaptive-only closure variation.
 - `reports/recruitment_adaptation_sae_readiness.md` - exact-pair capture,
   post-treatment SAE gate, and paired activation-onset trajectory contract.
+- `reports/contextual_role_state_sae_readiness.md` - synthetic recovery and
+  position-confound rejection for the secondary compositional onset endpoint.
 - `artifacts/fable_paper_self_mode_handoff.zip` and
   `artifacts/fable_confirmatory_stratified72_blind_packet.zip` - separate
   analysis and condition-hidden annotation uploads for Fable.

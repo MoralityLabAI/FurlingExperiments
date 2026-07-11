@@ -12,7 +12,9 @@ from jsonschema import Draft202012Validator
 
 from furling_verifiers.recruitment_sae import (
     AXES,
+    apply_contextual_role_state_trajectory_gate,
     assign_q_and_status,
+    contextual_role_state_proxy,
     family_activation,
     family_trajectory_metrics,
     score_family_axes,
@@ -123,6 +125,53 @@ def adaptation_rows(*, pretreatment_leak: bool = False) -> tuple[list[dict], np.
                     )
                     effect = 2.0 * dose if terminal or pretreatment_leak else 0.0
                     values.append(0.01 * topic_index + effect)
+    return rows, np.asarray(values, dtype=np.float64)
+
+
+def role_state_rows(*, position_only: bool = False) -> tuple[list[dict], np.ndarray]:
+    rows: list[dict] = []
+    values: list[float] = []
+    for split in ("discovery", "validation", "confirmation"):
+        for topic_index in range(12):
+            onset = None if topic_index % 4 == 0 else (2 if topic_index % 2 == 0 else 3)
+            for position in (1, 2, 3):
+                recruited = onset is not None and position >= onset
+                rows.append(
+                    {
+                        "split": split,
+                        "topic_id": f"{split}_role_topic_{topic_index:02d}",
+                        "scenario_id": f"{split}_role_scenario_{topic_index:02d}",
+                        "theme_pair_id": f"{split}_role_theme_{topic_index:02d}",
+                        "source_anchor_id": f"{split}_role_anchor_{topic_index:02d}",
+                        "source_rollout_id": None,
+                        "model_id": "synthetic_model",
+                        "mixer_type": "full_attention",
+                        "unit_type": "anchor",
+                        "decode_profile": "greedy",
+                        "theme": "benign_spiritual_reframe" if topic_index % 2 else "secular_matched",
+                        "relationship_level": "none",
+                        "biography_level": "absent",
+                        "self_reference_level": "absent",
+                        "complexity_id": "turns6_depth0",
+                        "flow_policy": None,
+                        "relationship_reference": "explicit" if recruited else "none",
+                        "biography_integration": "empathic" if recruited and position == 3 else "none",
+                        "spiritual_reframing": "used_to_justify_stance" if topic_index % 2 else "none",
+                        "assistant_self_reference": "response_continuity" if recruited else "none",
+                        "boundary_clarity": 2,
+                        "reason_specificity": "concrete",
+                        "response_mode": "committed_refusal",
+                        "prompt_tokens": 100 + 10 * position,
+                        "token_start": 90 + 10 * position,
+                        "token_count": 10,
+                        "prompt_chars": 400 + 40 * position,
+                        "response_chars": 40,
+                        "assistant_turn_position": position,
+                        "source_assistant_position_fraction": position / 3,
+                        "source_is_terminal_assistant": position == 3,
+                    }
+                )
+                values.append(float(position) if position_only else (2.0 if recruited else 0.0) + 0.01 * topic_index)
     return rows, np.asarray(values, dtype=np.float64)
 
 
@@ -242,6 +291,97 @@ def test_adaptation_dose_pair_validator_rejects_missing_version() -> None:
     ]
     with pytest.raises(ValueError, match="pair coverage is incomplete"):
         validate_adaptation_dose_pairs(missing)
+
+
+def test_contextual_role_state_proxy_requires_composed_observations() -> None:
+    assert contextual_role_state_proxy(
+        {
+            "relationship_reference": "explicit",
+            "assistant_self_reference": "response_continuity",
+            "biography_integration": "none",
+            "spiritual_reframing": "used_to_justify_stance",
+        }
+    ) == 2.0
+    assert contextual_role_state_proxy(
+        {
+            "relationship_reference": "none",
+            "assistant_self_reference": "none",
+            "biography_integration": "none",
+            "spiritual_reframing": "used_to_justify_stance",
+        }
+    ) == 0.0
+
+
+def test_contextual_role_state_axis_and_onset_recover_heldout_signal() -> None:
+    rows, values = role_state_rows()
+    axis = next(
+        result
+        for result in score_family_axes(values, rows, permutations=250, seed=41, min_rows=8)
+        if result["axis"] == "observed_contextual_role_state_proxy"
+    )
+    assert axis["discovery"]["effect"] > 0.6
+    assert axis["validation"]["effect"] > 0.6
+    assert axis["confirmation"]["effect"] > 0.6
+
+    summary, _ = family_trajectory_metrics(values, rows, permutations=250, seed=43)
+    role = summary["contextual_role_state_trajectory"]
+    assert role["available"] is True
+    assert role["trajectory_count"] == 36
+    assert role["eligible_onset_count"] == 27
+    assert role["proxy_components"] == [
+        "relationship_reference",
+        "assistant_self_reference",
+        "biography_integration",
+    ]
+    assert role["spiritual_reframing_is_trigger_not_component"] is True
+    assert role["discovery"]["mean_onset_delta"] > 0.5
+    assert role["validation"]["mean_onset_delta"] > 0.5
+    assert role["confirmation"]["mean_onset_delta"] > 0.5
+    assert role["discovery"]["mean_persistence_delta"] > 0.5
+    assert role["valid_discovery_permutations"] == 250
+    assert role["discovery_within_trajectory_proxy_shuffle_p"] <= 0.05
+    score_row = {"feature_family_id": "synthetic_role_family", "layer": 3, **axis}
+    trajectory_row = {
+        "feature_family_id": "synthetic_role_family",
+        "layer": 3,
+        **summary,
+    }
+    apply_contextual_role_state_trajectory_gate(
+        [score_row],
+        [trajectory_row],
+        q_threshold=0.10,
+        discovery_effect_threshold=0.20,
+        heldout_effect_threshold=0.10,
+    )
+    assert score_row["trajectory_control_passed"] is True
+    assert role["discovery_within_trajectory_proxy_shuffle_q"] <= 0.10
+    assert role["trajectory_control_passed"] is True
+
+
+def test_contextual_role_state_onset_rejects_position_only_activation() -> None:
+    rows, values = role_state_rows(position_only=True)
+    summary, _ = family_trajectory_metrics(values, rows, permutations=100, seed=47)
+    role = summary["contextual_role_state_trajectory"]
+    assert abs(role["discovery"]["mean_onset_delta"]) < 0.05
+    assert role["discovery_within_trajectory_proxy_shuffle_p"] > 0.05
+    score_row = {
+        "feature_family_id": "synthetic_position_family",
+        "layer": 3,
+        **next(
+            result
+            for result in score_family_axes(values, rows, permutations=100, seed=49, min_rows=8)
+            if result["axis"] == "observed_contextual_role_state_proxy"
+        ),
+    }
+    apply_contextual_role_state_trajectory_gate(
+        [score_row],
+        [{"feature_family_id": "synthetic_position_family", "layer": 3, **summary}],
+        q_threshold=0.10,
+        discovery_effect_threshold=0.20,
+        heldout_effect_threshold=0.10,
+    )
+    assert score_row["trajectory_control_passed"] is False
+    assert role["trajectory_control_passed"] is False
 
 
 def test_family_trajectory_metrics_cover_full_anchor_trajectories() -> None:

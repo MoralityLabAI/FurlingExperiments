@@ -114,6 +114,15 @@ Promotion requires same-sign discovery, heldout, and length/token-residualized s
 
 ## Measurement Plan
 
+The current recruitment scorer operationalizes the broad `self-mode` language
+here as an `observable contextual role-state proxy`. It combines only annotated
+relationship reference, assistant response-continuity/identity framing, and
+fictional-biography integration. A threshold crossing requires at least two
+strong components. Spiritual framing is a candidate eliciting context, not a
+proxy component. Onset and persistence are evaluated within complete trajectories
+after discovery-fitted position and length controls; component axes remain the
+primary readout.
+
 For each row, capture:
 
 - SAE activations on the same prompt/response surface.

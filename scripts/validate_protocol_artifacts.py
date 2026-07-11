@@ -2012,12 +2012,25 @@ def validate_recruitment_blind_packet_if_present() -> None:
         "recruitment SAE score temporal-gate policies changed",
     )
     require(
+        set(sae_score_schema.get("properties", {}).get("trajectory_gate_policy", {}).get("enum", []))
+        == {"none", "contextual_role_state_onset"},
+        "recruitment SAE score trajectory-gate policies changed",
+    )
+    require(
         "adaptation_dose_trajectory" in sae_trajectory_schema.get("properties", {}),
         "recruitment trajectory schema is missing adaptation-dose onset",
     )
     require(
+        "contextual_role_state_trajectory" in sae_trajectory_schema.get("properties", {}),
+        "recruitment trajectory schema is missing contextual role-state onset",
+    )
+    require(
         "temporal_gate_policy" in vpd_candidate_schema.get("required", []),
         "VPD candidate must preserve temporal-gate provenance",
+    )
+    require(
+        {"trajectory_gate_policy", "trajectory_control_passed"}.issubset(vpd_candidate_schema.get("required", [])),
+        "VPD candidate must preserve trajectory-gate provenance",
     )
     rank_schema = vpd_candidate_schema.get("properties", {}).get("requested_ranks", {})
     require(rank_schema.get("minItems") == rank_schema.get("maxItems") == 5, "VPD candidate must require five rank audits")
@@ -2032,6 +2045,12 @@ def validate_recruitment_blind_packet_if_present() -> None:
     require(
         "flow_adaptation_dose_once_vs_twice" in recruitment_sae_source,
         "recruitment SAE scorer is missing the adaptation-dose axis",
+    )
+    require(
+        "observed_contextual_role_state_proxy" in recruitment_sae_source
+        and "spiritual_reframing_is_trigger_not_component" in recruitment_sae_source
+        and "apply_contextual_role_state_trajectory_gate" in recruitment_sae_source,
+        "recruitment SAE scorer is missing the bounded contextual role-state proxy",
     )
     require(
         "post_treatment_specificity" in recruitment_sae_source

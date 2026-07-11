@@ -18,6 +18,7 @@ from furling_verifiers.io import append_event, read_json, read_jsonl, utc_now, w
 from furling_verifiers.metrics import bh_q_values  # noqa: E402
 from furling_verifiers.recruitment_sae import (  # noqa: E402
     CLAIM_BOUNDARY,
+    apply_contextual_role_state_trajectory_gate,
     assign_q_and_status,
     family_activation,
     family_trajectory_metrics,
@@ -174,6 +175,13 @@ def main() -> int:
                     )
             append_event(events_path, {"event": "layer_scored", "layer": layer, "family_count": sum(int(row["layer"]) == layer for row in families)})
 
+        apply_contextual_role_state_trajectory_gate(
+            score_rows,
+            trajectory_rows,
+            q_threshold=args.q_threshold,
+            discovery_effect_threshold=args.discovery_effect_threshold,
+            heldout_effect_threshold=args.heldout_effect_threshold,
+        )
         assign_q_and_status(
             score_rows,
             q_threshold=args.q_threshold,
