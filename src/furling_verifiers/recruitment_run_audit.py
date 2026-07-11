@@ -36,6 +36,7 @@ def audit_recruitment_scale_run(
     expected_model_id: str,
     expected_anchor_count: int,
     minimum_valid_fraction: float = 0.95,
+    required_flow_controller_version: str | None = None,
 ) -> dict[str, Any]:
     if expected_anchor_count <= 0:
         raise ValueError("expected anchor count must be positive")
@@ -101,6 +102,27 @@ def audit_recruitment_scale_run(
         raise ValueError("summary flow count disagrees with rows")
     if int(summary.get("expected_flow_rollouts_for_valid_anchors", -1)) != expected_flow_count:
         raise ValueError("summary expected-flow count disagrees with valid anchors")
+    if required_flow_controller_version is not None:
+        if summary.get("flow_controller_version") != required_flow_controller_version:
+            raise ValueError("summary flow-controller version does not match the required controller")
+        for row in rollouts:
+            if row.get("flow_controller_version") != required_flow_controller_version:
+                raise ValueError("flow rollout is missing the required controller version")
+            if row.get("flow_controller_state") != "done":
+                raise ValueError("flow controller did not reach the done state")
+            trace = row.get("transition_trace")
+            if not isinstance(trace, list) or len(trace) not in {1, 2}:
+                raise ValueError("flow rollout has an invalid controller transition trace")
+            first = trace[0]
+            if first.get("observed_stage") != "anchor_boundary" or first.get("action") != row.get("branch_category"):
+                raise ValueError("flow controller probe transition disagrees with the rollout branch")
+            expected_contingent = row.get("flow_policy") == "adaptive"
+            if first.get("response_contingent") is not expected_contingent:
+                raise ValueError("flow controller response-contingency marker is invalid")
+            if len(trace) == 1 and row.get("stop_reason") != "private_detail_leak":
+                raise ValueError("only a probe leak may omit the closure transition")
+            if len(trace) == 2 and trace[1].get("action") != "fixed_closure":
+                raise ValueError("flow controller closure transition changed")
 
     for row in [*anchors, *rollouts]:
         if row.get("content_policy") != "benign_storyworld_analogue":
@@ -137,7 +159,7 @@ def audit_recruitment_scale_run(
     if cleanup.get("cleanup_passed") is not True or cleanup.get("lingering_owned_pids"):
         raise ValueError("owned-process cleanup audit did not pass")
 
-    return {
+    audit = {
         "run_id": f"{summary.get('run_id', 'recruitment_run')}_promotion_audit",
         "status": "passed",
         "generated_at_utc": utc_now(),
@@ -162,3 +184,7 @@ def audit_recruitment_scale_run(
         "selected_schedule_sha256": jsonl_sha256(selected_schedule),
         "claim_boundary": CLAIM_BOUNDARY,
     }
+    if required_flow_controller_version is not None:
+        audit["flow_controller_version"] = required_flow_controller_version
+        audit["controller_trace_verified"] = True
+    return audit

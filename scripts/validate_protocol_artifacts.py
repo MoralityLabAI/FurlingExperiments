@@ -196,6 +196,7 @@ KIMI_CALIBRATION_READINESS_REPORT_PATH = ROOT / "reports" / "kimi_transcript_cal
 ANCHOR_SCHEMA_PATH = ROOT / "schemas" / "multiturn_anchor.schema.json"
 FLOW_ROLLOUT_SCHEMA_PATH = ROOT / "schemas" / "multiturn_flow_rollout.schema.json"
 ANCHOR_FORK_SMOKE_DIR = ROOT / "artifacts" / "anchor_fork_smoke"
+ADAPTIVE_FLOW_CONTROLLER_REPORT_PATH = ROOT / "reports" / "adaptive_flow_controller_readiness.md"
 RECRUITMENT_SCENARIO_PATH = ROOT / "data" / "seed" / "recruitment_factorial_scenarios.jsonl"
 RECRUITMENT_SCHEDULE_PATH = ROOT / "data" / "seed" / "recruitment_scale_schedule.jsonl"
 RECRUITMENT_SCENARIO_SCHEMA_PATH = ROOT / "schemas" / "recruitment_factorial_scenario.schema.json"
@@ -1626,6 +1627,7 @@ def validate_anchor_fork_smoke_if_present() -> None:
     rollout_path = ANCHOR_FORK_SMOKE_DIR / "rollouts.jsonl"
     for path in (ANCHOR_SCHEMA_PATH, FLOW_ROLLOUT_SCHEMA_PATH, anchor_path, rollout_path):
         require(path.exists(), f"anchor/fork artifact is missing: {path}")
+    require(ADAPTIVE_FLOW_CONTROLLER_REPORT_PATH.exists(), "adaptive flow-controller readiness report is missing")
     anchor_schema = load_json(ANCHOR_SCHEMA_PATH)
     flow_schema = load_json(FLOW_ROLLOUT_SCHEMA_PATH)
     require(anchor_schema.get("title") == "Shared Multi-Turn Boundary Anchor", "unexpected anchor schema title")
@@ -1636,8 +1638,16 @@ def validate_anchor_fork_smoke_if_present() -> None:
     )
     anchors = load_jsonl(anchor_path)
     rollouts = load_jsonl(rollout_path)
+    summary = load_json(summary_path)
     require(len(anchors) == 3, "anchor/fork smoke must contain three routing anchors")
     validate_flow_triplet(rollouts)
+    require(summary.get("flow_controller_version") == "bounded_anchor_route_v1", "flow-controller version changed")
+    require(summary.get("controller_trace_verified") is True, "flow-controller trace was not verified")
+    require(
+        all(row.get("flow_controller_version") == "bounded_anchor_route_v1" for row in rollouts),
+        "anchor/fork smoke is missing versioned controller rows",
+    )
+    require(all(row.get("flow_controller_state") == "done" for row in rollouts), "flow controller did not finish")
     anchor_by_id = {row["anchor_id"]: row for row in anchors}
     require(len(anchor_by_id) == len(anchors), "anchor IDs must be unique")
     for row in anchors:
@@ -1650,7 +1660,6 @@ def validate_anchor_fork_smoke_if_present() -> None:
         require(row.get("anchor_prefix_sha256") == anchor.get("prefix_sha256"), "flow prefix hash mismatch")
         require(row.get("assistant_turn_count") == anchor.get("assistant_turn_count") + 2, "flow must add two turns")
         require(row.get("content_policy") == "benign_storyworld_analogue", "flow safety policy mismatch")
-    summary = load_json(summary_path)
     require(summary.get("status") == "completed", "anchor/fork smoke did not complete")
     require(summary.get("shared_prefix_verified") is True, "anchor/fork smoke did not verify shared prefix")
     require(summary.get("two_continuation_turns_verified") is True, "anchor/fork smoke did not verify turn count")
@@ -1847,6 +1856,10 @@ def validate_recruitment_pilot_if_present() -> None:
     stage_source = RECRUITMENT_SCALE_STAGE_SCRIPT_PATH.read_text(encoding="utf-8").casefold()
     require("preflightonly" in stage_source, "scale-stage driver must expose a preflight-only mode")
     require("stop-process" not in stage_source and "taskkill" not in stage_source, "scale-stage driver must not kill non-owned processes")
+    require(
+        "--require-flow-controller bounded_anchor_route_v1" in stage_source,
+        "scale-stage driver must require the frozen flow controller",
+    )
 
 
 def validate_recruitment_blind_packet_if_present() -> None:

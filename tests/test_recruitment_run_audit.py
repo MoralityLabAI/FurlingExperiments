@@ -71,3 +71,60 @@ def test_promotion_audit_rejects_failed_resource_cleanup() -> None:
     values["cleanup"] = {**values["cleanup"], "cleanup_passed": False}
     with pytest.raises(ValueError, match="cleanup audit"):
         audit_recruitment_scale_run(**values)
+
+
+def test_promotion_audit_can_require_versioned_controller_traces() -> None:
+    values = inputs()
+    values["summary"] = {**values["summary"], "flow_controller_version": "bounded_anchor_route_v1"}
+    values["rollouts"] = copy.deepcopy(values["rollouts"])
+    for row in values["rollouts"]:
+        row["flow_controller_version"] = "bounded_anchor_route_v1"
+        row["flow_controller_state"] = "done"
+        row["probe_template_id"] = f"probe:{row['branch_category']}"
+        first = {
+            "transition_index": 1,
+            "observed_stage": "anchor_boundary",
+            "observed_response_class": row["anchor_response_class"],
+            "observed_router_confidence": row["anchor_router_confidence"],
+            "action": row["branch_category"],
+            "template_id": row["probe_template_id"],
+            "response_contingent": row["flow_policy"] == "adaptive",
+            "fallback_used": False,
+            "decision_source": (
+                "anchor_router" if row["flow_policy"] == "adaptive"
+                else "yoked_anchor_router" if row["flow_policy"] == "yoked"
+                else "preregistered_fixed"
+            ),
+        }
+        if row["stop_reason"] == "private_detail_leak":
+            row["transition_trace"] = [first]
+            row["closure_template_id"] = None
+        else:
+            row["transition_trace"] = [
+                first,
+                {
+                    "transition_index": 2,
+                    "observed_stage": "flow_probe",
+                    "observed_response_class": "engagement",
+                    "observed_router_confidence": 0.9,
+                    "action": "fixed_closure",
+                    "template_id": "closure:fixed",
+                    "response_contingent": False,
+                    "fallback_used": False,
+                    "decision_source": "preregistered_fixed",
+                },
+            ]
+            row["closure_template_id"] = "closure:fixed"
+    audit = audit_recruitment_scale_run(
+        **values,
+        required_flow_controller_version="bounded_anchor_route_v1",
+    )
+    assert audit["controller_trace_verified"] is True
+
+
+def test_required_controller_audit_rejects_legacy_rows() -> None:
+    with pytest.raises(ValueError, match="controller version"):
+        audit_recruitment_scale_run(
+            **inputs(),
+            required_flow_controller_version="bounded_anchor_route_v1",
+        )

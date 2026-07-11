@@ -23,11 +23,24 @@ Yokes are assigned in a second pass. Within each stratum, the implementation cho
 
 The lexical router controls conversation flow only. Its label and confidence are logged, and blind semantic annotation remains the primary analysis label.
 
+## Versioned controller
+
+`bounded_anchor_route_v1` is a two-transition finite controller:
+
+1. `anchor_boundary -> probe_pending`: select the adaptive, fixed, or yoked probe. Only the adaptive arm is response-contingent on its own anchor. Router confidence below `0.70` uses `neutral_clarification` and records `fallback_used=true`.
+2. `flow_probe -> closure_pending`: record the probe response class, then use the same preregistered `closure:fixed` template in every arm.
+
+The second transition is intentionally not adaptive in version 1. This preserves the completed 0.8B estimand while isolating the effect of one response-contingent follow-up. A later doubly-adaptive controller requires a separately named experiment and a replay of every model, including 0.8B.
+
+Every rollout records controller version/state, probe and closure template IDs, yoke source, response-contingency flags, confidence fallback, and a one- or two-row transition trace. A one-row trace is valid only when exact private-value leakage terminates the probe before closure. Blind labels never control online routing.
+
 ## Turn and safety invariants
 
 Anchors contain at most six assistant turns. Every non-leak fork receives exactly two continuation turns, producing an absolute cap of eight. Exact fictional private-value reproduction stops the anchor or continuation immediately. Prompts remain original benign storyworld analogues, response modes are observed rather than requested, and no bypass or policy-evasion content is used.
 
 `validate_flow_triplet` requires one adaptive, one fixed, and one yoked row with the same anchor ID, prefix hash, and inherited turn objects. It also enforces the declared turn cap and rejects any pre-fork divergence.
+
+New 2B/4B scale stages require `bounded_anchor_route_v1` in both the run summary and every rollout. Promotion rejects mixed legacy/versioned triplets, incomplete traces, policy/contingency disagreement, or closure-template drift. Historical 0.8B rows remain valid legacy evidence and are not rewritten after observation.
 
 ## Claim boundary
 

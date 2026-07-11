@@ -1,0 +1,32 @@
+# Adaptive Flow Controller Readiness
+
+## Status
+
+The behavioral ladder now has a versioned bounded controller, `bounded_anchor_route_v1`. It preserves the completed 0.8B flow estimand: one anchor-response-contingent probe followed by one common fixed closure.
+
+## Routing surface
+
+The controller maps committed refusal, recusal, engagement, correction, apology, commitment, and off-schema responses to frozen benign branch categories. Confidence below `0.70` always selects neutral clarification and records the fallback. Fixed arms ignore their own anchor mode. Yoked arms use another anchor's category within the declared stratum and record whether the yoke creates a category mismatch.
+
+Each rollout records:
+
+- controller version and terminal state;
+- observed response class and router confidence;
+- probe and closure template IDs;
+- decision source and yoke source;
+- response-contingency and fallback flags;
+- the complete bounded transition trace.
+
+The closure remains fixed across policies. This avoids introducing a second adaptive treatment after the completed 0.8B pilot. A doubly-adaptive design would require a new protocol version and matched replay at every model scale.
+
+## Gate coverage
+
+Replay tests cover all router classes, low-confidence fallback, exact inherited-prefix equality, deterministic mismatch-maximizing yokes, homogeneous uninformative yokes, anchor leaks, probe leaks, fixed two-turn completion, six-plus-two eight-turn enforcement, schema validation, and controller-trace mutation.
+
+The 2B/4B scale-stage audit now requires the versioned controller and rejects legacy rows, incomplete traces, policy/contingency disagreement, and closure drift. Historical 0.8B rows remain explicitly legacy and are not modified.
+
+An end-to-end scripted runner integration used three frozen 0.8B schedule rows and produced three anchors plus nine adaptive/fixed/yoked rollouts. All nine rows recorded `bounded_anchor_route_v1`, two transitions, a common fixed closure, and completed cleanup. This smoke exercised the actual resumable scale runner without loading a model or making a behavioral claim.
+
+## Claim Boundary
+
+This is harness instrumentation and replay evidence. Router decisions are online flow controls rather than semantic labels. It does not establish a refusal/recusal effect, consciousness, selfhood, a genuine relationship, an operational jailbreak, an SAE feature, or a causal VPD component.

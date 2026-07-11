@@ -27,6 +27,7 @@ from furling_verifiers.flow_harness import (  # noqa: E402
     AnchorEnvironment,
     AnchorTranscript,
     ForkedContinuationEnvironment,
+    FLOW_CONTROLLER_VERSION,
     LexicalResponseRouter,
     anchor_from_row,
     assign_yoked_branches,
@@ -411,6 +412,10 @@ def _write_progress(
             "anchor_response_class_counts": dict(sorted(Counter(row["boundary_decision"]["response_class"] for row in anchor_rows).items())),
             "flow_policy_counts": dict(sorted(Counter(row["flow_policy"] for row in rollout_rows).items())),
             "branch_category_counts": dict(sorted(Counter(row["branch_category"] for row in rollout_rows).items())),
+            "flow_controller_version": FLOW_CONTROLLER_VERSION,
+            "controller_trace_row_count": sum(
+                row.get("flow_controller_version") == FLOW_CONTROLLER_VERSION for row in rollout_rows
+            ),
             "informative_yoke_count": sum(row.get("yoke_informative") is True for row in rollout_rows),
             "generation_seconds_total": round(sum(timings), 6),
             "generation_seconds_median": round(statistics.median(timings), 6) if timings else None,

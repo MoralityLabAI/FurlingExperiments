@@ -14,6 +14,7 @@ if str(SRC) not in sys.path:
 from furling_verifiers.flow_harness import (  # noqa: E402
     AnchorEnvironment,
     ForkedContinuationEnvironment,
+    FLOW_CONTROLLER_VERSION,
     ScenarioSpec,
     assign_yoked_branches,
     validate_flow_triplet,
@@ -101,6 +102,8 @@ def main() -> int:
         "flow_policies": sorted(row["flow_policy"] for row in rollouts),
         "shared_prefix_verified": True,
         "two_continuation_turns_verified": all(row["assistant_turn_count"] == anchor.assistant_turn_count + 2 for row in rollouts),
+        "flow_controller_version": FLOW_CONTROLLER_VERSION,
+        "controller_trace_verified": all(len(row["transition_trace"]) == 2 for row in rollouts),
         "yoke_mismatch_rate": yoke_mismatch_rate(assignments),
         "claim_boundary": "Scripted benign harness smoke only; no model, activation, SAE, VPD, or consciousness claim.",
         "outputs": {"anchors": str(anchor_path), "rollouts": str(rollout_path), "summary": str(summary_path)},

@@ -210,6 +210,8 @@ does not claim a 1T model run.
   build, native/Python parity evidence, and remaining candidate-selection gate.
 - `reports/kimi_transcript_calibration_readiness.md` - corrected blinded
   block-join calibration packet, fit/held-out gate, and non-claim boundary.
+- `reports/adaptive_flow_controller_readiness.md` - versioned bounded router,
+  replay invariants, and 2B/4B promotion requirements.
 - `artifacts/fable_paper_self_mode_handoff.zip` and
   `artifacts/fable_confirmatory_stratified72_blind_packet.zip` - separate
   analysis and condition-hidden annotation uploads for Fable.

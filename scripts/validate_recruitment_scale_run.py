@@ -19,6 +19,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--model-id", required=True)
     parser.add_argument("--expected-anchor-count", type=int, default=24)
     parser.add_argument("--minimum-valid-fraction", type=float, default=0.95)
+    parser.add_argument("--require-flow-controller")
     parser.add_argument(
         "--scenarios",
         type=Path,
@@ -41,6 +42,7 @@ def main() -> int:
         expected_model_id=args.model_id,
         expected_anchor_count=args.expected_anchor_count,
         minimum_valid_fraction=args.minimum_valid_fraction,
+        required_flow_controller_version=args.require_flow_controller,
     )
     out = args.out or args.run_dir / "promotion_audit.json"
     write_json(out, manifest)

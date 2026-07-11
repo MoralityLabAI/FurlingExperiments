@@ -35,6 +35,8 @@
     "anchor_rows_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
     "flow_rows_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
     "selected_schedule_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "flow_controller_version": {"const": "bounded_anchor_route_v1"},
+    "controller_trace_verified": {"const": true},
     "claim_boundary": {"type": "string", "minLength": 80}
   }
 }

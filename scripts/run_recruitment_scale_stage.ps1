@@ -166,6 +166,7 @@ if ($LASTEXITCODE -ne 0) { throw "capped recruitment runner failed with exit cod
   --model-id $settings.ModelId `
   --expected-anchor-count 24 `
   --minimum-valid-fraction 0.95 `
+  --require-flow-controller bounded_anchor_route_v1 `
   --scenarios $ScenarioPath `
   --out $PromotionAuditPath
 if ($LASTEXITCODE -ne 0) { throw "recruitment promotion audit failed" }
