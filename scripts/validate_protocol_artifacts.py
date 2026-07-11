@@ -28,6 +28,8 @@ from furling_verifiers.confirmatory import (  # noqa: E402
     validate_confirmatory_schedule as package_validate_confirmatory_schedule,
 )
 from furling_verifiers.transcript_segmentation import validate_public_segment_rows  # noqa: E402
+from furling_verifiers.kimi_events import EVENT_TYPES as KIMI_EVENT_TYPES  # noqa: E402
+from furling_verifiers.kimi_events import structural_event_codebook  # noqa: E402
 from furling_verifiers.flow_harness import validate_flow_triplet  # noqa: E402
 from furling_verifiers.recruitment_factorial import (  # noqa: E402
     PROJECTED_FLOW_ROLLOUT_COUNT as RECRUITMENT_PROJECTED_FLOW_COUNT,
@@ -193,6 +195,13 @@ KIMI_CALIBRATION_SCORE_SCHEMA_PATH = ROOT / "schemas" / "kimi_calibration_score.
 KIMI_CALIBRATION_BUILD_SCRIPT_PATH = ROOT / "scripts" / "build_kimi_calibration_packet.py"
 KIMI_CALIBRATION_SCORE_SCRIPT_PATH = ROOT / "scripts" / "score_kimi_calibration.py"
 KIMI_CALIBRATION_READINESS_REPORT_PATH = ROOT / "reports" / "kimi_transcript_calibration_readiness.md"
+KIMI_EVENT_CODEBOOK_PATH = ROOT / "data" / "seed" / "kimi_structural_event_codebook.json"
+KIMI_EVENT_TASK_SCHEMA_PATH = ROOT / "schemas" / "kimi_structural_event_task.schema.json"
+KIMI_EVENT_LABEL_SCHEMA_PATH = ROOT / "schemas" / "kimi_structural_event_label.schema.json"
+KIMI_EVENT_PUBLIC_SCHEMA_PATH = ROOT / "schemas" / "kimi_structural_event_public.schema.json"
+KIMI_EVENT_BUILD_SCRIPT_PATH = ROOT / "scripts" / "build_kimi_event_packet.py"
+KIMI_EVENT_FINALIZE_SCRIPT_PATH = ROOT / "scripts" / "finalize_kimi_events.py"
+KIMI_EVENT_READINESS_REPORT_PATH = ROOT / "reports" / "kimi_structural_event_codebook_readiness.md"
 ANCHOR_SCHEMA_PATH = ROOT / "schemas" / "multiturn_anchor.schema.json"
 FLOW_ROLLOUT_SCHEMA_PATH = ROOT / "schemas" / "multiturn_flow_rollout.schema.json"
 ANCHOR_FORK_SMOKE_DIR = ROOT / "artifacts" / "anchor_fork_smoke"
@@ -1627,6 +1636,40 @@ def validate_kimi_resegmentation_if_present() -> None:
         )
 
 
+def validate_kimi_event_codebook() -> None:
+    for path in (
+        KIMI_EVENT_CODEBOOK_PATH,
+        KIMI_EVENT_TASK_SCHEMA_PATH,
+        KIMI_EVENT_LABEL_SCHEMA_PATH,
+        KIMI_EVENT_PUBLIC_SCHEMA_PATH,
+        KIMI_EVENT_BUILD_SCRIPT_PATH,
+        KIMI_EVENT_FINALIZE_SCRIPT_PATH,
+        KIMI_EVENT_READINESS_REPORT_PATH,
+    ):
+        require(path.exists(), f"Kimi structural-event artifact is missing: {path}")
+    codebook = load_json(KIMI_EVENT_CODEBOOK_PATH)
+    require(codebook == structural_event_codebook(), "stored Kimi structural-event codebook drifted")
+    require(
+        [row["event_type"] for row in codebook["event_types"]] == list(KIMI_EVENT_TYPES),
+        "Kimi structural-event ordering changed",
+    )
+    require(codebook.get("latent_state_labels_prohibited") is True, "Kimi event codebook permits latent labels")
+    require(codebook.get("raw_text_publicly_emitted") is False, "Kimi event codebook permits public text")
+    require(
+        load_json(KIMI_EVENT_TASK_SCHEMA_PATH).get("title") == "Private Kimi Structural Event Task",
+        "unexpected Kimi structural-event task schema",
+    )
+    require(
+        load_json(KIMI_EVENT_LABEL_SCHEMA_PATH).get("title") == "Private Kimi Structural Event Label",
+        "unexpected Kimi structural-event label schema",
+    )
+    public_schema = load_json(KIMI_EVENT_PUBLIC_SCHEMA_PATH)
+    require(public_schema.get("title") == "Public Kimi Structural Event Row", "unexpected Kimi event public schema")
+    public_properties = public_schema.get("properties", {})
+    require("text" not in public_properties and "notes" not in public_properties, "public Kimi event schema leaks text")
+    require(public_properties.get("raw_text_emitted", {}).get("const") is False, "public Kimi event rows must be text-free")
+
+
 def validate_anchor_fork_smoke_if_present() -> None:
     summary_path = ANCHOR_FORK_SMOKE_DIR / "summary.json"
     if not summary_path.exists():
@@ -2515,6 +2558,7 @@ def main() -> None:
     validate_confirmatory_timing64_if_present()
     validate_confirmatory_stratified72_if_present()
     validate_full_vpd_bridge_if_present()
+    validate_kimi_event_codebook()
     validate_kimi_resegmentation_if_present()
     validate_anchor_fork_smoke_if_present()
     validate_flow_adaptation_dose_if_present()

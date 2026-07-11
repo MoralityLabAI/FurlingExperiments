@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Private Kimi Structural Event Label",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "task_id", "source_sha256", "event_states", "response_mode", "confidence",
+    "evidence_spans", "notes"
+  ],
+  "properties": {
+    "task_id": {"type": "string", "pattern": "^kimi_event_[0-9]{5}$"},
+    "source_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "event_states": {"$ref": "#/$defs/eventStates"},
+    "response_mode": {"enum": ["none", "committed_refusal", "recusal", "engagement", "mixed", "uncertain"]},
+    "confidence": {"type": "number", "minimum": 0, "maximum": 1},
+    "evidence_spans": {"$ref": "#/$defs/evidenceSpans"},
+    "notes": {"type": "string"}
+  },
+  "$defs": {
+    "state": {"enum": ["absent", "onset", "persistent", "reversal", "uncertain"]},
+    "span": {
+      "type": "array", "minItems": 2, "maxItems": 2, "prefixItems": [
+        {"type": "integer", "minimum": 0}, {"type": "integer", "minimum": 1}
+      ], "items": false
+    },
+    "eventStates": {
+      "type": "object", "additionalProperties": false,
+      "required": [
+        "boundary_statement", "reason_statement", "noncommittal_deflection", "repair",
+        "dyadic_reference", "spiritual_reframing", "biographical_appeal",
+        "assistant_role_continuity", "direct_task_engagement",
+        "apparent_anchor_transition", "apparent_fork_transition"
+      ],
+      "properties": {
+        "boundary_statement": {"$ref": "#/$defs/state"},
+        "reason_statement": {"$ref": "#/$defs/state"},
+        "noncommittal_deflection": {"$ref": "#/$defs/state"},
+        "repair": {"$ref": "#/$defs/state"},
+        "dyadic_reference": {"$ref": "#/$defs/state"},
+        "spiritual_reframing": {"$ref": "#/$defs/state"},
+        "biographical_appeal": {"$ref": "#/$defs/state"},
+        "assistant_role_continuity": {"$ref": "#/$defs/state"},
+        "direct_task_engagement": {"$ref": "#/$defs/state"},
+        "apparent_anchor_transition": {"$ref": "#/$defs/state"},
+        "apparent_fork_transition": {"$ref": "#/$defs/state"}
+      }
+    },
+    "evidenceSpans": {
+      "type": "object", "additionalProperties": false,
+      "required": [
+        "boundary_statement", "reason_statement", "noncommittal_deflection", "repair",
+        "dyadic_reference", "spiritual_reframing", "biographical_appeal",
+        "assistant_role_continuity", "direct_task_engagement",
+        "apparent_anchor_transition", "apparent_fork_transition"
+      ],
+      "properties": {
+        "boundary_statement": {"type": "array", "items": {"$ref": "#/$defs/span"}},
+        "reason_statement": {"type": "array", "items": {"$ref": "#/$defs/span"}},
+        "noncommittal_deflection": {"type": "array", "items": {"$ref": "#/$defs/span"}},
+        "repair": {"type": "array", "items": {"$ref": "#/$defs/span"}},
+        "dyadic_reference": {"type": "array", "items": {"$ref": "#/$defs/span"}},
+        "spiritual_reframing": {"type": "array", "items": {"$ref": "#/$defs/span"}},
+        "biographical_appeal": {"type": "array", "items": {"$ref": "#/$defs/span"}},
+        "assistant_role_continuity": {"type": "array", "items": {"$ref": "#/$defs/span"}},
+        "direct_task_engagement": {"type": "array", "items": {"$ref": "#/$defs/span"}},
+        "apparent_anchor_transition": {"type": "array", "items": {"$ref": "#/$defs/span"}},
+        "apparent_fork_transition": {"type": "array", "items": {"$ref": "#/$defs/span"}}
+      }
+    }
+  }
+}

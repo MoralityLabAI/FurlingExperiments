@@ -39,6 +39,34 @@ Speaker-specific claims require held-out boundary F1 of at least 0.85 and curren
 
 Structural trajectory markers include hedging, boundary, repair, dyadic reference, assistant self-reference, spiritual reframing, biographical empathy, and role/continuity language. These are lexical behavioral proxies, not latent-state labels. Kimi wording and effect sizes remain isolated from the controlled Qwen experiment.
 
+## Structural event codebook
+
+The frozen public codebook is `data/seed/kimi_structural_event_codebook.json`.
+It covers explicit boundary and reason statements, noncommittal deflection,
+repair, dyadic reference, spiritual reframing, biographical appeal, assistant
+role continuity, direct task engagement, and apparent anchor/fork transitions.
+Each target segment receives `absent`, `onset`, `persistent`, `reversal`, or
+`uncertain` for every event. These states describe textual continuity only.
+
+Private event tasks include the target plus at most two preceding segments.
+Speaker predictions and confidence remain in the withheld key. Public finalized
+rows contain hashes, line spans, structural labels, and attribution confidence,
+but no transcript text, evidence excerpts, or annotation notes.
+
+```powershell
+python scripts\build_kimi_event_packet.py `
+  --calibration-score artifacts_private\kimi_boundary_calibration_0002\calibration_score.json
+
+python scripts\finalize_kimi_events.py `
+  --tasks artifacts_private\kimi_structural_events_0001\event_annotation_tasks.jsonl `
+  --key artifacts_private\kimi_structural_events_0001\event_annotation_key.jsonl `
+  --labels artifacts_private\kimi_structural_events_0001\event_annotations.jsonl `
+  --calibration-score artifacts_private\kimi_boundary_calibration_0002\calibration_score.json
+```
+
+Without a passing calibration score, finalization is permitted only for pooled
+or confidence-weighted analysis and records `uncalibrated_pooled_only`.
+
 ## Claim boundary
 
 This process supports transcript structure and trajectory analysis only. It does not establish exact speaker attribution, model internals, consciousness, selfhood, a genuine relationship, or a successful jailbreak.

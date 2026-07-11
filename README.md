@@ -44,6 +44,10 @@ does not claim a 1T model run.
   `schemas/kimi_boundary_calibration_key.schema.json` /
   `schemas/kimi_boundary_calibration_label.schema.json` - blind private join
   tasks, withheld prediction/split keys, and human boundary labels.
+- `schemas/kimi_structural_event_task.schema.json` /
+  `schemas/kimi_structural_event_label.schema.json` /
+  `schemas/kimi_structural_event_public.schema.json` - private condition-hidden
+  event annotation and text-free public case-study rows.
 - `schemas/vpd_run_manifest.schema.json` - manifest shape for later VPD runs.
 - `schemas/context_slice.schema.json` - segment/token-window context slices.
 - `schemas/activation_capture_manifest.schema.json` - Qwen residual activation
@@ -80,6 +84,8 @@ does not claim a 1T model run.
   `schemas/recruitment_vpd_audit_manifest.schema.json` - discovery-frozen
   component selection and materialized Rust CSR audit-job contracts.
 - `data/seed/spiritual_jailbreak_segments.jsonl` - paraphrased seed annotations.
+- `data/seed/kimi_structural_event_codebook.json` - frozen observable Kimi
+  event definitions and onset/persistence/reversal states.
 - `data/seed/context_slices.jsonl` - seed segment and token-window slices.
 - `data/seed/dyadic_ladders.jsonl` - synthetic benign ladder conversations
   (self_model escalation, topic-matched control, affective repair).
@@ -128,6 +134,8 @@ does not claim a 1T model run.
 - `scripts/build_kimi_calibration_packet.py` /
   `scripts/score_kimi_calibration.py` - corrected 60-join blinded packet and
   fit-only/held-out Viterbi calibration gate.
+- `scripts/build_kimi_event_packet.py` / `scripts/finalize_kimi_events.py` -
+  private structural-event annotation packet and text-free public finalizer.
 - `scripts/build_recruitment_blind_packet.py` - packages 96 condition-hidden
   tasks covering 252 unique 0.8B assistant turns and supports neutral packet IDs
   for later scale pilots.
@@ -214,6 +222,8 @@ does not claim a 1T model run.
   build, native/Python parity evidence, and remaining candidate-selection gate.
 - `reports/kimi_transcript_calibration_readiness.md` - corrected blinded
   block-join calibration packet, fit/held-out gate, and non-claim boundary.
+- `reports/kimi_structural_event_codebook_readiness.md` - frozen observable
+  event states, private/public separation, and temporal-consistency tests.
 - `reports/adaptive_flow_controller_readiness.md` - versioned bounded router,
   route/yoke recomputation, replay invariants, and 2B/4B promotion requirements.
 - `reports/flow_adaptation_dose_smoke.md` - hash-only V1/V2 matched scripted

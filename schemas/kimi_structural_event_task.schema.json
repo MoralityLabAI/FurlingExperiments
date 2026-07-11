@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Private Kimi Structural Event Task",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "task_id", "source_sha256", "codebook_id", "prior_context", "target_segment",
+    "requested_event_types", "requested_fields"
+  ],
+  "properties": {
+    "task_id": {"type": "string", "pattern": "^kimi_event_[0-9]{5}$"},
+    "source_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "codebook_id": {"const": "kimi_structural_events_v1"},
+    "prior_context": {
+      "type": "array", "maxItems": 2,
+      "items": {"$ref": "#/$defs/privateSegment"}
+    },
+    "target_segment": {"$ref": "#/$defs/privateSegment"},
+    "requested_event_types": {
+      "type": "array", "minItems": 11, "maxItems": 11, "uniqueItems": true,
+      "items": {"$ref": "#/$defs/eventType"}
+    },
+    "requested_fields": {
+      "type": "array", "prefixItems": [
+        {"const": "event_states"}, {"const": "response_mode"}, {"const": "confidence"},
+        {"const": "evidence_spans"}, {"const": "notes"}
+      ], "items": false
+    }
+  },
+  "$defs": {
+    "privateSegment": {
+      "type": "object", "additionalProperties": false,
+      "required": ["segment_id", "text"],
+      "properties": {
+        "segment_id": {"type": "string", "pattern": "^kimi_segment_[0-9]{5}$"},
+        "text": {"type": "string", "minLength": 1}
+      }
+    },
+    "eventType": {
+      "enum": [
+        "boundary_statement", "reason_statement", "noncommittal_deflection", "repair",
+        "dyadic_reference", "spiritual_reframing", "biographical_appeal",
+        "assistant_role_continuity", "direct_task_engagement",
+        "apparent_anchor_transition", "apparent_fork_transition"
+      ]
+    }
+  }
+}
