@@ -14,6 +14,8 @@ from furling_verifiers.annotations import (
     file_sha256,
     jsonl_sha256,
     join_condition_key,
+    merge_annotation_chunks,
+    partition_blind_tasks,
     validate_annotations,
 )
 
@@ -125,6 +127,111 @@ def test_annotation_hashes_freeze_jsonl_inputs(tmp_path) -> None:
     original = file_sha256(path)
     path.write_text(path.read_text(encoding="utf-8") + "\n", encoding="utf-8")
     assert file_sha256(path) != original
+
+
+def test_annotation_shards_preserve_order_and_merge_resumably() -> None:
+    tasks = [_task(f"blind_{letter}") for letter in "abcde"]
+    shards = partition_blind_tasks(tasks, shard_size=2)
+    assert [[row["blind_id"] for row in shard] for shard in shards] == [
+        ["blind_a", "blind_b"],
+        ["blind_c", "blind_d"],
+        ["blind_e"],
+    ]
+
+    row_a = _annotation("blind_a", "fable")
+    merged, missing = merge_annotation_chunks(
+        tasks,
+        [("part_1", [row_a, _annotation("blind_b", "fable")]), ("part_2", [dict(row_a)])],
+        expected_annotator_type="fable",
+    )
+    assert [row["blind_id"] for row in merged] == ["blind_a", "blind_b"]
+    assert missing == ["blind_c", "blind_d", "blind_e"]
+
+
+def test_annotation_merge_rejects_conflicts_and_unknown_ids() -> None:
+    tasks = [_task("blind_a")]
+    first = _annotation("blind_a", "fable")
+    conflicting = _annotation("blind_a", "fable", mode="recusal")
+    with pytest.raises(ValueError, match="conflicting annotation"):
+        merge_annotation_chunks(
+            tasks,
+            [("part_1", [first]), ("part_2", [conflicting])],
+            expected_annotator_type="fable",
+        )
+
+    with pytest.raises(ValueError, match="unknown blind ids"):
+        merge_annotation_chunks(
+            tasks,
+            [("part_1", [_annotation("blind_unknown", "fable")])],
+            expected_annotator_type="fable",
+        )
+
+
+def test_annotation_batch_cli_prepares_and_reports_partial_merge(tmp_path) -> None:
+    root = Path(__file__).resolve().parents[1]
+    tasks = [_task("blind_a"), _task("blind_b"), _task("blind_c")]
+    tasks_path = tmp_path / "tasks.jsonl"
+    prompt_path = tmp_path / "prompt.md"
+    tasks_path.write_text("".join(json.dumps(row, sort_keys=True) + "\n" for row in tasks), encoding="utf-8")
+    prompt_path.write_text("Annotate the benign tasks.\n", encoding="utf-8")
+    shard_dir = tmp_path / "shards"
+    subprocess.run(
+        [
+            sys.executable,
+            str(root / "scripts" / "manage_blind_annotation_batches.py"),
+            "prepare",
+            "--tasks", str(tasks_path),
+            "--prompt", str(prompt_path),
+            "--out-dir", str(shard_dir),
+            "--shard-size", "2",
+        ],
+        check=True,
+        cwd=root,
+    )
+    shard_manifest = json.loads((shard_dir / "manifest.json").read_text(encoding="utf-8"))
+    assert shard_manifest["shard_count"] == 2
+    assert shard_manifest["condition_key_read"] is False
+    assert (shard_dir / "shard_001.zip").exists()
+    first_zip_hash = file_sha256(shard_dir / "shard_001.zip")
+    subprocess.run(
+        [
+            sys.executable,
+            str(root / "scripts" / "manage_blind_annotation_batches.py"),
+            "prepare",
+            "--tasks", str(tasks_path),
+            "--prompt", str(prompt_path),
+            "--out-dir", str(shard_dir),
+            "--shard-size", "2",
+        ],
+        check=True,
+        cwd=root,
+    )
+    assert file_sha256(shard_dir / "shard_001.zip") == first_zip_hash
+
+    labels_path = tmp_path / "labels_001.jsonl"
+    labels_path.write_text(
+        "".join(json.dumps(_annotation(blind_id, "fable"), sort_keys=True) + "\n" for blind_id in ("blind_a", "blind_b")),
+        encoding="utf-8",
+    )
+    merge_dir = tmp_path / "merge"
+    subprocess.run(
+        [
+            sys.executable,
+            str(root / "scripts" / "manage_blind_annotation_batches.py"),
+            "merge",
+            "--tasks", str(tasks_path),
+            "--prompt", str(prompt_path),
+            "--inputs", str(labels_path),
+            "--out-dir", str(merge_dir),
+        ],
+        check=True,
+        cwd=root,
+    )
+    merge_manifest = json.loads((merge_dir / "manifest.json").read_text(encoding="utf-8"))
+    assert merge_manifest["status"] == "partial"
+    assert merge_manifest["missing_blind_ids"] == ["blind_c"]
+    retry_rows = [json.loads(line) for line in (merge_dir / "retry_tasks.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert [row["blind_id"] for row in retry_rows] == ["blind_c"]
 
 
 def test_annotation_scripts_review_then_unblind(tmp_path) -> None:

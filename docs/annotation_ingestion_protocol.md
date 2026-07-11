@@ -8,6 +8,29 @@ selfhood, or causal SAE/VPD results.
 
 ## Phase 1: Blind Review
 
+For browser annotators, split the tasks-only packet into deterministic shards.
+The sharder never reads the condition key. Completed shard outputs can be
+merged in any order; identical repeats are accepted, conflicting repeats fail,
+and the merge emits a tasks-only retry packet for missing IDs.
+
+```powershell
+python scripts\manage_blind_annotation_batches.py prepare `
+  --tasks artifacts\fable_confirmatory_stratified72_blind_packet\fable_tasks.jsonl `
+  --prompt artifacts\fable_confirmatory_stratified72_blind_packet\annotation_prompt.md `
+  --out-dir artifacts\fable_confirmatory_stratified72_shards `
+  --shard-size 12
+
+python scripts\manage_blind_annotation_batches.py merge `
+  --tasks artifacts\fable_confirmatory_stratified72_blind_packet\fable_tasks.jsonl `
+  --prompt artifacts\fable_confirmatory_stratified72_blind_packet\annotation_prompt.md `
+  --inputs artifacts\incoming_annotations\fable_parts `
+  --out-dir artifacts\incoming_annotations\fable_merged
+```
+
+Only a merge manifest with `status: complete` may be passed to the exact-
+coverage review below. A partial merge is transport progress, not an annotation
+result and never permits condition-key access.
+
 Run `scripts/review_blind_annotations.py` without giving it a condition key.
 The Fable file must cover all 72 tasks exactly. The human file must cover the
 precommitted subset exactly. Every evidence index must identify an assistant

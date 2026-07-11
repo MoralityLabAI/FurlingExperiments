@@ -183,6 +183,9 @@ does not claim a 1T model run.
   worker; model loading is blocked outside the Job Object wrapper.
 - `scripts/build_fable_blind_packet.py` - emits the tasks-only stratified-72
   annotation packet while withholding condition and proxy-label keys.
+- `scripts/manage_blind_annotation_batches.py` - deterministic tasks-only
+  sharding, resumable label merge, conflict rejection, and missing-task retry
+  packets for browser annotation sessions.
 - `scripts/review_blind_annotations.py` / `scripts/finalize_blind_annotations.py`
   - validate exact label coverage, score agreement, build a blind adjudication
   queue, and permit condition-key joins only after complete resolution.

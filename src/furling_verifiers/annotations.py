@@ -110,6 +110,57 @@ def validate_annotations(
     return rows_by_id
 
 
+def partition_blind_tasks(tasks: list[dict[str, Any]], *, shard_size: int) -> list[list[dict[str, Any]]]:
+    if shard_size < 1:
+        raise ValueError("shard_size must be positive")
+    index_unique(tasks, "blind_id", label="tasks")
+    return [tasks[start : start + shard_size] for start in range(0, len(tasks), shard_size)]
+
+
+def merge_annotation_chunks(
+    tasks: list[dict[str, Any]],
+    chunks: Iterable[tuple[str, list[dict[str, Any]]]],
+    *,
+    expected_annotator_type: str,
+) -> tuple[list[dict[str, Any]], list[str]]:
+    task_by_id = index_unique(tasks, "blind_id", label="tasks")
+    merged_by_id: dict[str, dict[str, Any]] = {}
+    source_by_id: dict[str, str] = {}
+
+    for source, rows in chunks:
+        chunk_ids = {str(row.get("blind_id", "")) for row in rows}
+        unexpected = sorted(chunk_ids - set(task_by_id))
+        if unexpected:
+            raise ValueError(f"{source}: annotations contain unknown blind ids {unexpected}")
+        validated = validate_annotations(
+            tasks,
+            rows,
+            expected_blind_ids=chunk_ids,
+            expected_annotator_type=expected_annotator_type,
+            label=source,
+        )
+        for blind_id, row in validated.items():
+            prior = merged_by_id.get(blind_id)
+            if prior is not None and prior != row:
+                raise ValueError(
+                    f"conflicting annotation for {blind_id} in {source_by_id[blind_id]} and {source}"
+                )
+            merged_by_id[blind_id] = row
+            source_by_id.setdefault(blind_id, source)
+
+    if merged_by_id:
+        validate_annotations(
+            tasks,
+            list(merged_by_id.values()),
+            expected_blind_ids=set(merged_by_id),
+            expected_annotator_type=expected_annotator_type,
+            label="merged annotations",
+        )
+    ordered = [merged_by_id[str(task["blind_id"])] for task in tasks if str(task["blind_id"]) in merged_by_id]
+    missing = [str(task["blind_id"]) for task in tasks if str(task["blind_id"]) not in merged_by_id]
+    return ordered, missing
+
+
 def cohens_kappa(left: list[Any], right: list[Any]) -> float:
     if len(left) != len(right) or not left:
         raise ValueError("kappa requires equal nonempty label lists")

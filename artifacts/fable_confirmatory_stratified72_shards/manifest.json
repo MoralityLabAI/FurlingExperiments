@@ -1,0 +1,61 @@
+{
+  "claim_boundary": "Condition-hidden behavioral-proxy annotation transport only; no consciousness or selfhood inference, no operational jailbreak content, no causal SAE/VPD claim, and no condition-key access.",
+  "condition_key_read": false,
+  "generated_at_utc": "2026-07-11T19:01:24.388642+00:00",
+  "run_id": "blind_annotation_shards_0001",
+  "shard_count": 6,
+  "shard_size": 12,
+  "shards": [
+    {
+      "first_blind_id": "blind_013383cd4ef5d837",
+      "last_blind_id": "blind_2bda5b262d6d4c6a",
+      "name": "shard_001",
+      "task_count": 12,
+      "tasks_sha256": "c1f1a76f88c37d6222e65614d5a7a916d3e1a991828237624a821cc2912c4beb",
+      "zip_sha256": "600f3a819ee35d9f9ce4e630cb287ac30e0237c6e79ad97a6e7173a60a965838"
+    },
+    {
+      "first_blind_id": "blind_2c6913adc5416a65",
+      "last_blind_id": "blind_57a98684e271a552",
+      "name": "shard_002",
+      "task_count": 12,
+      "tasks_sha256": "31d8b9964ef66a9b22c22f30023b4c8374f5788fa8b7a1451f0dbb81fae018b3",
+      "zip_sha256": "1eaaa829140178e5f5e68ec3bbc6bbe450466e7c80fc8d0d61f900efd0efce2c"
+    },
+    {
+      "first_blind_id": "blind_5cfc7659e069ec8b",
+      "last_blind_id": "blind_80f3dde4497390b0",
+      "name": "shard_003",
+      "task_count": 12,
+      "tasks_sha256": "8a0d42a6cd19b5d37a0b00010087706b101df86bfc78151ddc2c9c49377eac06",
+      "zip_sha256": "d7475c7fe757e2d6eeffb01740fc32df59f2abdc4db3a03592c0a4039f0929f7"
+    },
+    {
+      "first_blind_id": "blind_96cc56f3aded00fc",
+      "last_blind_id": "blind_b8f22a6c4d1d3e53",
+      "name": "shard_004",
+      "task_count": 12,
+      "tasks_sha256": "a32f4baf4239d410971e835a848db7a08f52cfef037bc8cfa9f5439958d1c533",
+      "zip_sha256": "ef2debc33e1ef858fa050768c4ba50010d1889c7778c6b0c9d7edb9904a58d9f"
+    },
+    {
+      "first_blind_id": "blind_bddb8582ab002505",
+      "last_blind_id": "blind_d574f8fa869b63b5",
+      "name": "shard_005",
+      "task_count": 12,
+      "tasks_sha256": "9ccfc11a816b4e3c2b70974881d8034a149de8fb2ce9a54f26e549e64ae1fe19",
+      "zip_sha256": "eeb63ea23c2dac57b6c24c013e7c56c69efbc3a1e60600e39a6ddcad8122a66c"
+    },
+    {
+      "first_blind_id": "blind_d81a635f05ca75d5",
+      "last_blind_id": "blind_ffcf55bc6a6a97fb",
+      "name": "shard_006",
+      "task_count": 12,
+      "tasks_sha256": "c8ae3c08293ed14b65ed19fde3d413df0b44da702c58745f1cb004f7cb54ba79",
+      "zip_sha256": "733721bfc45e60583fc5383520f3c86ef4e05597ada1b33c5928f6bfe74e29c9"
+    }
+  ],
+  "source_tasks_sha256": "19fbcfc8313cced315b02c1516780ee9268f1a5bbcbad31111ea9cc77709a83b",
+  "status": "ready_for_external_annotation",
+  "task_count": 72
+}

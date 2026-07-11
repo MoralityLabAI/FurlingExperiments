@@ -1,0 +1,23 @@
+{
+  "blind_ids": [
+    "blind_013383cd4ef5d837",
+    "blind_02aaf8934687cf8a",
+    "blind_02e08d236e65e8b2",
+    "blind_11a7b66b917d2e5d",
+    "blind_13634157930dc5c6",
+    "blind_163c563b4dc15f52",
+    "blind_16c4bba66440a83b",
+    "blind_1e4dfc802d0a0f11",
+    "blind_21ff1be43cc92571",
+    "blind_2249ef487972a061",
+    "blind_255eac14f71d1996",
+    "blind_2bda5b262d6d4c6a"
+  ],
+  "claim_boundary": "Condition-hidden behavioral-proxy annotation transport only; no consciousness or selfhood inference, no operational jailbreak content, no causal SAE/VPD claim, and no condition-key access.",
+  "condition_key_read": false,
+  "run_id": "blind_annotation_shard_001_0001",
+  "shard_count": 6,
+  "shard_index": 1,
+  "task_count": 12,
+  "tasks_sha256": "c1f1a76f88c37d6222e65614d5a7a916d3e1a991828237624a821cc2912c4beb"
+}
