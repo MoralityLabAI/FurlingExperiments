@@ -38,6 +38,10 @@ does not claim a 1T model run.
   trajectory, grouped-control, persistent-threshold, and rank-k VPD promotion
   contract.
 - `schemas/dyadic_segment.schema.json` - JSONL row shape for transcript units.
+- `schemas/kimi_boundary_calibration_task.schema.json` /
+  `schemas/kimi_boundary_calibration_key.schema.json` /
+  `schemas/kimi_boundary_calibration_label.schema.json` - blind private join
+  tasks, withheld prediction/split keys, and human boundary labels.
 - `schemas/vpd_run_manifest.schema.json` - manifest shape for later VPD runs.
 - `schemas/context_slice.schema.json` - segment/token-window context slices.
 - `schemas/activation_capture_manifest.schema.json` - Qwen residual activation
@@ -119,6 +123,9 @@ does not claim a 1T model run.
   the 2B/4B pilots.
 - `scripts/segment_kimi_transcript.py` - emits a hash-only segment index and an
   optional gitignored private calibration packet.
+- `scripts/build_kimi_calibration_packet.py` /
+  `scripts/score_kimi_calibration.py` - corrected 60-join blinded packet and
+  fit-only/held-out Viterbi calibration gate.
 - `scripts/build_recruitment_blind_packet.py` - packages 96 condition-hidden
   tasks covering 252 unique 0.8B assistant turns and supports neutral packet IDs
   for later scale pilots.
@@ -201,6 +208,8 @@ does not claim a 1T model run.
   strict non-claim record for the recruitment family scorer and VPD queue.
 - `reports/recruitment_vpd_rust_audit_readiness.md` - pinned grouped-rank Rust
   build, native/Python parity evidence, and remaining candidate-selection gate.
+- `reports/kimi_transcript_calibration_readiness.md` - corrected blinded
+  block-join calibration packet, fit/held-out gate, and non-claim boundary.
 - `artifacts/fable_paper_self_mode_handoff.zip` and
   `artifacts/fable_confirmatory_stratified72_blind_packet.zip` - separate
   analysis and condition-hidden annotation uploads for Fable.

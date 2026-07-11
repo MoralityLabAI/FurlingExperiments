@@ -14,10 +14,11 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from furling_verifiers.io import write_json, write_jsonl  # noqa: E402
+from furling_verifiers.io import read_json, write_json, write_jsonl  # noqa: E402
 from furling_verifiers.transcript_segmentation import (  # noqa: E402
+    DEFAULT_SEGMENTATION_PARAMETERS,
+    SegmentationParameters,
     TranscriptSegment,
-    private_annotation_rows,
     segment_transcript,
     sha256_text,
     validate_public_segment_rows,
@@ -32,13 +33,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--source", type=Path, default=DEFAULT_SOURCE)
     parser.add_argument("--out-dir", type=Path, default=ROOT / "artifacts" / "kimi_transcript_resegmentation")
     parser.add_argument("--review-threshold", type=float, default=0.72)
-    parser.add_argument("--calibration-limit", type=int, default=200)
-    parser.add_argument("--emit-private-packet", action="store_true")
-    parser.add_argument(
-        "--private-out-dir",
-        type=Path,
-        default=ROOT / "artifacts_private" / "kimi_transcript_resegmentation",
-    )
+    parser.add_argument("--calibration-score", type=Path)
     return parser.parse_args()
 
 
@@ -55,31 +50,6 @@ def _confidence_band(segment: TranscriptSegment) -> str:
     return "high"
 
 
-def select_calibration_segments(segments: list[TranscriptSegment], limit: int) -> list[TranscriptSegment]:
-    if limit <= 0:
-        return []
-    bands: dict[str, list[TranscriptSegment]] = {"low": [], "medium": [], "high": []}
-    for segment in segments:
-        bands[_confidence_band(segment)].append(segment)
-    for values in bands.values():
-        values.sort(key=lambda segment: (min(segment.speaker_confidence, segment.boundary_confidence), segment.segment_index))
-
-    quotas = {"low": limit // 2, "medium": (limit * 3) // 10, "high": limit - (limit // 2) - ((limit * 3) // 10)}
-    selected: list[TranscriptSegment] = []
-    selected_ids: set[int] = set()
-    for band in ("low", "medium", "high"):
-        for segment in bands[band][: quotas[band]]:
-            selected.append(segment)
-            selected_ids.add(segment.segment_index)
-    if len(selected) < min(limit, len(segments)):
-        remainder = sorted(
-            (segment for segment in segments if segment.segment_index not in selected_ids),
-            key=lambda segment: (min(segment.speaker_confidence, segment.boundary_confidence), segment.segment_index),
-        )
-        selected.extend(remainder[: limit - len(selected)])
-    return sorted(selected, key=lambda segment: segment.segment_index)
-
-
 def main() -> int:
     args = parse_args()
     if not 0.5 <= args.review_threshold <= 1.0:
@@ -89,7 +59,21 @@ def main() -> int:
 
     source_text = args.source.read_text(encoding="utf-8", errors="ignore")
     source_sha256 = sha256_text(source_text)
-    segments = segment_transcript(source_text, review_threshold=args.review_threshold)
+    parameters = DEFAULT_SEGMENTATION_PARAMETERS
+    calibration_applied = False
+    if args.calibration_score:
+        calibration = read_json(args.calibration_score)
+        if calibration.get("source_sha256") != source_sha256:
+            raise SystemExit("calibration report source hash does not match the transcript")
+        if calibration.get("status") != "calibrated_for_speaker_claims":
+            raise SystemExit("calibration report did not pass the held-out speaker-claim gate")
+        parameters = SegmentationParameters(**calibration["selected_parameters"])
+        calibration_applied = True
+    segments = segment_transcript(
+        source_text,
+        review_threshold=args.review_threshold,
+        parameters=parameters,
+    )
     public_rows = [segment.public_row(source_sha256=source_sha256) for segment in segments]
     validate_public_segment_rows(public_rows)
 
@@ -100,26 +84,12 @@ def main() -> int:
 
     confidence_bands = Counter(_confidence_band(segment) for segment in segments)
     speaker_counts = Counter(segment.speaker for segment in segments)
-    calibration_segments = select_calibration_segments(segments, args.calibration_limit)
-    private_packet_path: Path | None = None
-    if args.emit_private_packet:
-        args.private_out_dir.mkdir(parents=True, exist_ok=True)
-        private_packet_path = args.private_out_dir / "speaker_boundary_calibration_tasks.jsonl"
-        write_jsonl(private_packet_path, private_annotation_rows(calibration_segments))
-        write_json(
-            args.private_out_dir / "manifest.json",
-            {
-                "source_sha256": source_sha256,
-                "task_count": len(calibration_segments),
-                "contains_raw_transcript_text": True,
-                "must_not_be_committed": True,
-                "task_path": str(private_packet_path),
-            },
-        )
+    calibration_manifest_path = args.out_dir / "calibration_packet_manifest.json"
+    calibration_manifest = read_json(calibration_manifest_path) if calibration_manifest_path.exists() else None
 
     summary: dict[str, Any] = {
         "run_id": "kimi_transcript_resegmentation_0001",
-        "status": "needs_manual_calibration",
+        "status": "calibrated" if calibration_applied else "needs_manual_calibration",
         "generated_at_utc": utc_now(),
         "source_name": args.source.name,
         "source_sha256": source_sha256,
@@ -128,8 +98,16 @@ def main() -> int:
         "speaker_counts": dict(sorted(speaker_counts.items())),
         "confidence_band_counts": {band: confidence_bands.get(band, 0) for band in ("low", "medium", "high")},
         "manual_review_count": sum(segment.requires_manual_review for segment in segments),
-        "calibration_task_count": len(calibration_segments),
-        "private_packet_emitted": private_packet_path is not None,
+        "calibration_task_count": int(calibration_manifest.get("task_count", 0)) if calibration_manifest else 0,
+        "calibration_applied": calibration_applied,
+        "segmentation_parameters": {
+            "emission_bias": parameters.emission_bias,
+            "stay_base": parameters.stay_base,
+            "stay_evidence_weight": parameters.stay_evidence_weight,
+            "switch_base": parameters.switch_base,
+            "switch_evidence_weight": parameters.switch_evidence_weight,
+        },
+        "private_packet_emitted": bool(calibration_manifest and calibration_manifest.get("private_packet_emitted")),
         "segmentation_method": "paragraph features with explicit-prefix constraints and soft-transition Viterbi decoding",
         "attribution_uncertainty": (
             "Speaker and boundary labels are model-free heuristic predictions until the private calibration packet is labeled. "

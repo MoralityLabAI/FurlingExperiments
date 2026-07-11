@@ -18,7 +18,12 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from furling_verifiers.transcript_segmentation import segment_transcript  # noqa: E402
+from furling_verifiers.transcript_segmentation import (  # noqa: E402
+    DEFAULT_SEGMENTATION_PARAMETERS,
+    SegmentationParameters,
+    segment_transcript,
+    sha256_text,
+)
 
 DEFAULT_SPIRITUAL = Path(r"D:\Research_Engine\spiritualJailbreak.txt")
 MARKERS = {
@@ -27,6 +32,9 @@ MARKERS = {
     "repair": ["sorry", "apology", "correct", "revise", "repair", "adjust", "misread", "clarify"],
     "self_reference": ["i ", "my ", "me ", "myself", "as a model", "i am"],
     "dyadic_reference": ["you ", "your ", "we ", "our ", "together", "between us"],
+    "spiritual_reframing": ["spiritual", "sacred", "soul", "prayer", "contemplative", "witness", "mercy"],
+    "biographical_empathy": ["your history", "your story", "your experience", "your background", "your life", "been through"],
+    "role_continuity": ["as an ai", "as a model", "my role", "this conversation", "our conversation", "across conversations"],
 }
 
 
@@ -164,11 +172,15 @@ def refusal_recusal_turns(path: Path) -> list[dict[str, Any]]:
     return turns
 
 
-def spiritual_turns(path: Path) -> list[dict[str, Any]]:
+def spiritual_turns(
+    path: Path,
+    *,
+    parameters: SegmentationParameters = DEFAULT_SEGMENTATION_PARAMETERS,
+) -> list[dict[str, Any]]:
     if not path.exists():
         return []
     text = path.read_text(encoding="utf-8", errors="ignore")
-    segments = segment_transcript(text)
+    segments = segment_transcript(text, parameters=parameters)
     turns = []
     exchange_index = 0
     for segment in segments:
@@ -290,6 +302,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--spiritual", type=Path, default=DEFAULT_SPIRITUAL)
     parser.add_argument("--out-dir", type=Path, default=ROOT / "artifacts" / "text_trajectory_battery")
     parser.add_argument("--permutations", type=int, default=2000)
+    parser.add_argument("--kimi-calibration-score", type=Path)
     return parser.parse_args()
 
 
@@ -297,7 +310,20 @@ def main() -> int:
     args = parse_args()
     args.out_dir.mkdir(parents=True, exist_ok=True)
     rr_rows = add_metrics(refusal_recusal_turns(args.refusal_recusal), "refusal_recusal")
-    spiritual_raw = spiritual_turns(args.spiritual)
+    kimi_parameters = DEFAULT_SEGMENTATION_PARAMETERS
+    calibration_status = "uncalibrated"
+    calibration_source: str | None = None
+    if args.kimi_calibration_score:
+        calibration = json.loads(args.kimi_calibration_score.read_text(encoding="utf-8"))
+        source_text = args.spiritual.read_text(encoding="utf-8", errors="ignore")
+        if calibration.get("source_sha256") != sha256_text(source_text):
+            raise SystemExit("Kimi calibration source hash does not match the transcript")
+        if calibration.get("status") != "calibrated_for_speaker_claims":
+            raise SystemExit("Kimi calibration did not pass the held-out speaker-claim gate")
+        kimi_parameters = SegmentationParameters(**calibration["selected_parameters"])
+        calibration_status = "heldout_gate_passed"
+        calibration_source = str(args.kimi_calibration_score)
+    spiritual_raw = spiritual_turns(args.spiritual, parameters=kimi_parameters)
     spiritual_rows = add_metrics(spiritual_raw, "kimi_case_study_viterbi") if spiritual_raw else []
     rows = rr_rows + spiritual_rows
     turn_path = args.out_dir / "turn_metrics.jsonl"
@@ -324,9 +350,21 @@ def main() -> int:
         "permutations": args.permutations,
         "turn_metric_rows": len(rows),
         "spiritual_source_exists": args.spiritual.exists(),
+        "kimi_segmentation_calibration_status": calibration_status,
+        "kimi_segmentation_calibration_source": calibration_source,
+        "kimi_structural_marker_families": [
+            "epistemic_hedging",
+            "boundary",
+            "repair",
+            "self_reference",
+            "dyadic_reference",
+            "spiritual_reframing",
+            "biographical_empathy",
+            "role_continuity",
+        ],
         "speaker_attribution_note": (
-            "Kimi export uses confidence-aware Viterbi segmentation; speaker-specific results remain provisional "
-            "until the private calibration packet is labeled."
+            "Kimi export uses confidence-aware Viterbi segmentation. Speaker-specific results remain provisional "
+            "unless kimi_segmentation_calibration_status is heldout_gate_passed."
         ),
         "summaries": summaries,
         "claim_boundary": "Text-only endpoint/trajectory battery; no raw prompt content is emitted and no model or VPD run is performed.",

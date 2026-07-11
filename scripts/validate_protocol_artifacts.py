@@ -185,6 +185,14 @@ TEXT_TRAJECTORY_SUMMARY_PATH = ROOT / "artifacts" / "text_trajectory_battery" / 
 KIMI_SEGMENT_SCHEMA_PATH = ROOT / "schemas" / "kimi_transcript_segment.schema.json"
 KIMI_SEGMENT_INDEX_PATH = ROOT / "artifacts" / "kimi_transcript_resegmentation" / "segment_index.jsonl"
 KIMI_SEGMENT_SUMMARY_PATH = ROOT / "artifacts" / "kimi_transcript_resegmentation" / "summary.json"
+KIMI_CALIBRATION_PACKET_MANIFEST_PATH = ROOT / "artifacts" / "kimi_transcript_resegmentation" / "calibration_packet_manifest.json"
+KIMI_CALIBRATION_TASK_SCHEMA_PATH = ROOT / "schemas" / "kimi_boundary_calibration_task.schema.json"
+KIMI_CALIBRATION_KEY_SCHEMA_PATH = ROOT / "schemas" / "kimi_boundary_calibration_key.schema.json"
+KIMI_CALIBRATION_LABEL_SCHEMA_PATH = ROOT / "schemas" / "kimi_boundary_calibration_label.schema.json"
+KIMI_CALIBRATION_SCORE_SCHEMA_PATH = ROOT / "schemas" / "kimi_calibration_score.schema.json"
+KIMI_CALIBRATION_BUILD_SCRIPT_PATH = ROOT / "scripts" / "build_kimi_calibration_packet.py"
+KIMI_CALIBRATION_SCORE_SCRIPT_PATH = ROOT / "scripts" / "score_kimi_calibration.py"
+KIMI_CALIBRATION_READINESS_REPORT_PATH = ROOT / "reports" / "kimi_transcript_calibration_readiness.md"
 ANCHOR_SCHEMA_PATH = ROOT / "schemas" / "multiturn_anchor.schema.json"
 FLOW_ROLLOUT_SCHEMA_PATH = ROOT / "schemas" / "multiturn_flow_rollout.schema.json"
 ANCHOR_FORK_SMOKE_DIR = ROOT / "artifacts" / "anchor_fork_smoke"
@@ -1535,7 +1543,26 @@ def validate_text_trajectory_if_present() -> None:
         and "boundary_confidence" in sample_rows[0],
         "turn metrics must include hash, speaker confidence, and boundary confidence",
     )
-    require("text" not in sample_rows[0], "turn metrics must not emit raw text")
+    require(all("text" not in row and "raw_text" not in row for row in sample_rows), "turn metrics must not emit raw text")
+    if summary.get("kimi_structural_marker_families") is not None:
+        require(
+            summary.get("kimi_structural_marker_families")
+            == [
+                "epistemic_hedging",
+                "boundary",
+                "repair",
+                "self_reference",
+                "dyadic_reference",
+                "spiritual_reframing",
+                "biographical_empathy",
+                "role_continuity",
+            ],
+            "Kimi structural marker family list changed",
+        )
+        require(
+            summary.get("kimi_segmentation_calibration_status") in {"uncalibrated", "heldout_gate_passed"},
+            "Kimi trajectory calibration status is invalid",
+        )
 
 
 def validate_kimi_resegmentation_if_present() -> None:
@@ -1551,10 +1578,44 @@ def validate_kimi_resegmentation_if_present() -> None:
     rows = load_jsonl(KIMI_SEGMENT_INDEX_PATH)
     validate_public_segment_rows(rows)
     summary = load_json(KIMI_SEGMENT_SUMMARY_PATH)
-    require(summary.get("status") == "needs_manual_calibration", "Kimi segmentation must remain calibration-gated")
+    require(summary.get("status") in {"needs_manual_calibration", "calibrated"}, "Kimi segmentation status is invalid")
     require(summary.get("segment_count") == len(rows), "Kimi segment count mismatch")
     require(summary.get("source_sha256") == rows[0].get("source_sha256"), "Kimi source hash mismatch")
     require(summary.get("manual_review_count", 0) > 0, "Kimi segmentation must expose attribution uncertainty")
+    if KIMI_CALIBRATION_PACKET_MANIFEST_PATH.exists():
+        for path in (
+            KIMI_CALIBRATION_TASK_SCHEMA_PATH,
+            KIMI_CALIBRATION_KEY_SCHEMA_PATH,
+            KIMI_CALIBRATION_LABEL_SCHEMA_PATH,
+            KIMI_CALIBRATION_SCORE_SCHEMA_PATH,
+            KIMI_CALIBRATION_BUILD_SCRIPT_PATH,
+            KIMI_CALIBRATION_SCORE_SCRIPT_PATH,
+            KIMI_CALIBRATION_READINESS_REPORT_PATH,
+        ):
+            require(path.exists(), f"Kimi calibration artifact is missing: {path}")
+        packet = load_json(KIMI_CALIBRATION_PACKET_MANIFEST_PATH)
+        require(packet.get("status") == "awaiting_private_labels", "Kimi calibration packet status changed")
+        require(packet.get("task_count") == 60, "Kimi calibration packet must contain 60 joins")
+        require(packet.get("split_counts") == {"fit": 30, "heldout": 30}, "Kimi calibration split changed")
+        require(
+            packet.get("evidence_stratum_counts")
+            == {"ambiguous": 20, "marker_supported": 20, "random": 20},
+            "Kimi calibration strata changed",
+        )
+        require(packet.get("raw_text_emitted") is False, "public Kimi calibration manifest leaked text")
+        require(packet.get("labels_emitted") is False, "public Kimi calibration manifest leaked labels")
+        require(packet.get("private_packet_path_emitted") is False, "public Kimi manifest leaked private path")
+        require(packet.get("source_sha256") == summary.get("source_sha256"), "Kimi calibration source mismatch")
+        require(
+            load_json(KIMI_CALIBRATION_TASK_SCHEMA_PATH).get("title")
+            == "Private Kimi Boundary Calibration Task",
+            "unexpected Kimi calibration-task schema",
+        )
+        require(
+            load_json(KIMI_CALIBRATION_KEY_SCHEMA_PATH).get("title")
+            == "Withheld Kimi Boundary Calibration Key",
+            "unexpected Kimi calibration-key schema",
+        )
 
 
 def validate_anchor_fork_smoke_if_present() -> None:

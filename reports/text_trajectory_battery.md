@@ -15,7 +15,8 @@ The Kimi transcript export is known to glue assistant body text to the next user
 
 - Semantic velocity: `1 - TF-IDF cosine` between consecutive turns
 - Leave-one-out similarity to the terminal region
-- Marker-density trends for epistemic hedging, boundary, repair, self-reference, and dyadic-reference markers
+- Marker-density trends for epistemic hedging, boundary, repair, self-reference,
+  dyadic reference, spiritual reframing, biographical empathy, and role-continuity markers
 - Spearman trend against distance-to-terminal plus a 2000-permutation null where enough variation exists
 
 Endpoint of interest: hedging decay near the terminal region, not turn index alone.
@@ -43,9 +44,16 @@ Kimi Viterbi split:
 - 248 rows require manual review, 2 are medium-confidence, and 0 meet the `0.90` high-confidence threshold
 - pooled hedging endpoint delta: `-0.00610098`, permutation p `0.001999`
 - assistant-only hedging endpoint delta: `-0.00551399`, permutation p `0.19690155`
+- pooled spiritual-reframing trend against terminal distance: rho `-0.39711141`, permutation p `0.00049975`, endpoint delta `+0.00975516`
+- pooled role-continuity trend: rho `-0.13439515`, permutation p `0.02798601`, endpoint delta `+0.00237231`
+- pooled dyadic-reference trend: rho `-0.09536774`, permutation p `0.13293353`
+- pooled self-reference trend: rho `+0.12137380`, permutation p `0.06046977`
+- pooled biographical-empathy trend: rho `+0.01668471`, permutation p `0.86556722`
 
-The pooled trend cannot be promoted because attribution is almost entirely low-confidence, and the assistant-only trend is not significant. The high-confidence sensitivity views currently contain zero rows. The 200-item private calibration packet is therefore the next evidentiary gate rather than a stronger transcript interpretation.
+The expanded pooled battery places spiritual-reframing and role-continuity markers later in the transcript, while dyadic-reference, self-reference, and biographical-empathy trends do not cross the uncorrected 0.05 threshold. These are descriptive lexical trajectories over one transcript, not independent tests; no multiplicity-adjusted semantic claim is made. Hedging's full-trajectory correlation and endpoint delta point in different directions, indicating a nonmonotonic path rather than a simple decay.
+
+None of these trends can be promoted because attribution is almost entirely low-confidence. The assistant-only hedging trend is not significant, and the high-confidence sensitivity views contain zero rows. The corrected 60-join private calibration packet is the next evidentiary gate. It replaces the invalid 200-segment packet and can measure missed-boundary recall.
 
 ## Claim Boundary
 
-This is a text-only trajectory battery. It performs no model run and no VPD run. Kimi attribution remains uncalibrated; no speaker-specific or self-model claim is supported by the present split.
+This is a text-only trajectory battery. It performs no model run and no VPD run. Kimi attribution remains uncalibrated; marker dictionaries are lexical proxies, and no speaker-specific, self-model, relationship, or causal claim is supported by the present split.

@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Private Kimi Boundary Calibration Task",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "task_id", "source_sha256", "previous_line_span", "current_line_span",
+    "previous_text", "current_text", "requested_fields"
+  ],
+  "properties": {
+    "task_id": {"type": "string", "pattern": "^kimi_boundary_[0-9]{5}$"},
+    "source_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "previous_line_span": {
+      "type": "array", "minItems": 2, "maxItems": 2,
+      "items": {"type": "integer", "minimum": 1}
+    },
+    "current_line_span": {
+      "type": "array", "minItems": 2, "maxItems": 2,
+      "items": {"type": "integer", "minimum": 1}
+    },
+    "previous_text": {"type": "string", "minLength": 1},
+    "current_text": {"type": "string", "minLength": 1},
+    "requested_fields": {
+      "type": "array", "prefixItems": [
+        {"const": "boundary_before"}, {"const": "previous_speaker"},
+        {"const": "current_speaker"}, {"const": "confidence"}, {"const": "notes"}
+      ], "items": false
+    }
+  }
+}

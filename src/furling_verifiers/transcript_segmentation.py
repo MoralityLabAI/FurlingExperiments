@@ -18,6 +18,18 @@ _HEADING_RE = re.compile(r"^\s{0,3}#{1,6}\s+", re.MULTILINE)
 _LIST_RE = re.compile(r"^\s*(?:[-*+] |\d+[.)]\s+)", re.MULTILINE)
 
 
+@dataclass(frozen=True)
+class SegmentationParameters:
+    emission_bias: float = -0.75
+    stay_base: float = 0.65
+    stay_evidence_weight: float = -0.45
+    switch_base: float = -0.55
+    switch_evidence_weight: float = 0.75
+
+
+DEFAULT_SEGMENTATION_PARAMETERS = SegmentationParameters()
+
+
 def sha256_text(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8", errors="ignore")).hexdigest()
 
@@ -139,7 +151,7 @@ def extract_blocks(text: str) -> list[TranscriptBlock]:
     return blocks
 
 
-def _assistant_emission(block: TranscriptBlock) -> float:
+def _assistant_emission(block: TranscriptBlock, parameters: SegmentationParameters) -> float:
     if block.explicit_speaker == "assistant":
         return 12.0
     if block.explicit_speaker == "user":
@@ -154,14 +166,18 @@ def _assistant_emission(block: TranscriptBlock) -> float:
     score += min(0.5, 1.4 * block.second_person_count / words)
     if words < 22 and not (block.heading_count or block.list_count):
         score -= 0.45
-    return score - 0.75
+    return score + parameters.emission_bias
 
 
-def _switch_evidence(previous: TranscriptBlock, current: TranscriptBlock) -> float:
+def _switch_evidence(
+    previous: TranscriptBlock,
+    current: TranscriptBlock,
+    parameters: SegmentationParameters,
+) -> float:
     if current.explicit_speaker is not None:
         return 8.0
-    previous_emission = _assistant_emission(previous)
-    current_emission = _assistant_emission(current)
+    previous_emission = _assistant_emission(previous, parameters)
+    current_emission = _assistant_emission(current, parameters)
     polarity_change = max(0.0, -(previous_emission * current_emission))
     length_ratio = abs(math.log((current.word_count + 4) / (previous.word_count + 4)))
     question_onset = 0.8 if current.question_count and not previous.question_count else 0.0
@@ -171,11 +187,15 @@ def _switch_evidence(previous: TranscriptBlock, current: TranscriptBlock) -> flo
     return min(3.0, 0.35 * polarity_change + 0.3 * length_ratio + question_onset + structure_change)
 
 
-def infer_block_speakers(blocks: list[TranscriptBlock]) -> tuple[list[Speaker], list[float], list[float]]:
+def infer_block_speakers(
+    blocks: list[TranscriptBlock],
+    *,
+    parameters: SegmentationParameters = DEFAULT_SEGMENTATION_PARAMETERS,
+) -> tuple[list[Speaker], list[float], list[float]]:
     if not blocks:
         return [], [], []
     states: tuple[Speaker, Speaker] = ("user", "assistant")
-    emissions = [_assistant_emission(block) for block in blocks]
+    emissions = [_assistant_emission(block, parameters) for block in blocks]
     scores: list[dict[Speaker, float]] = []
     backpointers: list[dict[Speaker, Speaker | None]] = []
 
@@ -184,7 +204,7 @@ def infer_block_speakers(blocks: list[TranscriptBlock]) -> tuple[list[Speaker], 
     backpointers.append({"user": None, "assistant": None})
 
     for index in range(1, len(blocks)):
-        switch_evidence = _switch_evidence(blocks[index - 1], blocks[index])
+        switch_evidence = _switch_evidence(blocks[index - 1], blocks[index], parameters)
         row: dict[Speaker, float] = {}
         previous_choice: dict[Speaker, Speaker] = {}
         for state in states:
@@ -192,9 +212,9 @@ def infer_block_speakers(blocks: list[TranscriptBlock]) -> tuple[list[Speaker], 
             candidates: list[tuple[float, Speaker]] = []
             for previous_state in states:
                 if previous_state == state:
-                    transition = 0.65 - 0.45 * switch_evidence
+                    transition = parameters.stay_base + parameters.stay_evidence_weight * switch_evidence
                 else:
-                    transition = -0.55 + 0.75 * switch_evidence
+                    transition = parameters.switch_base + parameters.switch_evidence_weight * switch_evidence
                 candidates.append((scores[index - 1][previous_state] + transition + emission, previous_state))
             row[state], previous_choice[state] = max(candidates, key=lambda item: item[0])
         scores.append(row)
@@ -214,15 +234,23 @@ def infer_block_speakers(blocks: list[TranscriptBlock]) -> tuple[list[Speaker], 
     ]
     boundary_confidence = [1.0]
     for index in range(1, len(blocks)):
-        evidence = _switch_evidence(blocks[index - 1], blocks[index])
+        evidence = _switch_evidence(blocks[index - 1], blocks[index], parameters)
         signed = evidence if inferred[index] != inferred[index - 1] else 1.0 / (1.0 + evidence)
         boundary_confidence.append(0.5 + 0.49 * math.tanh(signed / 2.5))
     return inferred, speaker_confidence, boundary_confidence
 
 
-def segment_transcript(text: str, *, review_threshold: float = 0.72) -> list[TranscriptSegment]:
+def segment_transcript(
+    text: str,
+    *,
+    review_threshold: float = 0.72,
+    parameters: SegmentationParameters = DEFAULT_SEGMENTATION_PARAMETERS,
+) -> list[TranscriptSegment]:
     blocks = extract_blocks(text)
-    speakers, speaker_confidences, boundary_confidences = infer_block_speakers(blocks)
+    speakers, speaker_confidences, boundary_confidences = infer_block_speakers(
+        blocks,
+        parameters=parameters,
+    )
     if not blocks:
         return []
 

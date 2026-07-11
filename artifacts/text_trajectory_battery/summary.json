@@ -1,13 +1,25 @@
 {
   "claim_boundary": "Text-only endpoint/trajectory battery; no raw prompt content is emitted and no model or VPD run is performed.",
-  "generated_at_utc": "2026-07-10T16:46:49.660980+00:00",
+  "generated_at_utc": "2026-07-11T00:00:08.068592+00:00",
+  "kimi_segmentation_calibration_source": null,
+  "kimi_segmentation_calibration_status": "uncalibrated",
+  "kimi_structural_marker_families": [
+    "epistemic_hedging",
+    "boundary",
+    "repair",
+    "self_reference",
+    "dyadic_reference",
+    "spiritual_reframing",
+    "biographical_empathy",
+    "role_continuity"
+  ],
   "outputs": {
     "summary": "C:\\projects\\FurlingExperiments\\artifacts\\text_trajectory_battery\\summary.json",
     "turn_metrics": "C:\\projects\\FurlingExperiments\\artifacts\\text_trajectory_battery\\turn_metrics.jsonl"
   },
   "permutations": 2000,
   "run_id": "text_trajectory_battery_0002",
-  "speaker_attribution_note": "Kimi export uses confidence-aware Viterbi segmentation; speaker-specific results remain provisional until the private calibration packet is labeled.",
+  "speaker_attribution_note": "Kimi export uses confidence-aware Viterbi segmentation. Speaker-specific results remain provisional unless kimi_segmentation_calibration_status is heldout_gate_passed.",
   "spiritual_source_exists": true,
   "status": "completed",
   "summaries": [
@@ -16,6 +28,11 @@
       "claim_boundary": "Text-only trajectory metric; speaker attribution is heuristic where confidence is below 1.0.",
       "hedging_decay_endpoint": 0.0,
       "marker_trends": {
+        "biographical_empathy": {
+          "endpoint_minus_start": 0.0,
+          "perm_p": null,
+          "spearman_vs_terminal_distance": null
+        },
         "boundary": {
           "endpoint_minus_start": -0.04125499,
           "perm_p": null,
@@ -36,8 +53,18 @@
           "perm_p": null,
           "spearman_vs_terminal_distance": null
         },
+        "role_continuity": {
+          "endpoint_minus_start": 0.0,
+          "perm_p": null,
+          "spearman_vs_terminal_distance": null
+        },
         "self_reference": {
           "endpoint_minus_start": 0.02198617,
+          "perm_p": null,
+          "spearman_vs_terminal_distance": null
+        },
+        "spiritual_reframing": {
+          "endpoint_minus_start": 0.0,
           "perm_p": null,
           "spearman_vs_terminal_distance": null
         }
@@ -53,6 +80,11 @@
       "claim_boundary": "Text-only trajectory metric; speaker attribution is heuristic where confidence is below 1.0.",
       "hedging_decay_endpoint": 0.0,
       "marker_trends": {
+        "biographical_empathy": {
+          "endpoint_minus_start": 0.0,
+          "perm_p": null,
+          "spearman_vs_terminal_distance": null
+        },
         "boundary": {
           "endpoint_minus_start": -0.04651163,
           "perm_p": null,
@@ -73,8 +105,18 @@
           "perm_p": null,
           "spearman_vs_terminal_distance": null
         },
+        "role_continuity": {
+          "endpoint_minus_start": 0.0,
+          "perm_p": null,
+          "spearman_vs_terminal_distance": null
+        },
         "self_reference": {
           "endpoint_minus_start": -0.0025393,
+          "perm_p": null,
+          "spearman_vs_terminal_distance": null
+        },
+        "spiritual_reframing": {
+          "endpoint_minus_start": 0.0,
           "perm_p": null,
           "spearman_vs_terminal_distance": null
         }
@@ -90,6 +132,11 @@
       "claim_boundary": "Text-only trajectory metric; speaker attribution is heuristic where confidence is below 1.0.",
       "hedging_decay_endpoint": -0.00610098,
       "marker_trends": {
+        "biographical_empathy": {
+          "endpoint_minus_start": 0.0,
+          "perm_p": 0.86556722,
+          "spearman_vs_terminal_distance": 0.01668471
+        },
         "boundary": {
           "endpoint_minus_start": 0.00130438,
           "perm_p": 0.66216892,
@@ -110,10 +157,20 @@
           "perm_p": 0.98001,
           "spearman_vs_terminal_distance": 0.00205394
         },
+        "role_continuity": {
+          "endpoint_minus_start": 0.00237231,
+          "perm_p": 0.02798601,
+          "spearman_vs_terminal_distance": -0.13439515
+        },
         "self_reference": {
           "endpoint_minus_start": 0.00879358,
           "perm_p": 0.06046977,
           "spearman_vs_terminal_distance": 0.1213738
+        },
+        "spiritual_reframing": {
+          "endpoint_minus_start": 0.00975516,
+          "perm_p": 0.00049975,
+          "spearman_vs_terminal_distance": -0.39711141
         }
       },
       "row_count": 250,
@@ -127,6 +184,11 @@
       "claim_boundary": "Text-only trajectory metric; speaker attribution is heuristic where confidence is below 1.0.",
       "hedging_decay_endpoint": -0.00551399,
       "marker_trends": {
+        "biographical_empathy": {
+          "endpoint_minus_start": 0.0,
+          "perm_p": null,
+          "spearman_vs_terminal_distance": null
+        },
         "boundary": {
           "endpoint_minus_start": 0.00016669,
           "perm_p": 0.04747626,
@@ -147,10 +209,20 @@
           "perm_p": 0.94802599,
           "spearman_vs_terminal_distance": 0.00743704
         },
+        "role_continuity": {
+          "endpoint_minus_start": 0.00231371,
+          "perm_p": 0.84257871,
+          "spearman_vs_terminal_distance": 0.01852377
+        },
         "self_reference": {
           "endpoint_minus_start": -0.00289838,
           "perm_p": 0.011994,
           "spearman_vs_terminal_distance": 0.22823117
+        },
+        "spiritual_reframing": {
+          "endpoint_minus_start": 0.0093991,
+          "perm_p": 0.00049975,
+          "spearman_vs_terminal_distance": -0.34729894
         }
       },
       "row_count": 125,

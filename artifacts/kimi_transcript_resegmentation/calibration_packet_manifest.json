@@ -1,0 +1,22 @@
+{
+  "claim_boundary": "Transcript-structure calibration only. It does not establish model internals, consciousness, selfhood, a genuine relationship, a successful jailbreak, or exact attribution outside the reported held-out sample.",
+  "evidence_stratum_counts": {
+    "ambiguous": 20,
+    "marker_supported": 20,
+    "random": 20
+  },
+  "generated_at_utc": "2026-07-10T23:59:23.385618+00:00",
+  "labels_emitted": false,
+  "private_packet_emitted": true,
+  "private_packet_path_emitted": false,
+  "raw_text_emitted": false,
+  "run_id": "kimi_boundary_calibration_0002",
+  "selection_seed": 20260710,
+  "source_sha256": "7ef6df8c7f25c657b2ac6afaf839e607f6ab72697db268fbe7e33b1b994455d8",
+  "split_counts": {
+    "fit": 30,
+    "heldout": 30
+  },
+  "status": "awaiting_private_labels",
+  "task_count": 60
+}

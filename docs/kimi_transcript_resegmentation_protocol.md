@@ -8,18 +8,36 @@ The Kimi export is a case study for generating structural hypotheses about refus
 
 - The source remains at its external location and is never committed.
 - Public artifacts contain only SHA-256 hashes, source line spans, aggregate counts, predicted speakers, and confidence values.
-- Any calibration packet containing transcript snippets is written only when `--emit-private-packet` is supplied. Its default destination is under gitignored `artifacts_private/`.
+- Any calibration packet containing transcript snippets is written under gitignored `artifacts_private/`. The public packet artifact contains aggregate counts and hashes only.
 - Controlled prompts must be original benign storyworld analogues and are checked independently for surface overlap.
 
 ## Segmentation
 
 `scripts/segment_kimi_transcript.py` extracts blank-line-delimited blocks while preserving line spans. Explicit speaker prefixes, when present, are treated as high-confidence constraints. Otherwise, paragraph length, question structure, headings, lists, pronoun density, and formatting contribute to speaker emissions. A two-state Viterbi decoder combines these emissions with a soft transition prior, allowing multi-paragraph messages without forcing paragraph-by-paragraph alternation.
 
-The resulting index records both speaker and boundary confidence. It remains `needs_manual_calibration` until the private 200-item packet is labeled. Low-confidence rows cannot support speaker-specific claims, and all reported trajectories require a high-confidence-only sensitivity view.
+The resulting index records both speaker and boundary confidence. It remains `needs_manual_calibration` until the private block-boundary packet is labeled. Low-confidence rows cannot support speaker-specific claims, and all reported trajectories require a high-confidence-only sensitivity view.
 
 ## Manual calibration gate
 
-The private packet samples low-, medium-, and high-confidence segments with a 50/30/20 target allocation. A labeler records speaker, whether a message boundary occurs before the segment, confidence, and optional notes. Calibration must report speaker accuracy, boundary precision/recall/F1, and results stratified by confidence band before the segmenter can be frozen.
+The superseded segment-level packet cannot measure missed boundaries and is not used for calibration. The corrected packet samples 60 adjacent block joins: 20 ambiguous, 20 marker-supported, and 20 random. A deterministic split assigns 30 fit and 30 held-out tasks before labeling.
+
+The labeler receives only adjacent private text blocks, line spans, and requested fields. Predicted speakers, confidence, evidence stratum, and fit/held-out assignment are stored in a separate withheld key. A labeler records whether a boundary occurs before the current block, both adjacent speakers, confidence, and optional notes.
+
+```powershell
+python scripts\build_kimi_calibration_packet.py
+```
+
+After exact label coverage is complete, fit the small preregistered 27-point Viterbi parameter grid on the fit half and score once on the held-out half:
+
+```powershell
+python scripts\score_kimi_calibration.py `
+  --key artifacts_private\kimi_boundary_calibration_0002\boundary_calibration_key.jsonl `
+  --labels artifacts_private\kimi_boundary_calibration_0002\boundary_calibration_labels.jsonl
+```
+
+Speaker-specific claims require held-out boundary F1 of at least 0.85 and current-speaker accuracy of at least 0.90. If the gate passes, the selected fit-only parameters may be supplied to `segment_kimi_transcript.py --calibration-score ...` and `text_trajectory_battery.py --kimi-calibration-score ...`. If it fails, pooled and confidence-weighted views remain the only admissible case-study summaries.
+
+Structural trajectory markers include hedging, boundary, repair, dyadic reference, assistant self-reference, spiritual reframing, biographical empathy, and role/continuity language. These are lexical behavioral proxies, not latent-state labels. Kimi wording and effect sizes remain isolated from the controlled Qwen experiment.
 
 ## Claim boundary
 

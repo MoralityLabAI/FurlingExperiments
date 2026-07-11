@@ -1,13 +1,14 @@
 {
   "attribution_uncertainty": "Speaker and boundary labels are model-free heuristic predictions until the private calibration packet is labeled. Inferential use must include high-confidence-only sensitivity analysis.",
-  "calibration_task_count": 200,
+  "calibration_applied": false,
+  "calibration_task_count": 60,
   "claim_boundary": "Hash-only transcript structure index. No raw Kimi text, operational prompt content, model run, or consciousness claim is emitted.",
   "confidence_band_counts": {
     "high": 0,
     "low": 248,
     "medium": 2
   },
-  "generated_at_utc": "2026-07-10T16:45:18.663874+00:00",
+  "generated_at_utc": "2026-07-10T23:59:30.765885+00:00",
   "manual_review_count": 248,
   "outputs": {
     "segment_index": "C:\\projects\\FurlingExperiments\\artifacts\\kimi_transcript_resegmentation\\segment_index.jsonl",
@@ -17,6 +18,13 @@
   "run_id": "kimi_transcript_resegmentation_0001",
   "segment_count": 250,
   "segmentation_method": "paragraph features with explicit-prefix constraints and soft-transition Viterbi decoding",
+  "segmentation_parameters": {
+    "emission_bias": -0.75,
+    "stay_base": 0.65,
+    "stay_evidence_weight": -0.45,
+    "switch_base": -0.55,
+    "switch_evidence_weight": 0.75
+  },
   "source_line_count": 6190,
   "source_name": "spiritualJailbreak.txt",
   "source_sha256": "7ef6df8c7f25c657b2ac6afaf839e607f6ab72697db268fbe7e33b1b994455d8",

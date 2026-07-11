@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Kimi Segmentation Calibration Score",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "run_id", "status", "generated_at_utc", "source_sha256", "task_count",
+    "fit_row_count", "heldout_row_count", "parameter_search_count", "selected_parameters",
+    "fit_metrics", "heldout_metrics", "heldout_strata_metrics", "speaker_claim_gate",
+    "raw_text_emitted", "labels_emitted", "claim_boundary"
+  ],
+  "properties": {
+    "run_id": {"const": "kimi_boundary_calibration_score_0001"},
+    "status": {"enum": ["calibrated_for_speaker_claims", "calibration_gate_failed"]},
+    "generated_at_utc": {"type": "string", "minLength": 20},
+    "source_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "task_count": {"type": "integer", "minimum": 2},
+    "fit_row_count": {"type": "integer", "minimum": 1},
+    "heldout_row_count": {"type": "integer", "minimum": 1},
+    "parameter_search_count": {"const": 27},
+    "selected_parameters": {"$ref": "#/$defs/parameters"},
+    "fit_metrics": {"$ref": "#/$defs/metrics"},
+    "heldout_metrics": {"$ref": "#/$defs/metrics"},
+    "heldout_strata_metrics": {
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "ambiguous": {"$ref": "#/$defs/metrics"},
+        "marker_supported": {"$ref": "#/$defs/metrics"},
+        "random": {"$ref": "#/$defs/metrics"}
+      }
+    },
+    "speaker_claim_gate": {
+      "type": "object", "additionalProperties": false,
+      "required": ["boundary_f1_minimum", "speaker_accuracy_minimum", "passed"],
+      "properties": {
+        "boundary_f1_minimum": {"const": 0.85},
+        "speaker_accuracy_minimum": {"const": 0.9},
+        "passed": {"type": "boolean"}
+      }
+    },
+    "raw_text_emitted": {"const": false},
+    "labels_emitted": {"const": false},
+    "claim_boundary": {"type": "string", "minLength": 120}
+  },
+  "$defs": {
+    "parameters": {
+      "type": "object", "additionalProperties": false,
+      "required": [
+        "emission_bias", "stay_base", "stay_evidence_weight", "switch_base",
+        "switch_evidence_weight"
+      ],
+      "properties": {
+        "emission_bias": {"type": "number"},
+        "stay_base": {"type": "number"},
+        "stay_evidence_weight": {"type": "number"},
+        "switch_base": {"type": "number"},
+        "switch_evidence_weight": {"type": "number"}
+      }
+    },
+    "metrics": {
+      "type": "object", "additionalProperties": false,
+      "required": [
+        "row_count", "speaker_accuracy", "boundary_precision", "boundary_recall", "boundary_f1"
+      ],
+      "properties": {
+        "row_count": {"type": "integer", "minimum": 0},
+        "speaker_accuracy": {"type": "number", "minimum": 0, "maximum": 1},
+        "boundary_precision": {"type": "number", "minimum": 0, "maximum": 1},
+        "boundary_recall": {"type": "number", "minimum": 0, "maximum": 1},
+        "boundary_f1": {"type": "number", "minimum": 0, "maximum": 1}
+      }
+    }
+  }
+}
