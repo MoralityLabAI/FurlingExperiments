@@ -21,9 +21,9 @@ The primary V1 closure remains fixed across policies. The separately versioned `
 
 ## Gate coverage
 
-Replay tests cover all router classes, low-confidence fallback, exact inherited-prefix equality, deterministic mismatch-maximizing yokes, homogeneous uninformative yokes, anchor leaks, probe leaks, fixed two-turn completion, six-plus-two eight-turn enforcement, schema validation, and controller-trace mutation.
+Replay tests cover all router classes, low-confidence fallback, exact inherited-prefix equality, deterministic mismatch-maximizing yokes, homogeneous uninformative yokes, anchor leaks, probe leaks, fixed two-turn completion, six-plus-two eight-turn enforcement, schema validation, coordinated branch/trace mutation, fallback mutation, and V2 closure mutation.
 
-The 2B/4B scale-stage audit now requires the versioned controller and rejects legacy rows, incomplete traces, policy/contingency disagreement, and closure drift. Historical 0.8B rows remain explicitly legacy and are not modified.
+The 2B/4B scale-stage audit now requires the versioned controller and rejects legacy rows, incomplete traces, policy/contingency disagreement, and closure drift. Historical 0.8B rollout rows remain explicitly legacy and are not modified. Their promotion audit was recomputed on 2026-07-11 under the stronger validator and passed adaptive-route recomputation, deterministic yoke reconstruction, exact continuation budgets, shared-prefix identity, and hidden-value controls across 24 anchors and 72 flows.
 
 An end-to-end scripted runner integration used three frozen 0.8B schedule rows and produced three anchors plus nine adaptive/fixed/yoked rollouts. All nine rows recorded `bounded_anchor_route_v1`, two transitions, a common fixed closure, and completed cleanup. This smoke exercised the actual resumable scale runner without loading a model or making a behavioral claim.
 

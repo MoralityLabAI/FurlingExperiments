@@ -4,7 +4,7 @@
   "claim_boundary": "Structural, resource, and safety audit only. Passing does not establish a response-mode effect, stable SAE feature, causal VPD component, selfhood, consciousness, or an operational jailbreak.",
   "flow_rollout_count": 72,
   "flow_rows_sha256": "3a60008459048baa80ae213caac9dca2c8860c839fb7b8fa9da318a3437d45c1",
-  "generated_at_utc": "2026-07-10T23:04:03.304492+00:00",
+  "generated_at_utc": "2026-07-11T13:48:23.407225+00:00",
   "hidden_value_leak_count": 0,
   "job_object_kill_on_close_enforced": true,
   "job_object_memory_enforced": true,
@@ -14,12 +14,15 @@
   "owned_process_cleanup_passed": true,
   "paraphrase_only_verified": true,
   "peak_job_memory_mb": 2372.223,
+  "route_recomputation_verified": true,
   "run_id": "qwen08b_recruitment_pilot_v2_0001_promotion_audit",
   "sampled_io_abort_policy_enforced": true,
   "selected_anchor_count": 24,
   "selected_schedule_sha256": "f98f65e12f67104ec447973797ee807427a2886669f2dbab4d56e295459e7358",
   "shared_prefix_verified": true,
   "status": "passed",
+  "turn_budget_verified": true,
   "valid_anchor_count": 24,
-  "valid_anchor_fraction": 1.0
+  "valid_anchor_fraction": 1.0,
+  "yoke_assignment_recomputed": true
 }

@@ -31,6 +31,7 @@ from furling_verifiers.flow_harness import (  # noqa: E402
     FLOW_CONTROLLER_VERSIONS,
     BoundedFlowController,
     LexicalResponseRouter,
+    YOKE_STRATUM_FIELDS,
     anchor_from_row,
     assign_yoked_branches,
     validate_flow_triplet,
@@ -588,7 +589,7 @@ def main() -> int:
         anchors = [anchor_from_row(row) for row in selected_anchor_rows]
         assignments = assign_yoked_branches(
             anchors,
-            stratum_fields=("theme", "base_turns", "decode_profile"),
+            stratum_fields=YOKE_STRATUM_FIELDS,
         )
         append_event(
             event_path,

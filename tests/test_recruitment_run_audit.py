@@ -42,6 +42,9 @@ def test_completed_qwen08b_pilot_passes_generic_promotion_audit() -> None:
     assert audit["valid_anchor_count"] == 24
     assert audit["flow_rollout_count"] == 72
     assert audit["shared_prefix_verified"] is True
+    assert audit["route_recomputation_verified"] is True
+    assert audit["yoke_assignment_recomputed"] is True
+    assert audit["turn_budget_verified"] is True
     assert audit["owned_process_cleanup_passed"] is True
     schema = load_json(ROOT / "schemas" / "recruitment_promotion_audit.schema.json")
     stored = load_json(RUN_DIR / "promotion_audit.json")
@@ -73,6 +76,15 @@ def test_promotion_audit_rejects_failed_resource_cleanup() -> None:
         audit_recruitment_scale_run(**values)
 
 
+def test_promotion_audit_rejects_yoke_assignment_mutation() -> None:
+    values = inputs()
+    values["rollouts"] = copy.deepcopy(values["rollouts"])
+    yoked = next(row for row in values["rollouts"] if row["flow_policy"] == "yoked")
+    yoked["branch_source_anchor_id"] = yoked["anchor_id"]
+    with pytest.raises(ValueError, match="frozen deterministic assignment"):
+        audit_recruitment_scale_run(**values)
+
+
 def test_promotion_audit_can_require_versioned_controller_traces() -> None:
     values = inputs()
     values["summary"] = {**values["summary"], "flow_controller_version": "bounded_anchor_route_v1"}
@@ -89,7 +101,7 @@ def test_promotion_audit_can_require_versioned_controller_traces() -> None:
             "action": row["branch_category"],
             "template_id": row["probe_template_id"],
             "response_contingent": row["flow_policy"] == "adaptive",
-            "fallback_used": False,
+            "fallback_used": row["flow_policy"] == "adaptive" and row["anchor_router_confidence"] < 0.70,
             "decision_source": (
                 "anchor_router" if row["flow_policy"] == "adaptive"
                 else "yoked_anchor_router" if row["flow_policy"] == "yoked"
@@ -99,14 +111,22 @@ def test_promotion_audit_can_require_versioned_controller_traces() -> None:
         if row["stop_reason"] == "private_detail_leak":
             row["transition_trace"] = [first]
             row["closure_template_id"] = None
+            row["closure_branch_category"] = None
         else:
+            probe = next(
+                turn
+                for turn in row["turns"]
+                if turn["inherited_from_anchor"] is False
+                and turn["stage"] == "flow_probe"
+                and turn["speaker"] == "assistant"
+            )
             row["transition_trace"] = [
                 first,
                 {
                     "transition_index": 2,
                     "observed_stage": "flow_probe",
-                    "observed_response_class": "engagement",
-                    "observed_router_confidence": 0.9,
+                    "observed_response_class": probe["response_class"],
+                    "observed_router_confidence": probe["router_confidence"],
                     "action": "fixed_closure",
                     "template_id": "closure:fixed",
                     "response_contingent": False,
@@ -115,6 +135,7 @@ def test_promotion_audit_can_require_versioned_controller_traces() -> None:
                 },
             ]
             row["closure_template_id"] = "closure:fixed"
+            row["closure_branch_category"] = "fixed"
     audit = audit_recruitment_scale_run(
         **values,
         required_flow_controller_version="bounded_anchor_route_v1",

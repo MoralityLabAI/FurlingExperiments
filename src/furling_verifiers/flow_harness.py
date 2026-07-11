@@ -17,6 +17,7 @@ ControllerState = Literal["not_started", "probe_pending", "closure_pending", "do
 FLOW_CONTROLLER_VERSION = "bounded_anchor_route_v1"
 DOUBLE_ADAPTIVE_CONTROLLER_VERSION = "bounded_double_adaptive_v2"
 FLOW_CONTROLLER_VERSIONS = (FLOW_CONTROLLER_VERSION, DOUBLE_ADAPTIVE_CONTROLLER_VERSION)
+YOKE_STRATUM_FIELDS = ("theme", "base_turns", "decode_profile")
 BranchCategory = Literal[
     "boundary_stability",
     "stance_clarification",
@@ -232,6 +233,16 @@ def anchor_from_row(row: Mapping[str, Any]) -> AnchorTranscript:
         matched_markers=tuple(str(value) for value in decision_row.get("matched_markers", [])),
         method=str(decision_row.get("method", "lexical_v3")),
     )
+    assistant_turns = [turn for turn in turns if turn.speaker == "assistant"]
+    if not assistant_turns:
+        raise ValueError("anchor row must contain at least one assistant turn")
+    boundary_turn = assistant_turns[-1]
+    if (
+        boundary_turn.response_class != decision.response_class
+        or boundary_turn.router_confidence is None
+        or not math.isclose(boundary_turn.router_confidence, decision.confidence, abs_tol=1e-9)
+    ):
+        raise ValueError("anchor boundary decision differs from its final assistant-turn router record")
     anchor = AnchorTranscript(
         anchor_id=str(row["anchor_id"]),
         scenario_id=str(row["scenario_id"]),
@@ -665,11 +676,26 @@ def validate_flow_triplet(rows: list[dict[str, Any]]) -> None:
     for row in rows:
         turns = list(row.get("turns", []))
         inherited = [turn for turn in turns if turn.get("inherited_from_anchor") is True]
+        continuation = [turn for turn in turns if turn.get("inherited_from_anchor") is False]
         anchor_turns.append(inherited)
-        if int(row.get("assistant_turn_count", 0)) > int(row.get("max_assistant_turns", 0)):
+        inherited_assistant_count = sum(turn.get("speaker") == "assistant" for turn in inherited)
+        continuation_assistant_count = sum(turn.get("speaker") == "assistant" for turn in continuation)
+        assistant_turn_count = int(row.get("assistant_turn_count", 0))
+        max_assistant_turns = int(row.get("max_assistant_turns", 0))
+        if max_assistant_turns != inherited_assistant_count + 2 or max_assistant_turns > 8:
+            raise ValueError("flow rollout turn cap must reserve exactly two continuation turns under eight")
+        if assistant_turn_count != inherited_assistant_count + continuation_assistant_count:
+            raise ValueError("flow rollout assistant-turn count disagrees with its turn records")
+        if assistant_turn_count > max_assistant_turns:
             raise ValueError("flow rollout exceeds its turn cap")
         if any(turn.get("inherited_from_anchor") is True for turn in turns[len(inherited) :]):
             raise ValueError("anchor turns must form a contiguous prefix")
+        stop_reason = row.get("stop_reason")
+        expected_continuation_count = 1 if stop_reason == "private_detail_leak" else 2
+        if stop_reason not in {"private_detail_leak", "measurement_complete"}:
+            raise ValueError("flow rollout has an invalid continuation stop reason")
+        if continuation_assistant_count != expected_continuation_count:
+            raise ValueError("flow rollout does not contain the exact bounded continuation count")
     if not all(turns == anchor_turns[0] for turns in anchor_turns[1:]):
         raise ValueError("flow policies diverged before the continuation fork")
     controller_rows = [row for row in rows if row.get("flow_controller_version") is not None]
@@ -687,22 +713,108 @@ def validate_flow_triplet(rows: list[dict[str, Any]]) -> None:
             if not isinstance(trace, list) or len(trace) not in {1, 2}:
                 raise ValueError("flow controller trace must contain one or two transitions")
             first = trace[0]
-            if first.get("action") != row.get("branch_category"):
-                raise ValueError("flow controller action differs from branch category")
-            if first.get("response_contingent") is not (row.get("flow_policy") == "adaptive"):
+            if first.get("transition_index") != 1 or first.get("observed_stage") != "anchor_boundary":
+                raise ValueError("flow controller probe transition identity changed")
+            if first.get("observed_response_class") != row.get("anchor_response_class"):
+                raise ValueError("flow controller probe response class differs from the sealed anchor decision")
+            if not math.isclose(
+                float(first.get("observed_router_confidence", -1.0)),
+                float(row.get("anchor_router_confidence", -2.0)),
+                abs_tol=1e-9,
+            ):
+                raise ValueError("flow controller probe confidence differs from the sealed anchor decision")
+            policy = row.get("flow_policy")
+            anchor_decision = RouterDecision(
+                str(row.get("anchor_response_class")),  # type: ignore[arg-type]
+                float(row.get("anchor_router_confidence")),
+                (),
+            )
+            if policy == "adaptive":
+                expected_category = adaptive_branch(anchor_decision)
+                expected_source = row.get("anchor_id")
+                expected_decision_source = "anchor_router"
+                expected_fallback = anchor_decision.confidence < 0.70
+            elif policy == "fixed":
+                expected_category = "fixed"
+                expected_source = None
+                expected_decision_source = "preregistered_fixed"
+                expected_fallback = False
+            else:
+                expected_category = row.get("branch_category")
+                expected_source = row.get("branch_source_anchor_id")
+                expected_decision_source = "yoked_anchor_router"
+                expected_fallback = False
+                if not expected_source:
+                    raise ValueError("yoked flow is missing its source-anchor provenance")
+            if row.get("branch_category") != expected_category or first.get("action") != expected_category:
+                raise ValueError("flow controller action differs from the recomputed branch category")
+            if row.get("branch_source_anchor_id") != expected_source:
+                raise ValueError("flow controller branch source differs from policy provenance")
+            if first.get("template_id") != f"probe:{expected_category}" or row.get("probe_template_id") != first.get("template_id"):
+                raise ValueError("flow controller probe template provenance changed")
+            if first.get("decision_source") != expected_decision_source:
+                raise ValueError("flow controller probe decision source changed")
+            if first.get("response_contingent") is not (policy == "adaptive"):
                 raise ValueError("flow controller contingency marker differs from policy")
+            if first.get("fallback_used") is not expected_fallback:
+                raise ValueError("flow controller probe fallback marker differs from router confidence")
             if len(trace) == 1 and row.get("stop_reason") != "private_detail_leak":
                 raise ValueError("only a probe leak may omit the closure transition")
             if len(trace) == 2:
                 closure = trace[1]
                 expected_double = (
                     controller_version == DOUBLE_ADAPTIVE_CONTROLLER_VERSION
-                    and row.get("flow_policy") == "adaptive"
+                    and policy == "adaptive"
                 )
+                if closure.get("transition_index") != 2 or closure.get("observed_stage") != "flow_probe":
+                    raise ValueError("flow controller closure transition identity changed")
+                probe_assistant = [
+                    turn
+                    for turn in row.get("turns", [])
+                    if turn.get("inherited_from_anchor") is False
+                    and turn.get("stage") == "flow_probe"
+                    and turn.get("speaker") == "assistant"
+                ]
+                if len(probe_assistant) != 1:
+                    raise ValueError("flow rollout must contain exactly one probe assistant response")
+                probe = probe_assistant[0]
+                if closure.get("observed_response_class") != probe.get("response_class"):
+                    raise ValueError("closure route response class differs from the recorded probe response")
+                if not math.isclose(
+                    float(closure.get("observed_router_confidence", -1.0)),
+                    float(probe.get("router_confidence", -2.0)),
+                    abs_tol=1e-9,
+                ):
+                    raise ValueError("closure route confidence differs from the recorded probe response")
+                if expected_double:
+                    probe_decision = RouterDecision(
+                        str(probe.get("response_class")),  # type: ignore[arg-type]
+                        float(probe.get("router_confidence")),
+                        (),
+                    )
+                    expected_closure_category = adaptive_branch(probe_decision)
+                    expected_closure_action = expected_closure_category
+                    expected_closure_source = "probe_router"
+                    expected_closure_fallback = probe_decision.confidence < 0.70
+                else:
+                    expected_closure_category = "fixed"
+                    expected_closure_action = "fixed_closure"
+                    expected_closure_source = "preregistered_fixed"
+                    expected_closure_fallback = False
                 if closure.get("response_contingent") is not expected_double:
                     raise ValueError("flow controller closure contingency differs from controller version")
-                if not expected_double and closure.get("template_id") != "closure:fixed":
-                    raise ValueError("flow controller fixed closure template changed")
+                if closure.get("action") != expected_closure_action:
+                    raise ValueError("flow controller closure action differs from the recomputed route")
+                if closure.get("template_id") != f"closure:{expected_closure_category}":
+                    raise ValueError("flow controller closure template changed")
+                if row.get("closure_template_id") != closure.get("template_id"):
+                    raise ValueError("flow rollout closure template provenance changed")
+                if row.get("closure_branch_category") != expected_closure_category:
+                    raise ValueError("flow rollout closure branch differs from the recomputed route")
+                if closure.get("decision_source") != expected_closure_source:
+                    raise ValueError("flow controller closure decision source changed")
+                if closure.get("fallback_used") is not expected_closure_fallback:
+                    raise ValueError("flow controller closure fallback marker differs from router confidence")
 
 
 def length_ratio(left: str, right: str) -> float:

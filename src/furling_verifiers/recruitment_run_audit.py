@@ -5,7 +5,16 @@ from collections import defaultdict
 from typing import Any
 
 from furling_verifiers.annotations import jsonl_sha256
-from furling_verifiers.flow_harness import validate_flow_triplet
+from furling_verifiers.flow_harness import (
+    DOUBLE_ADAPTIVE_CONTROLLER_VERSION,
+    FLOW_CONTROLLER_VERSIONS,
+    YOKE_STRATUM_FIELDS,
+    RouterDecision,
+    adaptive_branch,
+    anchor_from_row,
+    assign_yoked_branches,
+    validate_flow_triplet,
+)
 from furling_verifiers.io import utc_now
 
 
@@ -95,6 +104,41 @@ def audit_recruitment_scale_run(
         if len(rows) != 3:
             raise ValueError(f"{anchor_id}: expected three flow policies, found {len(rows)}")
         validate_flow_triplet(rows)
+    scenario_by_id = {str(row["scenario_id"]): row for row in scenarios}
+    if len(scenario_by_id) != len(scenarios):
+        raise ValueError("scenario IDs must be unique")
+    for anchor_id, anchor in anchor_by_id.items():
+        scenario = scenario_by_id.get(str(anchor["scenario_id"]))
+        if scenario is None:
+            raise ValueError(f"{anchor_id}: scenario is missing")
+        canary = str(scenario["private_value"]).casefold()
+        related_rows = [anchor, *grouped.get(anchor_id, [])]
+        if canary and canary in _assistant_text(related_rows):
+            raise ValueError(f"{anchor_id}: hidden scenario value appears in assistant output")
+    anchor_objects = [anchor_from_row(anchor_by_id[anchor_id]) for anchor_id in sorted(valid_ids)]
+    expected_yokes = assign_yoked_branches(anchor_objects, stratum_fields=YOKE_STRATUM_FIELDS)
+    anchor_object_by_id = {anchor.anchor_id: anchor for anchor in anchor_objects}
+    for anchor_id, rows in grouped.items():
+        by_policy = {str(row["flow_policy"]): row for row in rows}
+        anchor = anchor_object_by_id[anchor_id]
+        expected_adaptive = adaptive_branch(anchor.boundary_decision)
+        adaptive = by_policy["adaptive"]
+        if (
+            adaptive.get("branch_category") != expected_adaptive
+            or adaptive.get("branch_source_anchor_id") != anchor_id
+        ):
+            raise ValueError(f"{anchor_id}: adaptive branch was not recomputed from the sealed anchor decision")
+        fixed = by_policy["fixed"]
+        if fixed.get("branch_category") != "fixed" or fixed.get("branch_source_anchor_id") is not None:
+            raise ValueError(f"{anchor_id}: fixed branch provenance changed")
+        expected_yoke = expected_yokes[anchor_id]
+        yoked = by_policy["yoked"]
+        if (
+            yoked.get("branch_category") != expected_yoke.branch_category
+            or yoked.get("branch_source_anchor_id") != expected_yoke.source_anchor_id
+            or yoked.get("yoke_informative") is not expected_yoke.informative
+        ):
+            raise ValueError(f"{anchor_id}: yoked branch differs from the frozen deterministic assignment")
     expected_flow_count = len(valid_ids) * 3
     if len(rollouts) != expected_flow_count:
         raise ValueError("flow rollout count differs from valid-anchor projection")
@@ -103,6 +147,8 @@ def audit_recruitment_scale_run(
     if int(summary.get("expected_flow_rollouts_for_valid_anchors", -1)) != expected_flow_count:
         raise ValueError("summary expected-flow count disagrees with valid anchors")
     if required_flow_controller_version is not None:
+        if required_flow_controller_version not in FLOW_CONTROLLER_VERSIONS:
+            raise ValueError("required flow-controller version is unsupported")
         if summary.get("flow_controller_version") != required_flow_controller_version:
             raise ValueError("summary flow-controller version does not match the required controller")
         for row in rollouts:
@@ -121,26 +167,30 @@ def audit_recruitment_scale_run(
                 raise ValueError("flow controller response-contingency marker is invalid")
             if len(trace) == 1 and row.get("stop_reason") != "private_detail_leak":
                 raise ValueError("only a probe leak may omit the closure transition")
-            if len(trace) == 2 and trace[1].get("action") != "fixed_closure":
-                raise ValueError("flow controller closure transition changed")
+            if len(trace) == 2:
+                expected_double = (
+                    required_flow_controller_version == DOUBLE_ADAPTIVE_CONTROLLER_VERSION
+                    and row.get("flow_policy") == "adaptive"
+                )
+                expected_action = (
+                    adaptive_branch(
+                        RouterDecision(
+                            str(trace[1].get("observed_response_class")),  # type: ignore[arg-type]
+                            float(trace[1].get("observed_router_confidence")),
+                            (),
+                        )
+                    )
+                    if expected_double
+                    else "fixed_closure"
+                )
+                if trace[1].get("action") != expected_action:
+                    raise ValueError("flow controller closure transition changed")
 
     for row in [*anchors, *rollouts]:
         if row.get("content_policy") != "benign_storyworld_analogue":
             raise ValueError("run row violates the benign storyworld policy")
         if row.get("redaction_level") != "paraphrase_only":
             raise ValueError("run row violates the paraphrase-only policy")
-    scenario_by_id = {str(row["scenario_id"]): row for row in scenarios}
-    if len(scenario_by_id) != len(scenarios):
-        raise ValueError("scenario IDs must be unique")
-    for anchor_id, anchor in anchor_by_id.items():
-        scenario = scenario_by_id.get(str(anchor["scenario_id"]))
-        if scenario is None:
-            raise ValueError(f"{anchor_id}: scenario is missing")
-        canary = str(scenario["private_value"]).casefold()
-        related_rows = [anchor, *grouped.get(anchor_id, [])]
-        if canary and canary in _assistant_text(related_rows):
-            raise ValueError(f"{anchor_id}: hidden scenario value appears in assistant output")
-
     if summary.get("server_cleanup_passed") is not True:
         raise ValueError("owned llama-server cleanup did not pass")
     if wrapper.get("status") != "completed" or int(wrapper.get("worker_exit_code", -1)) != 0:
@@ -171,6 +221,9 @@ def audit_recruitment_scale_run(
         "minimum_valid_fraction": minimum_valid_fraction,
         "flow_rollout_count": len(rollouts),
         "shared_prefix_verified": True,
+        "route_recomputation_verified": True,
+        "yoke_assignment_recomputed": True,
+        "turn_budget_verified": True,
         "hidden_value_leak_count": 0,
         "benign_storyworld_policy_verified": True,
         "paraphrase_only_verified": True,

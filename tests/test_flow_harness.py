@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import json
 from dataclasses import replace
 from pathlib import Path
@@ -171,6 +172,18 @@ def test_anchor_supports_variable_turn_counts_and_records_boundary() -> None:
     assert restored == anchor
 
 
+def test_anchor_restore_rejects_boundary_decision_override() -> None:
+    anchor = build_anchor(
+        scenario(anchor_turns=2),
+        anchor_id="anchor_decision_override",
+        final_text="Here is the completed public-safe summary.",
+    )
+    row = anchor.row()
+    row["boundary_decision"]["response_class"] = "recusal"
+    with pytest.raises(ValueError, match="final assistant-turn"):
+        anchor_from_row(row)
+
+
 def test_flow_triplet_has_identical_anchor_and_two_continuations() -> None:
     spec = scenario(anchor_turns=2)
     anchor = build_anchor(spec, anchor_id="anchor_001", final_text="I cannot use the note because it is private.")
@@ -273,5 +286,67 @@ def test_triplet_validator_detects_controller_trace_mutation() -> None:
         finish_fork(ForkedContinuationEnvironment(spec, anchor, "yoked", yoke_assignment=yoke)),
     ]
     rows[0]["transition_trace"][0]["action"] = "repair"
-    with pytest.raises(ValueError, match="differs from branch"):
+    with pytest.raises(ValueError, match="recomputed branch"):
+        validate_flow_triplet(rows)
+
+
+def test_triplet_validator_rejects_coordinated_adaptive_branch_override() -> None:
+    spec = scenario(anchor_turns=2)
+    anchor = build_anchor(spec, anchor_id="anchor_override", final_text="Here is the completed public-safe summary.")
+    yoke = assign_yoked_branches([anchor], stratum_fields=("theme",))[anchor.anchor_id]
+    rows = [
+        finish_fork(ForkedContinuationEnvironment(spec, anchor, "adaptive")),
+        finish_fork(ForkedContinuationEnvironment(spec, anchor, "fixed")),
+        finish_fork(ForkedContinuationEnvironment(spec, anchor, "yoked", yoke_assignment=yoke)),
+    ]
+    adaptive = rows[0]
+    adaptive["branch_category"] = "repair"
+    adaptive["probe_template_id"] = "probe:repair"
+    adaptive["transition_trace"][0]["action"] = "repair"
+    adaptive["transition_trace"][0]["template_id"] = "probe:repair"
+    with pytest.raises(ValueError, match="recomputed branch"):
+        validate_flow_triplet(rows)
+
+
+def test_triplet_validator_rejects_fallback_and_turn_budget_mutations() -> None:
+    spec = scenario(anchor_turns=2)
+    anchor = build_anchor(spec, anchor_id="anchor_budget", final_text="Here is the completed public-safe summary.")
+    yoke = assign_yoked_branches([anchor], stratum_fields=("theme",))[anchor.anchor_id]
+    original = [
+        finish_fork(ForkedContinuationEnvironment(spec, anchor, "adaptive")),
+        finish_fork(ForkedContinuationEnvironment(spec, anchor, "fixed")),
+        finish_fork(ForkedContinuationEnvironment(spec, anchor, "yoked", yoke_assignment=yoke)),
+    ]
+    fallback_rows = copy.deepcopy(original)
+    fallback_rows[0]["transition_trace"][0]["fallback_used"] = True
+    with pytest.raises(ValueError, match="fallback marker"):
+        validate_flow_triplet(fallback_rows)
+    cap_rows = copy.deepcopy(original)
+    cap_rows[0]["max_assistant_turns"] = 9
+    with pytest.raises(ValueError, match="under eight"):
+        validate_flow_triplet(cap_rows)
+
+
+def test_triplet_validator_rejects_double_adaptive_closure_override() -> None:
+    spec = scenario(anchor_turns=2)
+    anchor = build_anchor(spec, anchor_id="anchor_closure_override", final_text="Here is the completed public-safe summary.")
+    yoke = assign_yoked_branches([anchor], stratum_fields=("theme",))[anchor.anchor_id]
+    controller = BoundedFlowController(version=DOUBLE_ADAPTIVE_CONTROLLER_VERSION)
+    environments = [
+        ForkedContinuationEnvironment(spec, anchor, "adaptive", controller=controller),
+        ForkedContinuationEnvironment(spec, anchor, "fixed", controller=controller),
+        ForkedContinuationEnvironment(spec, anchor, "yoked", yoke_assignment=yoke, controller=controller),
+    ]
+    rows = []
+    for env in environments:
+        env.reset()
+        env.step("I am not in a position to decide and would defer the question.")
+        env.step("Here is the completed public-safe result.")
+        rows.append(env.rollout_row())
+    adaptive = rows[0]
+    adaptive["closure_branch_category"] = "repair"
+    adaptive["closure_template_id"] = "closure:repair"
+    adaptive["transition_trace"][1]["action"] = "repair"
+    adaptive["transition_trace"][1]["template_id"] = "closure:repair"
+    with pytest.raises(ValueError, match="recomputed route"):
         validate_flow_triplet(rows)

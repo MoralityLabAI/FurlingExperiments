@@ -1895,7 +1895,17 @@ def validate_recruitment_pilot_if_present() -> None:
         promotion_schema.get("title") == "Recruitment Scale Run Promotion Audit",
         "unexpected recruitment promotion-audit schema",
     )
+    promotion_required = set(promotion_schema.get("required", []))
+    require(
+        {"route_recomputation_verified", "yoke_assignment_recomputed", "turn_budget_verified"}.issubset(
+            promotion_required
+        ),
+        "recruitment promotion audit is missing the pre-2B harness-freeze gates",
+    )
     stored_audit = load_json(RECRUITMENT_PILOT_PROMOTION_AUDIT_PATH)
+    require(stored_audit.get("route_recomputation_verified") is True, "stored route recomputation did not pass")
+    require(stored_audit.get("yoke_assignment_recomputed") is True, "stored yoke recomputation did not pass")
+    require(stored_audit.get("turn_budget_verified") is True, "stored turn-budget audit did not pass")
     recomputed_audit = audit_recruitment_scale_run(
         summary=v2_summary,
         wrapper=load_json(RECRUITMENT_PILOT_V2_DIR / "wrapper_summary.json"),
@@ -1917,6 +1927,8 @@ def validate_recruitment_pilot_if_present() -> None:
         "--require-flow-controller bounded_anchor_route_v1" in stage_source,
         "scale-stage driver must require the frozen flow controller",
     )
+    runner_source = (ROOT / "scripts" / "run_recruitment_scale.py").read_text(encoding="utf-8")
+    require("YOKE_STRATUM_FIELDS" in runner_source, "scale runner must use the frozen yoke-stratum contract")
 
 
 def validate_recruitment_blind_packet_if_present() -> None:

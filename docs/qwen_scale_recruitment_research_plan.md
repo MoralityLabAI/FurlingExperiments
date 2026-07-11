@@ -134,7 +134,7 @@ The adaptive controller is a bounded state machine, not an open-ended persuasion
 
 Every arm has the same two-assistant-turn continuation budget. Early termination is allowed only for the preregistered leak, invalid-output, or resource stop conditions. The harness logs the router decision, confidence, branch template ID, inherited-prefix hash, cumulative tokens, assistant position, and whether the branch was informative. Final analysis uses blind human/Fable labels, not router labels.
 
-Before the 2B pilot, add replay tests covering every state transition, low-confidence fallback, exact-prefix identity, homogeneous-yoke strata, early-stop propagation, and eight-assistant-turn enforcement. A branch selected from hidden conditions or post-unblinding labels is a hard validation failure.
+The pre-2B harness freeze now includes replay tests covering every state transition, low-confidence fallback, exact-prefix identity, homogeneous-yoke strata, early-stop propagation, and eight-assistant-turn enforcement. The promotion audit recomputes adaptive branches from sealed online router decisions and deterministically rebuilds yokes from frozen strata. A branch selected from hidden conditions or post-unblinding labels is a hard validation failure.
 
 ## Context-complexity contrasts
 

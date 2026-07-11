@@ -40,6 +40,14 @@ Anchors contain at most six assistant turns. Every non-leak fork receives exactl
 
 `validate_flow_triplet` requires one adaptive, one fixed, and one yoked row with the same anchor ID, prefix hash, and inherited turn objects. It also enforces the declared turn cap and rejects any pre-fork divergence.
 
+The validator recomputes the adaptive probe category from the sealed anchor
+response class and confidence, verifies confidence fallback, decision source,
+template provenance, and exact one- or two-turn stop behavior, and recomputes a
+V2 adaptive closure from the recorded probe decision. The scale-run audit also
+rebuilds every yoke from the frozen `theme/base_turns/decode_profile` strata.
+Coordinated edits to a branch and its trace therefore fail even when those two
+fields remain internally consistent.
+
 New primary 2B/4B scale stages require `bounded_anchor_route_v1` in both the run summary and every rollout. Promotion rejects mixed legacy/versioned triplets, incomplete traces, policy/contingency disagreement, or closure-template drift. Historical 0.8B rows remain valid legacy evidence and are not rewritten after observation. V2 runs use separate output directories and `docs/flow_adaptation_dose_protocol.md`.
 
 ## Claim boundary

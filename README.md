@@ -215,7 +215,7 @@ does not claim a 1T model run.
 - `reports/kimi_transcript_calibration_readiness.md` - corrected blinded
   block-join calibration packet, fit/held-out gate, and non-claim boundary.
 - `reports/adaptive_flow_controller_readiness.md` - versioned bounded router,
-  replay invariants, and 2B/4B promotion requirements.
+  route/yoke recomputation, replay invariants, and 2B/4B promotion requirements.
 - `reports/flow_adaptation_dose_smoke.md` - hash-only V1/V2 matched scripted
   replay with adaptive-only closure variation.
 - `reports/recruitment_adaptation_sae_readiness.md` - exact-pair capture,
