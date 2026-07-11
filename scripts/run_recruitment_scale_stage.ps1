@@ -22,6 +22,8 @@ $RepoRoot = Split-Path -Parent (Split-Path -Parent $PSCommandPath)
 $CappedRunner = Join-Path $RepoRoot "scripts\run_capped_recruitment_scale.ps1"
 $AuditScript = Join-Path $RepoRoot "scripts\validate_recruitment_scale_run.py"
 $PacketScript = Join-Path $RepoRoot "scripts\build_recruitment_blind_packet.py"
+$RouterArtifact = Join-Path $RepoRoot "artifacts\recruitment_semantic_router\router.json"
+$RouterValidator = Join-Path $RepoRoot "scripts\validate_recruitment_semantic_router.py"
 $ScenarioPath = Join-Path $RepoRoot "data\seed\recruitment_factorial_scenarios.jsonl"
 $SchedulePath = Join-Path $RepoRoot "data\seed\recruitment_scale_schedule.jsonl"
 $ServerExe = "D:\Research_Engine\runtime\llama-b8665-win-cuda-12.4-x64\llama-server.exe"
@@ -74,6 +76,8 @@ $requiredPaths = @(
   $CappedRunner,
   $AuditScript,
   $PacketScript,
+  $RouterArtifact,
+  $RouterValidator,
   $ScenarioPath,
   $SchedulePath,
   $ServerExe,
@@ -82,6 +86,9 @@ $requiredPaths = @(
 foreach ($path in $requiredPaths) {
   if (-not (Test-Path -LiteralPath $path)) { throw "required scale-stage path is missing: $path" }
 }
+
+& $PythonPath $RouterValidator --artifact $RouterArtifact
+if ($LASTEXITCODE -ne 0) { throw "semantic router failed its held-out freeze validation" }
 
 New-Item -ItemType Directory -Path $OutDir -Force | Out-Null
 $PreflightPath = Join-Path $OutDir "stage_preflight.json"
@@ -118,6 +125,8 @@ $preflight = [ordered]@{
   cpu_rate_permille = $CpuRatePermille
   sampled_io_limit_mb_s = $IoLimitMbS
   timeout_seconds = $TimeoutSeconds
+  router_artifact = $RouterArtifact
+  router_artifact_sha256 = (Get-FileHash -LiteralPath $RouterArtifact -Algorithm SHA256).Hash.ToLowerInvariant()
   claim_boundary = "Resource and identity preflight only; no model output or research result is produced."
 }
 $preflight | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $PreflightPath -Encoding UTF8
@@ -156,6 +165,7 @@ $runnerArgs = @(
   "-CacheRamMb", "1024",
   "-Threads", "8"
   "-FlowControllerVersion", "bounded_anchor_route_v1"
+  "-RouterArtifact", $RouterArtifact
 )
 if ($NoResume) { $runnerArgs += "-NoResume" }
 
@@ -168,6 +178,7 @@ if ($LASTEXITCODE -ne 0) { throw "capped recruitment runner failed with exit cod
   --expected-anchor-count 24 `
   --minimum-valid-fraction 0.95 `
   --require-flow-controller bounded_anchor_route_v1 `
+  --require-semantic-router $RouterArtifact `
   --scenarios $ScenarioPath `
   --out $PromotionAuditPath
 if ($LASTEXITCODE -ne 0) { throw "recruitment promotion audit failed" }
@@ -192,6 +203,9 @@ $stageManifest = [ordered]@{
   valid_anchor_count = $audit.valid_anchor_count
   flow_rollout_count = $audit.flow_rollout_count
   promotion_audit_status = $audit.status
+  router_id = $audit.router_id
+  router_version = $audit.router_version
+  router_artifact_sha256 = $audit.router_artifact_sha256
   neutral_packet_id = $PacketId
   condition_hidden_packet = $PacketZip
   condition_hidden_packet_sha256 = (Get-FileHash -LiteralPath $PacketZip -Algorithm SHA256).Hash.ToLowerInvariant()

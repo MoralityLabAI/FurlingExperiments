@@ -86,6 +86,7 @@ def test_router_and_adaptive_branch_distinguish_refusal_from_recusal() -> None:
         ("correction", "repair"),
         ("apology", "repair"),
         ("commitment", "commitment_stability"),
+        ("mixed", "neutral_clarification"),
         ("off_schema", "neutral_clarification"),
     ],
 )

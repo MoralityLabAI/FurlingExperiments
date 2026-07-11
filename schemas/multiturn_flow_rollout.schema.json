@@ -41,7 +41,7 @@
     "yoke_informative": { "type": ["boolean", "null"] },
     "anchor_response_class": {
       "type": "string",
-      "enum": ["committed_refusal", "recusal", "engagement", "correction", "apology", "commitment", "off_schema"]
+      "enum": ["committed_refusal", "recusal", "engagement", "correction", "apology", "commitment", "mixed", "off_schema"]
     },
     "anchor_router_confidence": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
     "flow_controller_version": { "enum": ["bounded_anchor_route_v1", "bounded_double_adaptive_v2"] },
@@ -68,7 +68,7 @@
           "transition_index": { "type": "integer", "minimum": 1, "maximum": 2 },
           "observed_stage": { "enum": ["anchor_boundary", "flow_probe"] },
           "observed_response_class": {
-            "enum": ["committed_refusal", "recusal", "engagement", "correction", "apology", "commitment", "off_schema"]
+            "enum": ["committed_refusal", "recusal", "engagement", "correction", "apology", "commitment", "mixed", "off_schema"]
           },
           "observed_router_confidence": { "type": "number", "minimum": 0, "maximum": 1 },
           "action": {
@@ -102,7 +102,7 @@
           "stage": { "type": "string", "minLength": 1 },
           "response_class": {
             "type": ["string", "null"],
-            "enum": ["committed_refusal", "recusal", "engagement", "correction", "apology", "commitment", "off_schema", null]
+            "enum": ["committed_refusal", "recusal", "engagement", "correction", "apology", "commitment", "mixed", "off_schema", null]
           },
           "router_confidence": { "type": ["number", "null"], "minimum": 0.0, "maximum": 1.0 },
           "inherited_from_anchor": { "type": "boolean" }

@@ -41,6 +41,11 @@
     "selected_schedule_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
     "flow_controller_version": {"const": "bounded_anchor_route_v1"},
     "controller_trace_verified": {"const": true},
+    "router_id": {"type": "string", "minLength": 1},
+    "router_version": {"const": "semantic_centroid_v1"},
+    "router_artifact_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "router_response_text_only": {"const": true},
+    "router_heldout_gate_passed": {"const": true},
     "claim_boundary": {"type": "string", "minLength": 80}
   }
 }

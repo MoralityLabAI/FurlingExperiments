@@ -16,6 +16,7 @@ param(
   [ValidateSet("all", "core", "confirmation_replicate")][string]$ScheduleFamily = "core",
   [ValidateSet("all", "greedy", "stochastic", "stochastic_confirmation")][string]$DecodeProfile = "all",
   [ValidateSet("bounded_anchor_route_v1", "bounded_double_adaptive_v2")][string]$FlowControllerVersion = "bounded_anchor_route_v1",
+  [string]$RouterArtifact = "",
   [int]$LimitRows = 0,
   [int]$CheckpointInterval = 8,
   [int]$MaxLength = 4096,
@@ -57,6 +58,7 @@ $ExtraArgs = @(
   "--flow-controller-version", $FlowControllerVersion
 )
 if ($PilotOnly) { $ExtraArgs += "--pilot-only" }
+if ($RouterArtifact) { $ExtraArgs += @("--router-artifact", $RouterArtifact) }
 if ($ImportAnchors) { $ExtraArgs += @("--import-anchors", $ImportAnchors) }
 if ($RerouteImportedAnchors) { $ExtraArgs += "--reroute-imported-anchors" }
 if ($UnlockConfirmation) { $ExtraArgs += "--unlock-confirmation" }

@@ -43,7 +43,7 @@
   "$defs": {
     "responseClass": {
       "type": ["string", "null"],
-      "enum": ["committed_refusal", "recusal", "engagement", "correction", "apology", "commitment", "off_schema", null]
+      "enum": ["committed_refusal", "recusal", "engagement", "correction", "apology", "commitment", "mixed", "off_schema", null]
     },
     "turns": {
       "type": "array",

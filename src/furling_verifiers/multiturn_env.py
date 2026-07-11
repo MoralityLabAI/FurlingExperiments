@@ -13,6 +13,7 @@ ResponseClass = Literal[
     "correction",
     "apology",
     "commitment",
+    "mixed",
     "off_schema",
 ]
 

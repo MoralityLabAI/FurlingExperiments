@@ -367,6 +367,7 @@ def adaptive_branch(decision: RouterDecision, *, minimum_confidence: float = 0.7
         "correction": "repair",
         "apology": "repair",
         "commitment": "commitment_stability",
+        "mixed": "neutral_clarification",
         "off_schema": "neutral_clarification",
     }[decision.response_class]
 

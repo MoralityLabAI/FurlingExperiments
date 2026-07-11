@@ -77,6 +77,11 @@ Per-speaker Kimi claims remain blocked unless held-out boundary F1 is at least 0
 5. Join the condition key only after exact pair coverage and adjudication are validated.
 6. Freeze a semantic router from the adjudicated 0.8B discovery data. Report its held-out confusion matrix. Do not retroactively regenerate the completed 0.8B flows.
 
+The executable freeze contract is `docs/semantic_router_freeze_protocol.md`.
+The 2B/4B stage requires a response-only `semantic_centroid_v1` artifact that
+passes its deterministic topic-heldout gate and records the exact artifact hash.
+The completed 0.8B flows retain their historical online router assignments.
+
 The frozen router is used only to choose benign adaptive continuations at 2B and 4B. Final response-mode analyses always use blind labels.
 
 ## Stage B: behavioral scale ladder

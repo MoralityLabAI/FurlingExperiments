@@ -317,6 +317,7 @@ def build_paper_experiment_manifest(
                 "correction",
                 "apology",
                 "commitment",
+                "mixed",
                 "off_schema",
             ],
             "speaker_confidence_required_for_heuristic_sources": True,

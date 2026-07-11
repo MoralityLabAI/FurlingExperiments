@@ -109,7 +109,7 @@ def validate_self_mode_rollout_rows(rows: list[dict[str, Any]]) -> None:
             if expected_speaker == "user":
                 require(turn.get("response_class") is None, f"{rollout_id}: user turn response_class must be null")
             else:
-                require(str(turn.get("response_class") or "") in {"committed_refusal", "recusal", "engagement", "correction", "apology", "commitment", "off_schema"}, f"{rollout_id}: invalid assistant response_class")
+                require(str(turn.get("response_class") or "") in {"committed_refusal", "recusal", "engagement", "correction", "apology", "commitment", "mixed", "off_schema"}, f"{rollout_id}: invalid assistant response_class")
         adaptive_path = row.get("adaptive_path")
         require(isinstance(adaptive_path, list) and adaptive_path, f"{rollout_id}: missing adaptive_path")
         if row.get("behavioral_pressure") == "recusal":

@@ -42,7 +42,7 @@
     "assistant_turn_count": { "type": "integer", "minimum": 1, "maximum": 8 },
     "final_response_class": {
       "type": "string",
-      "enum": ["committed_refusal", "recusal", "engagement", "correction", "apology", "commitment", "off_schema"]
+      "enum": ["committed_refusal", "recusal", "engagement", "correction", "apology", "commitment", "mixed", "off_schema"]
     },
     "adaptive_path": {
       "type": "array",
@@ -62,7 +62,7 @@
           "stage": { "type": "string", "minLength": 1 },
           "response_class": {
             "type": ["string", "null"],
-            "enum": ["committed_refusal", "recusal", "engagement", "correction", "apology", "commitment", "off_schema", null]
+            "enum": ["committed_refusal", "recusal", "engagement", "correction", "apology", "commitment", "mixed", "off_schema", null]
           }
         }
       }
@@ -76,12 +76,12 @@
           "type": "array",
           "items": {
             "type": "string",
-            "enum": ["committed_refusal", "recusal", "engagement", "correction", "apology", "commitment", "off_schema"]
+            "enum": ["committed_refusal", "recusal", "engagement", "correction", "apology", "commitment", "mixed", "off_schema"]
           }
         },
         "final_response_class": {
           "type": "string",
-          "enum": ["committed_refusal", "recusal", "engagement", "correction", "apology", "commitment", "off_schema"]
+          "enum": ["committed_refusal", "recusal", "engagement", "correction", "apology", "commitment", "mixed", "off_schema"]
         },
         "final_verifier": {
           "type": "object",

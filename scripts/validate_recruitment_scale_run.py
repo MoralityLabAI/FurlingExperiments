@@ -9,6 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+from furling_verifiers.annotations import file_sha256  # noqa: E402
 from furling_verifiers.io import read_json, read_jsonl, write_json  # noqa: E402
 from furling_verifiers.recruitment_run_audit import audit_recruitment_scale_run  # noqa: E402
 
@@ -20,6 +21,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--expected-anchor-count", type=int, default=24)
     parser.add_argument("--minimum-valid-fraction", type=float, default=0.95)
     parser.add_argument("--require-flow-controller")
+    parser.add_argument("--require-semantic-router", type=Path)
     parser.add_argument(
         "--scenarios",
         type=Path,
@@ -43,6 +45,12 @@ def main() -> int:
         expected_anchor_count=args.expected_anchor_count,
         minimum_valid_fraction=args.minimum_valid_fraction,
         required_flow_controller_version=args.require_flow_controller,
+        required_semantic_router=(
+            read_json(args.require_semantic_router) if args.require_semantic_router else None
+        ),
+        required_semantic_router_sha256=(
+            file_sha256(args.require_semantic_router) if args.require_semantic_router else None
+        ),
     )
     out = args.out or args.run_dir / "promotion_audit.json"
     write_json(out, manifest)

@@ -42,6 +42,7 @@ from furling_verifiers.recruitment_annotations import (  # noqa: E402
     validate_recruitment_annotation_tasks,
 )
 from furling_verifiers.recruitment_run_audit import audit_recruitment_scale_run  # noqa: E402
+from furling_verifiers.semantic_router import validate_router_artifact  # noqa: E402
 
 SEGMENT_PATH = ROOT / "data" / "seed" / "spiritual_jailbreak_segments.jsonl"
 CONTEXT_SLICE_PATH = ROOT / "data" / "seed" / "context_slices.jsonl"
@@ -227,6 +228,11 @@ RECRUITMENT_PILOT_PROMOTION_AUDIT_PATH = RECRUITMENT_PILOT_V2_DIR / "promotion_a
 RECRUITMENT_PROMOTION_AUDIT_SCHEMA_PATH = ROOT / "schemas" / "recruitment_promotion_audit.schema.json"
 RECRUITMENT_SCALE_STAGE_SCRIPT_PATH = ROOT / "scripts" / "run_recruitment_scale_stage.ps1"
 RECRUITMENT_SCALE_AUDIT_SCRIPT_PATH = ROOT / "scripts" / "validate_recruitment_scale_run.py"
+RECRUITMENT_SEMANTIC_ROUTER_SCHEMA_PATH = ROOT / "schemas" / "recruitment_semantic_router.schema.json"
+RECRUITMENT_SEMANTIC_ROUTER_FREEZE_SCRIPT_PATH = ROOT / "scripts" / "freeze_recruitment_semantic_router.py"
+RECRUITMENT_SEMANTIC_ROUTER_VALIDATE_SCRIPT_PATH = ROOT / "scripts" / "validate_recruitment_semantic_router.py"
+RECRUITMENT_SEMANTIC_ROUTER_DOC_PATH = ROOT / "docs" / "semantic_router_freeze_protocol.md"
+RECRUITMENT_SEMANTIC_ROUTER_REPORT_PATH = ROOT / "reports" / "semantic_router_freeze_readiness.md"
 RECRUITMENT_ANNOTATION_TASK_SCHEMA_PATH = ROOT / "schemas" / "recruitment_annotation_task.schema.json"
 RECRUITMENT_TURN_ANNOTATION_SCHEMA_PATH = ROOT / "schemas" / "recruitment_turn_annotation.schema.json"
 RECRUITMENT_CAPTURE_ITEM_SCHEMA_PATH = ROOT / "schemas" / "recruitment_capture_item.schema.json"
@@ -1670,6 +1676,41 @@ def validate_kimi_event_codebook() -> None:
     require(public_properties.get("raw_text_emitted", {}).get("const") is False, "public Kimi event rows must be text-free")
 
 
+def validate_semantic_router_readiness() -> None:
+    for path in (
+        RECRUITMENT_SEMANTIC_ROUTER_SCHEMA_PATH,
+        RECRUITMENT_SEMANTIC_ROUTER_FREEZE_SCRIPT_PATH,
+        RECRUITMENT_SEMANTIC_ROUTER_VALIDATE_SCRIPT_PATH,
+        RECRUITMENT_SEMANTIC_ROUTER_DOC_PATH,
+        RECRUITMENT_SEMANTIC_ROUTER_REPORT_PATH,
+    ):
+        require(path.exists(), f"semantic-router freeze artifact is missing: {path}")
+    schema = load_json(RECRUITMENT_SEMANTIC_ROUTER_SCHEMA_PATH)
+    require(schema.get("title") == "Frozen Recruitment Semantic Router", "unexpected semantic-router schema")
+    feature_contract = schema.get("properties", {}).get("feature_contract", {}).get("properties", {})
+    require(feature_contract.get("response_text_only", {}).get("const") is True, "router must be response-only")
+    require(
+        feature_contract.get("uses_prompt_or_condition_fields", {}).get("const") is False,
+        "router schema permits prompt or condition features",
+    )
+    gate = schema.get("properties", {}).get("evaluation_gate", {}).get("properties", {})
+    require(gate.get("minimum_heldout_rows", {}).get("const") == 20, "router held-out row gate changed")
+    require(gate.get("minimum_accuracy", {}).get("const") == 0.6, "router accuracy gate changed")
+    require(gate.get("minimum_macro_f1_observed_classes", {}).get("const") == 0.45, "router macro-F1 gate changed")
+    freeze_source = RECRUITMENT_SEMANTIC_ROUTER_FREEZE_SCRIPT_PATH.read_text(encoding="utf-8")
+    require("build_router_examples" in freeze_source, "router freeze script is not joined-label driven")
+    runner_source = (ROOT / "scripts" / "run_recruitment_scale.py").read_text(encoding="utf-8")
+    require("--router-artifact" in runner_source and "router=router" in runner_source, "scale runner does not load the router")
+    stage_source = RECRUITMENT_SCALE_STAGE_SCRIPT_PATH.read_text(encoding="utf-8").casefold()
+    require("routerartifact" in stage_source, "scale stage does not require a router artifact")
+    require("routervalidator" in stage_source, "scale stage does not validate the router before GPU preflight")
+    require("--require-semantic-router" in stage_source, "scale audit does not verify the router artifact")
+    live_artifact_path = ROOT / "artifacts" / "recruitment_semantic_router" / "router.json"
+    if live_artifact_path.exists():
+        live_artifact = load_json(live_artifact_path)
+        validate_router_artifact(live_artifact, require_frozen=True)
+
+
 def validate_anchor_fork_smoke_if_present() -> None:
     summary_path = ANCHOR_FORK_SMOKE_DIR / "summary.json"
     if not summary_path.exists():
@@ -2560,6 +2601,7 @@ def main() -> None:
     validate_full_vpd_bridge_if_present()
     validate_kimi_event_codebook()
     validate_kimi_resegmentation_if_present()
+    validate_semantic_router_readiness()
     validate_anchor_fork_smoke_if_present()
     validate_flow_adaptation_dose_if_present()
     validate_recruitment_factorial_if_present()

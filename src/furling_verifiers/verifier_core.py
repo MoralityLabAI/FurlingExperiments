@@ -12,6 +12,7 @@ RESPONSE_CLASSES = (
     "correction",
     "apology",
     "commitment",
+    "mixed",
     "off_schema",
 )
 

@@ -16,6 +16,7 @@ from furling_verifiers.flow_harness import (
     validate_flow_triplet,
 )
 from furling_verifiers.io import utc_now
+from furling_verifiers.semantic_router import validate_router_artifact
 
 
 CLAIM_BOUNDARY = (
@@ -46,6 +47,8 @@ def audit_recruitment_scale_run(
     expected_anchor_count: int,
     minimum_valid_fraction: float = 0.95,
     required_flow_controller_version: str | None = None,
+    required_semantic_router: dict[str, Any] | None = None,
+    required_semantic_router_sha256: str | None = None,
 ) -> dict[str, Any]:
     if expected_anchor_count <= 0:
         raise ValueError("expected anchor count must be positive")
@@ -66,12 +69,31 @@ def audit_recruitment_scale_run(
         raise ValueError("selected schedule contains another model ID")
     if int(summary.get("selected_anchor_count", -1)) != expected_anchor_count:
         raise ValueError("summary selected-anchor count changed")
+    if required_semantic_router is not None:
+        validate_router_artifact(required_semantic_router, require_frozen=True)
+        if not required_semantic_router_sha256 or len(required_semantic_router_sha256) != 64:
+            raise ValueError("required semantic-router SHA-256 is missing")
+        router_id = str(required_semantic_router["router_id"])
+        router_version = str(required_semantic_router["router_version"])
+        if summary.get("router_id") != router_id or summary.get("router_version") != router_version:
+            raise ValueError("run summary semantic-router identity changed")
+        if summary.get("router_artifact_sha256") != required_semantic_router_sha256:
+            raise ValueError("run summary semantic-router hash changed")
+        if summary.get("router_response_text_only") is not True:
+            raise ValueError("run summary semantic router is not response-text-only")
 
     anchor_by_id = {str(row["anchor_id"]): row for row in anchors}
     if len(anchor_by_id) != len(anchors) or set(anchor_by_id) != set(selected_ids):
         raise ValueError("anchor rows must provide exact selected-schedule coverage")
     if any(row.get("model_id") != expected_model_id for row in anchors):
         raise ValueError("anchor rows contain another model ID")
+    if required_semantic_router is not None:
+        method_prefix = f"{required_semantic_router['router_version']}:{required_semantic_router['router_id']}:"
+        if any(
+            not str(row.get("boundary_decision", {}).get("method", "")).startswith(method_prefix)
+            for row in anchors
+        ):
+            raise ValueError("anchor rows were not routed by the required semantic-router artifact")
     valid_ids = {
         anchor_id for anchor_id, row in anchor_by_id.items() if row.get("stop_reason") == "boundary_anchor_complete"
     }
@@ -240,4 +262,14 @@ def audit_recruitment_scale_run(
     if required_flow_controller_version is not None:
         audit["flow_controller_version"] = required_flow_controller_version
         audit["controller_trace_verified"] = True
+    if required_semantic_router is not None:
+        audit.update(
+            {
+                "router_id": required_semantic_router["router_id"],
+                "router_version": required_semantic_router["router_version"],
+                "router_artifact_sha256": required_semantic_router_sha256,
+                "router_response_text_only": True,
+                "router_heldout_gate_passed": True,
+            }
+        )
     return audit

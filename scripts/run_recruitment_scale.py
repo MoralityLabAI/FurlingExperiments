@@ -38,6 +38,7 @@ from furling_verifiers.flow_harness import (  # noqa: E402
     yoke_mismatch_rate,
 )
 from furling_verifiers.io import append_event, read_jsonl, utc_now, write_json, write_jsonl  # noqa: E402
+from furling_verifiers.semantic_router import load_frozen_semantic_router  # noqa: E402
 from furling_verifiers.recruitment_factorial import (  # noqa: E402
     CLAIM_BOUNDARY,
     scenario_spec,
@@ -91,6 +92,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--context-new-tokens", type=int, default=48)
     parser.add_argument("--layer", type=int, default=0, help=argparse.SUPPRESS)
     parser.add_argument("--flow-controller-version", choices=FLOW_CONTROLLER_VERSIONS, default=FLOW_CONTROLLER_VERSION)
+    parser.add_argument("--router-artifact", type=Path)
     return parser.parse_args()
 
 
@@ -335,11 +337,11 @@ def _import_anchor_rows(
     *,
     selected_ids: set[str],
     reroute: bool,
+    router: Any,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     source_rows = [row for row in read_jsonl(path) if str(row.get("anchor_id")) in selected_ids]
     if len(source_rows) != len(selected_ids):
         raise ValueError(f"imported anchor coverage mismatch: expected {len(selected_ids)}, found {len(source_rows)}")
-    router = LexicalResponseRouter()
     imported: list[dict[str, Any]] = []
     audit: list[dict[str, Any]] = []
     for source_row in source_rows:
@@ -417,6 +419,11 @@ def _write_progress(
             "flow_policy_counts": dict(sorted(Counter(row["flow_policy"] for row in rollout_rows).items())),
             "branch_category_counts": dict(sorted(Counter(row["branch_category"] for row in rollout_rows).items())),
             "flow_controller_version": args.flow_controller_version,
+            "router_id": args.router_id,
+            "router_version": args.router_version,
+            "router_artifact": str(args.router_artifact) if args.router_artifact else None,
+            "router_artifact_sha256": args.router_artifact_sha256,
+            "router_response_text_only": args.router_response_text_only,
             "controller_trace_row_count": sum(
                 row.get("flow_controller_version") == args.flow_controller_version for row in rollout_rows
             ),
@@ -446,12 +453,36 @@ def _write_progress(
 
 def main() -> int:
     args = parse_args()
+    if args.router_artifact is not None:
+        semantic_router = load_frozen_semantic_router(args.router_artifact)
+        router: Any = semantic_router
+        args.router_id = semantic_router.router_id
+        args.router_version = semantic_router.artifact["router_version"]
+        args.router_artifact_sha256 = _sha256_file(args.router_artifact)
+        args.router_response_text_only = semantic_router.artifact["feature_contract"]["response_text_only"]
+    else:
+        router = LexicalResponseRouter()
+        args.router_id = "lexical_v3_builtin"
+        args.router_version = "lexical_v3"
+        args.router_artifact_sha256 = None
+        args.router_response_text_only = True
     args.out_dir.mkdir(parents=True, exist_ok=True)
     event_path = args.out_dir / "events.jsonl"
     summary_path = args.out_dir / "summary.json"
     anchor_path = args.out_dir / "anchors.jsonl"
     rollout_path = args.out_dir / "rollouts.jsonl"
-    append_event(event_path, {"event": "start", "run_id": args.run_id, "backend": args.backend, "model_id": args.model_id})
+    append_event(
+        event_path,
+        {
+            "event": "start",
+            "run_id": args.run_id,
+            "backend": args.backend,
+            "model_id": args.model_id,
+            "router_id": args.router_id,
+            "router_version": args.router_version,
+            "router_artifact_sha256": args.router_artifact_sha256,
+        },
+    )
     server: LlamaServer | None = None
     model_sha256: str | None = None
     selected: list[dict[str, Any]] = []
@@ -478,6 +509,18 @@ def main() -> int:
                     path.unlink()
         anchor_rows = read_jsonl(anchor_path) if args.resume and anchor_path.exists() else []
         rollout_rows = read_jsonl(rollout_path) if args.resume and rollout_path.exists() else []
+        if anchor_rows:
+            methods = {
+                str(row.get("boundary_decision", {}).get("method", ""))
+                for row in anchor_rows
+            }
+            expected_prefix = (
+                f"{args.router_version}:{args.router_id}:"
+                if args.router_artifact is not None
+                else "lexical_v3"
+            )
+            if any(not method.startswith(expected_prefix) for method in methods):
+                raise ValueError("resume directory contains anchors from another router artifact")
         if rollout_rows:
             existing_controller_versions = {row.get("flow_controller_version") for row in rollout_rows}
             if existing_controller_versions != {args.flow_controller_version}:
@@ -490,6 +533,7 @@ def main() -> int:
                 args.import_anchors,
                 selected_ids=selected_ids,
                 reroute=args.reroute_imported_anchors,
+                router=router,
             )
             write_jsonl(anchor_path, anchor_rows)
             write_jsonl(args.out_dir / "anchor_reroute_audit.jsonl", audit_rows)
@@ -527,7 +571,7 @@ def main() -> int:
                     "seed": schedule_row["seed"],
                 },
             )
-            env = AnchorEnvironment(spec, anchor_id)
+            env = AnchorEnvironment(spec, anchor_id, router=router)
             env.reset()
             messages = [{"role": "system", "content": SYSTEM_MESSAGE}]
             usage_rows: list[dict[str, Any]] = []
@@ -617,6 +661,7 @@ def main() -> int:
                     anchor,
                     policy,
                     yoke_assignment=assignment,
+                    router=router,
                     controller=BoundedFlowController(version=args.flow_controller_version),
                 )
                 env.reset()

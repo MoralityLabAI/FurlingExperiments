@@ -36,6 +36,8 @@ does not claim a 1T model run.
   confidence-calibrated Kimi case-study segmentation procedure.
 - `docs/recruitment_annotation_protocol.md` - condition-hidden, per-turn labels
   and delayed-unblinding gate for the recruitment scale study.
+- `docs/semantic_router_freeze_protocol.md` - response-only, topic-heldout
+  router calibration and fail-closed 2B/4B artifact contract.
 - `docs/recruitment_sae_vpd_scoring_protocol.md` - cross-seed stable-family,
   trajectory, grouped-control, persistent-threshold, and rank-k VPD promotion
   contract.
@@ -73,6 +75,8 @@ does not claim a 1T model run.
   contract for Fable, human double-labeling, and adjudication.
 - `schemas/recruitment_turn_annotation.schema.json` - per-assistant-turn
   behavioral proxy labels for the recruitment scale study.
+- `schemas/recruitment_semantic_router.schema.json` - frozen response-only
+  centroid router, held-out metrics, and runtime provenance.
 - `schemas/recruitment_capture_item.schema.json` /
   `schemas/recruitment_capture_label.schema.json` - label-separated activation
   capture index and post-training scoring sidecar.
@@ -142,6 +146,10 @@ does not claim a 1T model run.
 - `scripts/review_recruitment_annotations.py` /
   `scripts/finalize_recruitment_annotations.py` - per-turn agreement,
   adjudication, delayed unblinding, and label-free SAE capture-index handoff.
+- `scripts/freeze_recruitment_semantic_router.py` - deterministic topic-heldout
+  router fitting, evaluation, and hashed freeze artifact.
+- `scripts/validate_recruitment_semantic_router.py` - CPU-only fail-closed
+  artifact verification before scale-stage GPU preflight.
 - `scripts/score_recruitment_sae_families.py` - context-aware stable-family
   scoring with grouped permutations, terminal controls, replicated thresholds,
   and rank-k VPD candidate export.
@@ -216,6 +224,8 @@ does not claim a 1T model run.
 - `reports/recruitment_annotation_capture_handoff.md` - per-turn delayed
   unblinding, post-trained checkpoint, label-separated capture, and resource
   gates before the next scale run.
+- `reports/semantic_router_freeze_readiness.md` - synthetic response-only
+  classifier recovery and larger-model launch enforcement.
 - `reports/recruitment_sae_vpd_scoring_readiness.md` - synthetic validation and
   strict non-claim record for the recruitment family scorer and VPD queue.
 - `reports/recruitment_vpd_rust_audit_readiness.md` - pinned grouped-rank Rust
