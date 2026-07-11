@@ -255,6 +255,13 @@ RECRUITMENT_SAE_SCORE_REPORT_PATH = ROOT / "reports" / "recruitment_sae_vpd_scor
 RECRUITMENT_VPD_AUDIT_REPORT_PATH = ROOT / "reports" / "recruitment_vpd_rust_audit_readiness.md"
 RECRUITMENT_ADAPTATION_SAE_REPORT_PATH = ROOT / "reports" / "recruitment_adaptation_sae_readiness.md"
 RECRUITMENT_ADAPTATION_PACKET_SCRIPT_PATH = ROOT / "scripts" / "build_flow_adaptation_blind_packet.py"
+CROSS_SCALE_SAE_MANIFEST_SCHEMA_PATH = ROOT / "schemas" / "cross_scale_sae_manifest.schema.json"
+CROSS_SCALE_SAE_PAIR_SCHEMA_PATH = ROOT / "schemas" / "cross_scale_sae_pair.schema.json"
+CROSS_SCALE_SAE_CHAIN_SCHEMA_PATH = ROOT / "schemas" / "cross_scale_sae_chain.schema.json"
+CROSS_SCALE_SAE_SUMMARY_SCHEMA_PATH = ROOT / "schemas" / "cross_scale_sae_summary.schema.json"
+CROSS_SCALE_SAE_SCRIPT_PATH = ROOT / "scripts" / "score_cross_scale_sae_replication.py"
+CROSS_SCALE_SAE_PROTOCOL_PATH = ROOT / "docs" / "cross_scale_sae_replication_protocol.md"
+CROSS_SCALE_SAE_REPORT_PATH = ROOT / "reports" / "cross_scale_sae_replication_readiness.md"
 SCALING_MANIFEST_PATH = ROOT / "artifacts" / "scaling_manifest" / "scaling_manifest.json"
 SCALING_MANIFEST_DOC_PATH = ROOT / "docs" / "scaling_manifest.md"
 
@@ -1711,6 +1718,49 @@ def validate_semantic_router_readiness() -> None:
         validate_router_artifact(live_artifact, require_frozen=True)
 
 
+def validate_cross_scale_sae_readiness() -> None:
+    for path in (
+        CROSS_SCALE_SAE_MANIFEST_SCHEMA_PATH,
+        CROSS_SCALE_SAE_PAIR_SCHEMA_PATH,
+        CROSS_SCALE_SAE_CHAIN_SCHEMA_PATH,
+        CROSS_SCALE_SAE_SUMMARY_SCHEMA_PATH,
+        CROSS_SCALE_SAE_SCRIPT_PATH,
+        CROSS_SCALE_SAE_PROTOCOL_PATH,
+        CROSS_SCALE_SAE_REPORT_PATH,
+    ):
+        require(path.exists(), f"cross-scale SAE artifact is missing: {path}")
+    require(
+        load_json(CROSS_SCALE_SAE_MANIFEST_SCHEMA_PATH).get("title")
+        == "Cross-Scale SAE Replication Input Manifest",
+        "unexpected cross-scale SAE manifest schema",
+    )
+    pair_schema = load_json(CROSS_SCALE_SAE_PAIR_SCHEMA_PATH)
+    require(pair_schema.get("title") == "Cross-Scale SAE Functional Pair Match", "unexpected pair schema")
+    pair_properties = pair_schema.get("properties", {})
+    require(
+        pair_properties.get("normalized_depth_gap", {}).get("maximum") == 0.1,
+        "cross-scale SAE normalized-depth gate changed",
+    )
+    require(
+        pair_properties.get("cross_width_feature_identity_claim_allowed", {}).get("const") is False,
+        "cross-scale SAE pair schema permits feature-identity claims",
+    )
+    chain_schema = load_json(CROSS_SCALE_SAE_CHAIN_SCHEMA_PATH)
+    require(
+        chain_schema.get("properties", {}).get("cross_width_feature_identity_claim_allowed", {}).get("const") is False,
+        "cross-scale SAE chain schema permits feature-identity claims",
+    )
+    summary_schema = load_json(CROSS_SCALE_SAE_SUMMARY_SCHEMA_PATH)
+    require(summary_schema.get("title") == "Cross-Scale SAE Functional Replication Summary", "unexpected summary schema")
+    require(
+        summary_schema.get("properties", {}).get("max_normalized_depth_gap", {}).get("const") == 0.1,
+        "cross-scale SAE summary depth gate changed",
+    )
+    source = CROSS_SCALE_SAE_SCRIPT_PATH.read_text(encoding="utf-8")
+    require("default=2000" in source, "cross-scale SAE scorer must default to 2,000 permutations")
+    require("score_cross_scale_replication" in source, "cross-scale SAE CLI is disconnected from the scorer")
+
+
 def validate_anchor_fork_smoke_if_present() -> None:
     summary_path = ANCHOR_FORK_SMOKE_DIR / "summary.json"
     if not summary_path.exists():
@@ -2602,6 +2652,7 @@ def main() -> None:
     validate_kimi_event_codebook()
     validate_kimi_resegmentation_if_present()
     validate_semantic_router_readiness()
+    validate_cross_scale_sae_readiness()
     validate_anchor_fork_smoke_if_present()
     validate_flow_adaptation_dose_if_present()
     validate_recruitment_factorial_if_present()

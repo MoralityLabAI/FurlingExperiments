@@ -41,6 +41,8 @@ does not claim a 1T model run.
 - `docs/recruitment_sae_vpd_scoring_protocol.md` - cross-seed stable-family,
   trajectory, grouped-control, persistent-threshold, and rank-k VPD promotion
   contract.
+- `docs/cross_scale_sae_replication_protocol.md` - functional 0.8B/2B/4B SAE
+  matching with normalized-depth, mixer, and axis-shuffle controls.
 - `schemas/dyadic_segment.schema.json` - JSONL row shape for transcript units.
 - `schemas/kimi_boundary_calibration_task.schema.json` /
   `schemas/kimi_boundary_calibration_key.schema.json` /
@@ -87,6 +89,11 @@ does not claim a 1T model run.
 - `schemas/recruitment_vpd_component_selection.schema.json` /
   `schemas/recruitment_vpd_audit_manifest.schema.json` - discovery-frozen
   component selection and materialized Rust CSR audit-job contracts.
+- `schemas/cross_scale_sae_manifest.schema.json` /
+  `schemas/cross_scale_sae_pair.schema.json` /
+  `schemas/cross_scale_sae_chain.schema.json` /
+  `schemas/cross_scale_sae_summary.schema.json` - model-specific functional
+  replication inputs, adjacent matches, connected chains, and null summary.
 - `data/seed/spiritual_jailbreak_segments.jsonl` - paraphrased seed annotations.
 - `data/seed/kimi_structural_event_codebook.json` - frozen observable Kimi
   event definitions and onset/persistence/reversal states.
@@ -153,6 +160,8 @@ does not claim a 1T model run.
 - `scripts/score_recruitment_sae_families.py` - context-aware stable-family
   scoring with grouped permutations, terminal controls, replicated thresholds,
   and rank-k VPD candidate export.
+- `scripts/score_cross_scale_sae_replication.py` - one-to-one adjacent-scale
+  functional matching and connected-chain axis-shuffle null.
 - `scripts/build_recruitment_vpd_audit_manifest.py` - verifies a clean pinned
   Rust backend and turns promoted SAE candidates plus discovery-only component
   selections into ranks 1/2/4/8/16 CSR audit jobs.
@@ -228,6 +237,8 @@ does not claim a 1T model run.
   classifier recovery and larger-model launch enforcement.
 - `reports/recruitment_sae_vpd_scoring_readiness.md` - synthetic validation and
   strict non-claim record for the recruitment family scorer and VPD queue.
+- `reports/cross_scale_sae_replication_readiness.md` - synthetic three-width
+  functional-chain recovery and feature-identity prohibition.
 - `reports/recruitment_vpd_rust_audit_readiness.md` - pinned grouped-rank Rust
   build, native/Python parity evidence, and remaining candidate-selection gate.
 - `reports/kimi_transcript_calibration_readiness.md` - corrected blinded

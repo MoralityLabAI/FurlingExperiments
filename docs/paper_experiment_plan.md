@@ -37,6 +37,8 @@ Planned paper experiment manifest only. Empirical claims require completed cappe
 
 - Qwen-0.8B relationship candidates survive all-turn, residual, categorical, and wording controls.
 - Qwen-4B reproduces the relationship-reference effect in at least one selected layer.
+- Cross-scale replication is reported as a controlled functional chain at matched
+  mixer type and normalized depth, never as cross-width decoder-feature identity.
 - Refusal-vs-recusal separation is measured on expanded balanced rows rather than the tiny seed probe.
 - At least one candidate has SAE enrichment, rank-k VPD audit support, and benign hook-test shift.
 - Self-reference remains a negative or provisional result unless it survives the same gates.

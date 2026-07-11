@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Cross-Scale SAE Replication Input Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["run_id", "models", "claim_boundary"],
+  "properties": {
+    "run_id": {"type": "string", "minLength": 1},
+    "models": {
+      "type": "array", "minItems": 3, "maxItems": 3,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["model_id", "scale_rank", "n_layers", "hidden_width", "family_axis_scores"],
+        "properties": {
+          "model_id": {"type": "string", "minLength": 1},
+          "scale_rank": {"enum": [0, 1, 2]},
+          "n_layers": {"type": "integer", "minimum": 2},
+          "hidden_width": {"type": "integer", "minimum": 1},
+          "family_axis_scores": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "claim_boundary": {"type": "string", "minLength": 80}
+  }
+}

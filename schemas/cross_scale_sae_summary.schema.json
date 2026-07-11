@@ -1,0 +1,90 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Cross-Scale SAE Functional Replication Summary",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "run_id", "status", "generated_at_utc", "model_count", "models", "pair_summaries",
+    "full_ladder_chain_count", "full_ladder_axis_shuffle_p", "full_ladder_axis_shuffle_q",
+    "permutations", "permutation_seed", "match_policy", "max_normalized_depth_gap",
+    "functional_replication_only", "cross_width_feature_identity_claim_allowed",
+    "claim_boundary", "input_sha256", "outputs"
+  ],
+  "properties": {
+    "run_id": {"type": "string", "minLength": 1},
+    "status": {"const": "completed"},
+    "generated_at_utc": {"type": "string", "minLength": 20},
+    "model_count": {"const": 3},
+    "models": {
+      "type": "array", "minItems": 3, "maxItems": 3,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": ["model_id", "scale_rank", "n_layers", "hidden_width", "eligible_candidate_count"],
+        "properties": {
+          "model_id": {"type": "string"},
+          "scale_rank": {"enum": [0, 1, 2]},
+          "n_layers": {"type": "integer", "minimum": 2},
+          "hidden_width": {"type": "integer", "minimum": 1},
+          "eligible_candidate_count": {"type": "integer", "minimum": 0}
+        }
+      }
+    },
+    "pair_summaries": {
+      "type": "array", "minItems": 2, "maxItems": 2,
+      "items": {
+        "type": "object", "additionalProperties": false,
+        "required": [
+          "source_scale_rank", "target_scale_rank", "source_candidate_count",
+          "target_candidate_count", "match_count", "axis_shuffle_p", "axis_shuffle_q"
+        ],
+        "properties": {
+          "source_scale_rank": {"enum": [0, 1]},
+          "target_scale_rank": {"enum": [1, 2]},
+          "source_candidate_count": {"type": "integer", "minimum": 0},
+          "target_candidate_count": {"type": "integer", "minimum": 0},
+          "match_count": {"type": "integer", "minimum": 0},
+          "axis_shuffle_p": {"type": "number", "minimum": 0, "maximum": 1},
+          "axis_shuffle_q": {"type": "number", "minimum": 0, "maximum": 1}
+        }
+      }
+    },
+    "full_ladder_chain_count": {"type": "integer", "minimum": 0},
+    "full_ladder_axis_shuffle_p": {"type": "number", "minimum": 0, "maximum": 1},
+    "full_ladder_axis_shuffle_q": {"type": "number", "minimum": 0, "maximum": 1},
+    "permutations": {"type": "integer", "minimum": 1},
+    "permutation_seed": {"type": "integer"},
+    "match_policy": {"const": "same_axis_direction_mixer_and_normalized_depth_greedy_one_to_one"},
+    "max_normalized_depth_gap": {"const": 0.1},
+    "functional_replication_only": {"const": true},
+    "cross_width_feature_identity_claim_allowed": {"const": false},
+    "claim_boundary": {"type": "string", "minLength": 80},
+    "input_sha256": {
+      "type": "object", "additionalProperties": false,
+      "required": ["manifest", "family_axis_scores"],
+      "properties": {
+        "manifest": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "family_axis_scores": {
+          "type": "array", "minItems": 3, "maxItems": 3,
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["model_id", "path", "sha256"],
+            "properties": {
+              "model_id": {"type": "string"},
+              "path": {"type": "string"},
+              "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+            }
+          }
+        }
+      }
+    },
+    "outputs": {
+      "type": "object", "additionalProperties": false,
+      "required": ["functional_pair_matches", "full_ladder_chains", "summary"],
+      "properties": {
+        "functional_pair_matches": {"type": "string"},
+        "full_ladder_chains": {"type": "string"},
+        "summary": {"type": "string"}
+      }
+    }
+  }
+}

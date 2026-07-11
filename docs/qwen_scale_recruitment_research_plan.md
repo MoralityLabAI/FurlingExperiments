@@ -208,6 +208,13 @@ Mechanistic collection proceeds in increasing-cost gates:
 
 Hybrid block type is an explicit covariate. Throughput runs use total-token-budget batching rather than fixed row count. Fused linear-attention kernels may improve margin and speed, but installation requires a parity smoke test; the Torch fallback remains a valid, slower path and is never silently mixed within a run.
 
+Cross-model comparison follows `docs/cross_scale_sae_replication_protocol.md`.
+It matches model-specific stable families only by controlled functional axis,
+effect direction, mixer type, and normalized layer depth. Different hidden-width
+decoder vectors are never called the same feature. A paper-level scale claim
+requires a connected 0.8B-to-2B-to-4B functional chain that survives the
+axis-label permutation null.
+
 ## Stage D: rank-k VPD bridge
 
 Use a clean pinned worktree of the Rust VPD repository and its many-rank audit path. Do not run decomposition from a dirty development checkout.
