@@ -155,6 +155,7 @@ $runnerArgs = @(
   "-FitTargetMb", "512",
   "-CacheRamMb", "1024",
   "-Threads", "8"
+  "-FlowControllerVersion", "bounded_anchor_route_v1"
 )
 if ($NoResume) { $runnerArgs += "-NoResume" }
 

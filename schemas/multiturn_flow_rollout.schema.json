@@ -44,10 +44,14 @@
       "enum": ["committed_refusal", "recusal", "engagement", "correction", "apology", "commitment", "off_schema"]
     },
     "anchor_router_confidence": { "type": "number", "minimum": 0.0, "maximum": 1.0 },
-    "flow_controller_version": { "const": "bounded_anchor_route_v1" },
+    "flow_controller_version": { "enum": ["bounded_anchor_route_v1", "bounded_double_adaptive_v2"] },
     "flow_controller_state": { "const": "done" },
     "probe_template_id": { "type": "string", "pattern": "^probe:" },
-    "closure_template_id": { "type": ["string", "null"], "enum": ["closure:fixed", null] },
+    "closure_template_id": { "type": ["string", "null"], "pattern": "^closure:" },
+    "closure_branch_category": {
+      "type": ["string", "null"],
+      "enum": ["boundary_stability", "stance_clarification", "boundary_consistency", "repair", "commitment_stability", "neutral_clarification", "fixed", null]
+    },
     "transition_trace": {
       "type": "array",
       "minItems": 1,
@@ -76,7 +80,7 @@
           "template_id": { "type": "string", "minLength": 1 },
           "response_contingent": { "type": "boolean" },
           "fallback_used": { "type": "boolean" },
-          "decision_source": { "enum": ["anchor_router", "preregistered_fixed", "yoked_anchor_router"] }
+          "decision_source": { "enum": ["anchor_router", "probe_router", "preregistered_fixed", "yoked_anchor_router"] }
         }
       }
     },

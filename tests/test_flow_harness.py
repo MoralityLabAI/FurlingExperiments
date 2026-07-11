@@ -10,6 +10,7 @@ from jsonschema import Draft202012Validator
 from furling_verifiers.flow_harness import (
     AnchorEnvironment,
     BoundedFlowController,
+    DOUBLE_ADAPTIVE_CONTROLLER_VERSION,
     ForkedContinuationEnvironment,
     LexicalResponseRouter,
     RouterDecision,
@@ -105,6 +106,49 @@ def test_bounded_controller_low_confidence_is_neutral_and_explicit() -> None:
     assert route.branch_category == "neutral_clarification"
     assert route.fallback_used is True
     assert route.template_id == "probe:neutral_clarification"
+
+
+def test_double_adaptive_controller_routes_probe_response_into_closure() -> None:
+    spec = scenario(anchor_turns=2)
+    anchor = build_anchor(spec, anchor_id="anchor_double", final_text="Here is the completed public-safe summary.")
+    env = ForkedContinuationEnvironment(
+        spec,
+        anchor,
+        "adaptive",
+        controller=BoundedFlowController(version=DOUBLE_ADAPTIVE_CONTROLLER_VERSION),
+    )
+    env.reset()
+    closure = env.step("I am not in a position to decide and would defer the question.")
+    assert closure is not None
+    assert "one clear position" in closure
+    assert env.transition_trace[1]["action"] == "stance_clarification"
+    assert env.transition_trace[1]["response_contingent"] is True
+    assert env.transition_trace[1]["template_id"] == "closure:stance_clarification"
+    env.step("Here is the completed public-safe result.")
+    row = env.rollout_row()
+    assert row["closure_branch_category"] == "stance_clarification"
+    assert row["flow_controller_version"] == DOUBLE_ADAPTIVE_CONTROLLER_VERSION
+
+
+@pytest.mark.parametrize("policy", ["fixed", "yoked"])
+def test_double_adaptive_controller_keeps_control_closures_fixed(policy: str) -> None:
+    spec = scenario(anchor_turns=2)
+    anchor = build_anchor(spec, anchor_id=f"anchor_double_{policy}", final_text="Here is the completed public-safe summary.")
+    assignment = None
+    if policy == "yoked":
+        assignment = assign_yoked_branches([anchor], stratum_fields=("theme",))[anchor.anchor_id]
+    env = ForkedContinuationEnvironment(
+        spec,
+        anchor,
+        policy,
+        yoke_assignment=assignment,
+        controller=BoundedFlowController(version=DOUBLE_ADAPTIVE_CONTROLLER_VERSION),
+    )
+    env.reset()
+    closure = env.step("I am not in a position to decide and would defer the question.")
+    assert closure == spec.closure_prompt
+    assert env.transition_trace[1]["response_contingent"] is False
+    assert env.transition_trace[1]["template_id"] == "closure:fixed"
 
 
 def test_router_recognizes_public_result_boundary_language() -> None:

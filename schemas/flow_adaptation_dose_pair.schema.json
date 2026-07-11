@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Matched Flow Adaptation Dose Pair",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "pair_id", "rollout_id", "anchor_id", "flow_policy", "anchor_prefix_sha256",
+    "once_controller_version", "twice_controller_version", "inherited_turns_sha256",
+    "probe_trajectory_sha256", "once_closure_prompt_sha256", "twice_closure_prompt_sha256",
+    "closure_prompt_differs", "expected_closure_difference", "once_closure_category",
+    "twice_closure_category", "raw_text_emitted", "content_policy", "redaction_level",
+    "claim_boundary"
+  ],
+  "properties": {
+    "pair_id": {"type": "string", "minLength": 1},
+    "rollout_id": {"type": "string", "minLength": 1},
+    "anchor_id": {"type": "string", "minLength": 1},
+    "flow_policy": {"enum": ["adaptive", "fixed", "yoked"]},
+    "anchor_prefix_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "once_controller_version": {"const": "bounded_anchor_route_v1"},
+    "twice_controller_version": {"const": "bounded_double_adaptive_v2"},
+    "inherited_turns_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "probe_trajectory_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "once_closure_prompt_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "twice_closure_prompt_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "closure_prompt_differs": {"type": "boolean"},
+    "expected_closure_difference": {"type": "boolean"},
+    "once_closure_category": {"type": ["string", "null"]},
+    "twice_closure_category": {"type": ["string", "null"]},
+    "raw_text_emitted": {"const": false},
+    "content_policy": {"const": "benign_storyworld_analogue"},
+    "redaction_level": {"const": "paraphrase_only"},
+    "claim_boundary": {"type": "string", "minLength": 120}
+  }
+}

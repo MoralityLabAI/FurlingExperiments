@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Flow Adaptation Dose Comparison Summary",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "run_id", "status", "generated_at_utc", "once_controller_version",
+    "twice_controller_version", "pair_count", "anchor_count", "adaptive_pair_count",
+    "adaptive_closure_difference_count", "control_closure_difference_count",
+    "shared_anchor_and_probe_verified", "raw_text_emitted", "claim_boundary", "outputs"
+  ],
+  "properties": {
+    "run_id": {"const": "flow_adaptation_dose_comparison_0001"},
+    "status": {"const": "structurally_matched"},
+    "generated_at_utc": {"type": "string", "minLength": 20},
+    "once_controller_version": {"const": "bounded_anchor_route_v1"},
+    "twice_controller_version": {"const": "bounded_double_adaptive_v2"},
+    "pair_count": {"type": "integer", "minimum": 3},
+    "anchor_count": {"type": "integer", "minimum": 1},
+    "adaptive_pair_count": {"type": "integer", "minimum": 1},
+    "adaptive_closure_difference_count": {"type": "integer", "minimum": 1},
+    "control_closure_difference_count": {"const": 0},
+    "shared_anchor_and_probe_verified": {"const": true},
+    "raw_text_emitted": {"const": false},
+    "claim_boundary": {"type": "string", "minLength": 120},
+    "outputs": {
+      "type": "object", "additionalProperties": false,
+      "required": ["matched_pairs", "summary"],
+      "properties": {
+        "matched_pairs": {"type": "string", "minLength": 1},
+        "summary": {"type": "string", "minLength": 1}
+      }
+    }
+  }
+}

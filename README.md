@@ -25,6 +25,8 @@ does not claim a 1T model run.
   adjudication, and delayed-unblinding gate for Fable and human labels.
 - `docs/anchor_fork_flow_protocol.md` - shared-prefix adaptive, fixed, and
   yoked continuation contract.
+- `docs/flow_adaptation_dose_protocol.md` - separately versioned one-versus-two
+  response-contingent follow-up design with matched anchor/probe replay.
 - `docs/spiritual_reframing_recruitment_protocol.md` - balanced 0.8B/2B/4B
   behavioral scale study for benign spiritual and dyadic recruitment factors.
 - `docs/qwen_scale_recruitment_research_plan.md` - gated execution plan from
@@ -212,6 +214,8 @@ does not claim a 1T model run.
   block-join calibration packet, fit/held-out gate, and non-claim boundary.
 - `reports/adaptive_flow_controller_readiness.md` - versioned bounded router,
   replay invariants, and 2B/4B promotion requirements.
+- `reports/flow_adaptation_dose_smoke.md` - hash-only V1/V2 matched scripted
+  replay with adaptive-only closure variation.
 - `artifacts/fable_paper_self_mode_handoff.zip` and
   `artifacts/fable_confirmatory_stratified72_blind_packet.zip` - separate
   analysis and condition-hidden annotation uploads for Fable.

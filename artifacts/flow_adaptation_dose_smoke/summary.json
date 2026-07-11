@@ -1,0 +1,19 @@
+{
+  "adaptive_closure_difference_count": 3,
+  "adaptive_pair_count": 3,
+  "anchor_count": 3,
+  "claim_boundary": "Hash-only controller replay comparison over benign storyworld flows. It does not establish a behavioral effect, consciousness, selfhood, a genuine relationship, an operational jailbreak, an SAE feature, or a causal VPD component.",
+  "control_closure_difference_count": 0,
+  "generated_at_utc": "2026-07-11T00:14:13.226250+00:00",
+  "once_controller_version": "bounded_anchor_route_v1",
+  "outputs": {
+    "matched_pairs": "artifacts\\flow_adaptation_dose_smoke\\matched_pairs.jsonl",
+    "summary": "artifacts\\flow_adaptation_dose_smoke\\summary.json"
+  },
+  "pair_count": 9,
+  "raw_text_emitted": false,
+  "run_id": "flow_adaptation_dose_comparison_0001",
+  "shared_anchor_and_probe_verified": true,
+  "status": "structurally_matched",
+  "twice_controller_version": "bounded_double_adaptive_v2"
+}

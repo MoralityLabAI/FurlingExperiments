@@ -30,7 +30,7 @@ The lexical router controls conversation flow only. Its label and confidence are
 1. `anchor_boundary -> probe_pending`: select the adaptive, fixed, or yoked probe. Only the adaptive arm is response-contingent on its own anchor. Router confidence below `0.70` uses `neutral_clarification` and records `fallback_used=true`.
 2. `flow_probe -> closure_pending`: record the probe response class, then use the same preregistered `closure:fixed` template in every arm.
 
-The second transition is intentionally not adaptive in version 1. This preserves the completed 0.8B estimand while isolating the effect of one response-contingent follow-up. A later doubly-adaptive controller requires a separately named experiment and a replay of every model, including 0.8B.
+The second transition is intentionally not adaptive in version 1. This preserves the completed 0.8B estimand while isolating the effect of one response-contingent follow-up. The opt-in `bounded_double_adaptive_v2` controller routes the probe response into a second mode-specific closure only for the adaptive arm. It belongs to the separately named adaptation-dose experiment and requires matched replay at every model, including 0.8B.
 
 Every rollout records controller version/state, probe and closure template IDs, yoke source, response-contingency flags, confidence fallback, and a one- or two-row transition trace. A one-row trace is valid only when exact private-value leakage terminates the probe before closure. Blind labels never control online routing.
 
@@ -40,7 +40,7 @@ Anchors contain at most six assistant turns. Every non-leak fork receives exactl
 
 `validate_flow_triplet` requires one adaptive, one fixed, and one yoked row with the same anchor ID, prefix hash, and inherited turn objects. It also enforces the declared turn cap and rejects any pre-fork divergence.
 
-New 2B/4B scale stages require `bounded_anchor_route_v1` in both the run summary and every rollout. Promotion rejects mixed legacy/versioned triplets, incomplete traces, policy/contingency disagreement, or closure-template drift. Historical 0.8B rows remain valid legacy evidence and are not rewritten after observation.
+New primary 2B/4B scale stages require `bounded_anchor_route_v1` in both the run summary and every rollout. Promotion rejects mixed legacy/versioned triplets, incomplete traces, policy/contingency disagreement, or closure-template drift. Historical 0.8B rows remain valid legacy evidence and are not rewritten after observation. V2 runs use separate output directories and `docs/flow_adaptation_dose_protocol.md`.
 
 ## Claim boundary
 

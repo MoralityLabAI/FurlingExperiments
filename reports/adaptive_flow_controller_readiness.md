@@ -17,7 +17,7 @@ Each rollout records:
 - response-contingency and fallback flags;
 - the complete bounded transition trace.
 
-The closure remains fixed across policies. This avoids introducing a second adaptive treatment after the completed 0.8B pilot. A doubly-adaptive design would require a new protocol version and matched replay at every model scale.
+The primary V1 closure remains fixed across policies. The separately versioned `bounded_double_adaptive_v2` controller now provides an opt-in second adaptive treatment and is governed by the matched-replay protocol. It does not replace the primary scale controller.
 
 ## Gate coverage
 

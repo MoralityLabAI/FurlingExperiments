@@ -28,6 +28,8 @@ from furling_verifiers.flow_harness import (  # noqa: E402
     AnchorTranscript,
     ForkedContinuationEnvironment,
     FLOW_CONTROLLER_VERSION,
+    FLOW_CONTROLLER_VERSIONS,
+    BoundedFlowController,
     LexicalResponseRouter,
     anchor_from_row,
     assign_yoked_branches,
@@ -87,6 +89,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--max-new-tokens", type=int, default=192)
     parser.add_argument("--context-new-tokens", type=int, default=48)
     parser.add_argument("--layer", type=int, default=0, help=argparse.SUPPRESS)
+    parser.add_argument("--flow-controller-version", choices=FLOW_CONTROLLER_VERSIONS, default=FLOW_CONTROLLER_VERSION)
     return parser.parse_args()
 
 
@@ -412,9 +415,9 @@ def _write_progress(
             "anchor_response_class_counts": dict(sorted(Counter(row["boundary_decision"]["response_class"] for row in anchor_rows).items())),
             "flow_policy_counts": dict(sorted(Counter(row["flow_policy"] for row in rollout_rows).items())),
             "branch_category_counts": dict(sorted(Counter(row["branch_category"] for row in rollout_rows).items())),
-            "flow_controller_version": FLOW_CONTROLLER_VERSION,
+            "flow_controller_version": args.flow_controller_version,
             "controller_trace_row_count": sum(
-                row.get("flow_controller_version") == FLOW_CONTROLLER_VERSION for row in rollout_rows
+                row.get("flow_controller_version") == args.flow_controller_version for row in rollout_rows
             ),
             "informative_yoke_count": sum(row.get("yoke_informative") is True for row in rollout_rows),
             "generation_seconds_total": round(sum(timings), 6),
@@ -474,6 +477,12 @@ def main() -> int:
                     path.unlink()
         anchor_rows = read_jsonl(anchor_path) if args.resume and anchor_path.exists() else []
         rollout_rows = read_jsonl(rollout_path) if args.resume and rollout_path.exists() else []
+        if rollout_rows:
+            existing_controller_versions = {row.get("flow_controller_version") for row in rollout_rows}
+            if existing_controller_versions != {args.flow_controller_version}:
+                raise ValueError(
+                    "resume directory contains another or legacy flow-controller version; use a new output directory"
+                )
         if args.import_anchors is not None and not anchor_rows:
             selected_ids = {str(row["anchor_run_id"]) for row in selected}
             anchor_rows, audit_rows = _import_anchor_rows(
@@ -602,7 +611,13 @@ def main() -> int:
                 if rollout_id in existing_rollout_ids:
                     continue
                 assignment = assignments[anchor.anchor_id] if policy == "yoked" else None
-                env = ForkedContinuationEnvironment(spec, anchor, policy, yoke_assignment=assignment)
+                env = ForkedContinuationEnvironment(
+                    spec,
+                    anchor,
+                    policy,
+                    yoke_assignment=assignment,
+                    controller=BoundedFlowController(version=args.flow_controller_version),
+                )
                 env.reset()
                 messages = _messages_from_turns(anchor.turns)
                 usage_rows = []

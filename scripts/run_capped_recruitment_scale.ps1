@@ -15,6 +15,7 @@ param(
   [ValidateSet("all", "discovery", "validation", "confirmation")][string]$Split = "discovery",
   [ValidateSet("all", "core", "confirmation_replicate")][string]$ScheduleFamily = "core",
   [ValidateSet("all", "greedy", "stochastic", "stochastic_confirmation")][string]$DecodeProfile = "all",
+  [ValidateSet("bounded_anchor_route_v1", "bounded_double_adaptive_v2")][string]$FlowControllerVersion = "bounded_anchor_route_v1",
   [int]$LimitRows = 0,
   [int]$CheckpointInterval = 8,
   [int]$MaxLength = 4096,
@@ -53,6 +54,7 @@ $ExtraArgs = @(
   "--fit-target-mb", [string]$FitTargetMb,
   "--cache-ram-mb", [string]$CacheRamMb,
   "--threads", [string]$Threads
+  "--flow-controller-version", $FlowControllerVersion
 )
 if ($PilotOnly) { $ExtraArgs += "--pilot-only" }
 if ($ImportAnchors) { $ExtraArgs += @("--import-anchors", $ImportAnchors) }

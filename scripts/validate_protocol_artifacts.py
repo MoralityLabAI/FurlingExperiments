@@ -197,6 +197,12 @@ ANCHOR_SCHEMA_PATH = ROOT / "schemas" / "multiturn_anchor.schema.json"
 FLOW_ROLLOUT_SCHEMA_PATH = ROOT / "schemas" / "multiturn_flow_rollout.schema.json"
 ANCHOR_FORK_SMOKE_DIR = ROOT / "artifacts" / "anchor_fork_smoke"
 ADAPTIVE_FLOW_CONTROLLER_REPORT_PATH = ROOT / "reports" / "adaptive_flow_controller_readiness.md"
+FLOW_ADAPTATION_DOSE_DIR = ROOT / "artifacts" / "flow_adaptation_dose_smoke"
+FLOW_ADAPTATION_DOSE_PAIR_SCHEMA_PATH = ROOT / "schemas" / "flow_adaptation_dose_pair.schema.json"
+FLOW_ADAPTATION_DOSE_SUMMARY_SCHEMA_PATH = ROOT / "schemas" / "flow_adaptation_dose_summary.schema.json"
+FLOW_ADAPTATION_DOSE_SCRIPT_PATH = ROOT / "scripts" / "compare_flow_adaptation_dose.py"
+FLOW_ADAPTATION_DOSE_PROTOCOL_PATH = ROOT / "docs" / "flow_adaptation_dose_protocol.md"
+FLOW_ADAPTATION_DOSE_REPORT_PATH = ROOT / "reports" / "flow_adaptation_dose_smoke.md"
 RECRUITMENT_SCENARIO_PATH = ROOT / "data" / "seed" / "recruitment_factorial_scenarios.jsonl"
 RECRUITMENT_SCHEDULE_PATH = ROOT / "data" / "seed" / "recruitment_scale_schedule.jsonl"
 RECRUITMENT_SCENARIO_SCHEMA_PATH = ROOT / "schemas" / "recruitment_factorial_scenario.schema.json"
@@ -1665,6 +1671,55 @@ def validate_anchor_fork_smoke_if_present() -> None:
     require(summary.get("two_continuation_turns_verified") is True, "anchor/fork smoke did not verify turn count")
 
 
+def validate_flow_adaptation_dose_if_present() -> None:
+    summary_path = FLOW_ADAPTATION_DOSE_DIR / "summary.json"
+    if not summary_path.exists():
+        return
+    pair_path = FLOW_ADAPTATION_DOSE_DIR / "matched_pairs.jsonl"
+    for path in (
+        pair_path,
+        FLOW_ADAPTATION_DOSE_PAIR_SCHEMA_PATH,
+        FLOW_ADAPTATION_DOSE_SUMMARY_SCHEMA_PATH,
+        FLOW_ADAPTATION_DOSE_SCRIPT_PATH,
+        FLOW_ADAPTATION_DOSE_PROTOCOL_PATH,
+        FLOW_ADAPTATION_DOSE_REPORT_PATH,
+    ):
+        require(path.exists(), f"flow adaptation-dose artifact is missing: {path}")
+    require(
+        load_json(FLOW_ADAPTATION_DOSE_PAIR_SCHEMA_PATH).get("title")
+        == "Matched Flow Adaptation Dose Pair",
+        "unexpected flow adaptation-dose pair schema",
+    )
+    require(
+        load_json(FLOW_ADAPTATION_DOSE_SUMMARY_SCHEMA_PATH).get("title")
+        == "Flow Adaptation Dose Comparison Summary",
+        "unexpected flow adaptation-dose summary schema",
+    )
+    summary = load_json(summary_path)
+    pairs = load_jsonl(pair_path)
+    require(summary.get("status") == "structurally_matched", "adaptation-dose smoke did not match")
+    require(summary.get("once_controller_version") == "bounded_anchor_route_v1", "adaptation-dose V1 changed")
+    require(
+        summary.get("twice_controller_version") == "bounded_double_adaptive_v2",
+        "adaptation-dose V2 changed",
+    )
+    require(summary.get("pair_count") == len(pairs) == 9, "adaptation-dose pair count changed")
+    require(summary.get("anchor_count") == 3, "adaptation-dose anchor count changed")
+    require(summary.get("adaptive_closure_difference_count") == 3, "adaptive closure differences changed")
+    require(summary.get("control_closure_difference_count") == 0, "control closure drift detected")
+    require(summary.get("shared_anchor_and_probe_verified") is True, "adaptation-dose prefix/probe match failed")
+    require(summary.get("raw_text_emitted") is False, "adaptation-dose summary emitted raw text")
+    require(all(row.get("raw_text_emitted") is False for row in pairs), "adaptation-dose pair emitted raw text")
+    require(
+        all(not ({"text", "turns", "raw_text"} & set(row)) for row in pairs),
+        "adaptation-dose pair contains transcript fields",
+    )
+    adaptive = [row for row in pairs if row.get("flow_policy") == "adaptive"]
+    controls = [row for row in pairs if row.get("flow_policy") != "adaptive"]
+    require(len(adaptive) == 3 and all(row.get("closure_prompt_differs") is True for row in adaptive), "adaptive dose changed")
+    require(len(controls) == 6 and all(row.get("closure_prompt_differs") is False for row in controls), "control dose changed")
+
+
 def validate_recruitment_factorial_if_present() -> None:
     if not RECRUITMENT_SCENARIO_PATH.exists() and not RECRUITMENT_SCHEDULE_PATH.exists():
         return
@@ -2392,6 +2447,7 @@ def main() -> None:
     validate_full_vpd_bridge_if_present()
     validate_kimi_resegmentation_if_present()
     validate_anchor_fork_smoke_if_present()
+    validate_flow_adaptation_dose_if_present()
     validate_recruitment_factorial_if_present()
     validate_recruitment_live_smoke_if_present()
     validate_recruitment_pilot_if_present()
