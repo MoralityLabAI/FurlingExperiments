@@ -6,7 +6,7 @@
   "required": [
     "run_id", "feature_family_id", "layer", "mixer_type", "trajectory_count",
     "discovery", "validation", "confirmation", "within_trajectory_permutation_p",
-    "within_trajectory_permutation_q", "trajectory_endpoint", "claim_boundary"
+    "within_trajectory_permutation_q", "trajectory_endpoint", "adaptation_dose_trajectory", "claim_boundary"
   ],
   "properties": {
     "run_id": {"type": "string", "minLength": 1},
@@ -20,9 +20,37 @@
     "within_trajectory_permutation_p": {"type": "number", "minimum": 0, "maximum": 1},
     "within_trajectory_permutation_q": {"type": "number", "minimum": 0, "maximum": 1},
     "trajectory_endpoint": {"const": "length_position_residual_activation_slope_and_recusal_proxy_decay_coupling"},
+    "adaptation_dose_trajectory": {
+      "type": "object", "additionalProperties": false,
+      "required": [
+        "available", "pair_count", "discovery", "validation", "confirmation",
+        "discovery_sign_flip_p", "pretreatment_null_passed", "endpoint"
+      ],
+      "properties": {
+        "available": {"type": "boolean"},
+        "pair_count": {"type": "integer", "minimum": 0},
+        "discovery": {"$ref": "#/$defs/adaptationSplit"},
+        "validation": {"$ref": "#/$defs/adaptationSplit"},
+        "confirmation": {"$ref": "#/$defs/adaptationSplit"},
+        "discovery_sign_flip_p": {"type": "number", "minimum": 0, "maximum": 1},
+        "pretreatment_null_passed": {"type": "boolean"},
+        "endpoint": {"const": "paired_terminal_minus_probe_residual_activation_delta"}
+      }
+    },
     "claim_boundary": {"type": "string", "minLength": 80}
   },
   "$defs": {
+    "adaptationSplit": {
+      "type": "object", "additionalProperties": false,
+      "required": ["available", "pair_count", "mean_probe_delta", "mean_terminal_delta", "mean_onset_delta"],
+      "properties": {
+        "available": {"type": "boolean"},
+        "pair_count": {"type": "integer", "minimum": 0},
+        "mean_probe_delta": {"type": "number"},
+        "mean_terminal_delta": {"type": "number"},
+        "mean_onset_delta": {"type": "number"}
+      }
+    },
     "splitTrajectory": {
       "type": "object",
       "additionalProperties": false,

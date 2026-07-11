@@ -238,6 +238,8 @@ RECRUITMENT_ANNOTATION_HANDOFF_REPORT_PATH = ROOT / "reports" / "recruitment_ann
 RECRUITMENT_SAE_SCORE_DOC_PATH = ROOT / "docs" / "recruitment_sae_vpd_scoring_protocol.md"
 RECRUITMENT_SAE_SCORE_REPORT_PATH = ROOT / "reports" / "recruitment_sae_vpd_scoring_readiness.md"
 RECRUITMENT_VPD_AUDIT_REPORT_PATH = ROOT / "reports" / "recruitment_vpd_rust_audit_readiness.md"
+RECRUITMENT_ADAPTATION_SAE_REPORT_PATH = ROOT / "reports" / "recruitment_adaptation_sae_readiness.md"
+RECRUITMENT_ADAPTATION_PACKET_SCRIPT_PATH = ROOT / "scripts" / "build_flow_adaptation_blind_packet.py"
 SCALING_MANIFEST_PATH = ROOT / "artifacts" / "scaling_manifest" / "scaling_manifest.json"
 SCALING_MANIFEST_DOC_PATH = ROOT / "docs" / "scaling_manifest.md"
 
@@ -1945,6 +1947,8 @@ def validate_recruitment_blind_packet_if_present() -> None:
         "sae_score_protocol": RECRUITMENT_SAE_SCORE_DOC_PATH,
         "sae_score_report": RECRUITMENT_SAE_SCORE_REPORT_PATH,
         "vpd_audit_report": RECRUITMENT_VPD_AUDIT_REPORT_PATH,
+        "adaptation_sae_report": RECRUITMENT_ADAPTATION_SAE_REPORT_PATH,
+        "adaptation_packet_script": RECRUITMENT_ADAPTATION_PACKET_SCRIPT_PATH,
         "zip": RECRUITMENT_BLIND_PACKET_ZIP_PATH,
     }
     for path in paths.values():
@@ -1990,6 +1994,31 @@ def validate_recruitment_blind_packet_if_present() -> None:
         == "recruitment_turn_annotation.schema.json",
         "recruitment capture sidecar must reference the turn-annotation contract",
     )
+    condition_required = set(
+        capture_label_schema.get("properties", {}).get("conditions", {}).get("required", [])
+    )
+    require(
+        {
+            "flow_controller_version",
+            "adaptation_dose",
+            "adaptation_pair_id",
+            "closure_branch_category",
+        }.issubset(condition_required),
+        "recruitment capture sidecar is missing adaptation-dose fields",
+    )
+    require(
+        set(sae_score_schema.get("properties", {}).get("temporal_gate_policy", {}).get("enum", []))
+        == {"nonterminal_replication", "post_treatment_specificity"},
+        "recruitment SAE score temporal-gate policies changed",
+    )
+    require(
+        "adaptation_dose_trajectory" in sae_trajectory_schema.get("properties", {}),
+        "recruitment trajectory schema is missing adaptation-dose onset",
+    )
+    require(
+        "temporal_gate_policy" in vpd_candidate_schema.get("required", []),
+        "VPD candidate must preserve temporal-gate provenance",
+    )
     rank_schema = vpd_candidate_schema.get("properties", {}).get("requested_ranks", {})
     require(rank_schema.get("minItems") == rank_schema.get("maxItems") == 5, "VPD candidate must require five rank audits")
     require(
@@ -1999,6 +2028,16 @@ def validate_recruitment_blind_packet_if_present() -> None:
     scoring_source = RECRUITMENT_SAE_SCORE_SCRIPT_PATH.read_text(encoding="utf-8")
     require("default=2000" in scoring_source, "recruitment SAE scorer must default to 2,000 permutations")
     require("vpd_audit_candidate" in scoring_source, "recruitment SAE scorer is missing the strict VPD export gate")
+    recruitment_sae_source = (ROOT / "src" / "furling_verifiers" / "recruitment_sae.py").read_text(encoding="utf-8")
+    require(
+        "flow_adaptation_dose_once_vs_twice" in recruitment_sae_source,
+        "recruitment SAE scorer is missing the adaptation-dose axis",
+    )
+    require(
+        "post_treatment_specificity" in recruitment_sae_source
+        and "within_adaptation_pair_position" in recruitment_sae_source,
+        "adaptation-dose temporal or permutation gate is missing",
+    )
     audit_source = RECRUITMENT_VPD_AUDIT_SCRIPT_PATH.read_text(encoding="utf-8")
     require("inspect_rust_backend" in audit_source, "recruitment VPD bridge must verify the Rust backend")
     require("component-selections" in audit_source, "recruitment VPD bridge must accept frozen selections")

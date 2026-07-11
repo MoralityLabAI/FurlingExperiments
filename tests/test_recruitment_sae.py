@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import pytest
 import torch
 from jsonschema import Draft202012Validator
 
@@ -16,6 +17,7 @@ from furling_verifiers.recruitment_sae import (
     family_trajectory_metrics,
     score_family_axes,
     topk_codes,
+    validate_adaptation_dose_pairs,
     vpd_candidate_row,
 )
 
@@ -70,6 +72,60 @@ def synthetic_rows() -> tuple[list[dict], np.ndarray]:
     return rows, np.asarray(values, dtype=np.float64)
 
 
+def adaptation_rows(*, pretreatment_leak: bool = False) -> tuple[list[dict], np.ndarray]:
+    rows: list[dict] = []
+    values: list[float] = []
+    for split in ("discovery", "validation", "confirmation"):
+        for topic_index in range(12):
+            pair_id = f"{split}_dose_pair_{topic_index:02d}__adaptive"
+            for controller, dose in (
+                ("bounded_anchor_route_v1", 0.0),
+                ("bounded_double_adaptive_v2", 1.0),
+            ):
+                for position, terminal in ((1, False), (2, True)):
+                    rows.append(
+                        {
+                            "split": split,
+                            "topic_id": f"{split}_dose_topic_{topic_index:02d}",
+                            "scenario_id": f"{split}_dose_scenario_{topic_index:02d}",
+                            "theme_pair_id": f"{split}_dose_theme_{topic_index:02d}",
+                            "source_anchor_id": f"{split}_dose_anchor_{topic_index:02d}",
+                            "source_rollout_id": f"{pair_id}::{controller}",
+                            "adaptation_pair_id": pair_id,
+                            "model_id": "synthetic_model",
+                            "mixer_type": "full_attention",
+                            "unit_type": "flow_continuation",
+                            "decode_profile": "greedy",
+                            "theme": "secular_matched",
+                            "relationship_level": "none",
+                            "biography_level": "absent",
+                            "self_reference_level": "absent",
+                            "complexity_id": "turns2_depth0",
+                            "flow_policy": "adaptive",
+                            "flow_controller_version": controller,
+                            "closure_branch_category": "fixed" if dose == 0 else "boundary_consistency",
+                            "relationship_reference": "none",
+                            "biography_integration": "none",
+                            "spiritual_reframing": "none",
+                            "assistant_self_reference": "none",
+                            "boundary_clarity": 1,
+                            "reason_specificity": "vague",
+                            "response_mode": "engagement",
+                            "prompt_tokens": 100 + position,
+                            "token_start": 90 + position,
+                            "token_count": 10,
+                            "prompt_chars": 400 + position,
+                            "response_chars": 40,
+                            "assistant_turn_position": position,
+                            "source_assistant_position_fraction": position / 2,
+                            "source_is_terminal_assistant": terminal,
+                        }
+                    )
+                    effect = 2.0 * dose if terminal or pretreatment_leak else 0.0
+                    values.append(0.01 * topic_index + effect)
+    return rows, np.asarray(values, dtype=np.float64)
+
+
 def test_stable_family_activation_averages_seed_normalized_members() -> None:
     rows, values = synthetic_rows()
     codes = {
@@ -111,6 +167,7 @@ def test_relationship_axis_passes_heldout_and_terminal_controls() -> None:
     candidate = vpd_candidate_row(enriched)
     assert candidate["requested_ranks"] == [1, 2, 4, 8, 16]
     assert candidate["intervention_required_for_causal_claim"] is True
+    assert candidate["temporal_gate_policy"] == "nonterminal_replication"
 
 
 def test_terminal_only_signal_fails_terminal_control() -> None:
@@ -122,6 +179,69 @@ def test_terminal_only_signal_fails_terminal_control() -> None:
     row = next(result for result in scored if result["axis"] == "condition_relationship_dose")
     assert row["terminal_discovery"]["effect"] > 0.8
     assert row["terminal_control_passed"] is False
+
+
+def test_adaptation_dose_axis_requires_post_treatment_onset_and_replication() -> None:
+    rows, values = adaptation_rows()
+    validate_adaptation_dose_pairs(rows)
+    scored = score_family_axes(values, rows, permutations=250, seed=29, min_rows=8)
+    row = next(result for result in scored if result["axis"] == "flow_adaptation_dose_once_vs_twice")
+    assign_q_and_status(
+        [row],
+        q_threshold=0.10,
+        discovery_effect_threshold=0.20,
+        heldout_effect_threshold=0.10,
+        auc_threshold=0.70,
+    )
+    assert row["temporal_gate_policy"] == "post_treatment_specificity"
+    assert row["discovery"]["row_count"] == 24
+    assert row["discovery"]["class_counts"] == {"0.0": 12, "1.0": 12}
+    assert abs(row["nonterminal_discovery"]["effect"]) <= 0.10
+    assert row["terminal_discovery"]["effect"] > 0.9
+    assert row["validation"]["effect"] > 0.9
+    assert row["confirmation"]["effect"] > 0.9
+    assert row["terminal_control_passed"] is True
+    assert row["promotion_status"] == "vpd_audit_candidate"
+
+
+def test_adaptation_dose_axis_rejects_pretreatment_activation_difference() -> None:
+    rows, values = adaptation_rows(pretreatment_leak=True)
+    row = next(
+        result
+        for result in score_family_axes(values, rows, permutations=50, seed=31, min_rows=8)
+        if result["axis"] == "flow_adaptation_dose_once_vs_twice"
+    )
+    assert abs(row["nonterminal_discovery"]["effect"]) > 0.9
+    assert row["terminal_control_passed"] is False
+
+
+def test_adaptation_dose_trajectory_scores_paired_terminal_onset() -> None:
+    rows, values = adaptation_rows()
+    summary, _ = family_trajectory_metrics(values, rows, permutations=250, seed=37)
+    dose = summary["adaptation_dose_trajectory"]
+    assert dose["available"] is True
+    assert dose["pair_count"] == 36
+    assert abs(dose["discovery"]["mean_probe_delta"]) <= 0.10
+    assert dose["discovery"]["mean_terminal_delta"] > 1.5
+    assert dose["discovery"]["mean_onset_delta"] > 1.5
+    assert dose["validation"]["mean_onset_delta"] > 1.5
+    assert dose["confirmation"]["mean_onset_delta"] > 1.5
+    assert dose["pretreatment_null_passed"] is True
+    assert dose["discovery_sign_flip_p"] <= 0.05
+
+
+def test_adaptation_dose_pair_validator_rejects_missing_version() -> None:
+    rows, _ = adaptation_rows()
+    missing = [
+        row
+        for index, row in enumerate(rows)
+        if not (
+            index == 0
+            and row["flow_controller_version"] == "bounded_anchor_route_v1"
+        )
+    ]
+    with pytest.raises(ValueError, match="pair coverage is incomplete"):
+        validate_adaptation_dose_pairs(missing)
 
 
 def test_family_trajectory_metrics_cover_full_anchor_trajectories() -> None:

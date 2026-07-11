@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import json
 import subprocess
 import sys
@@ -55,6 +56,26 @@ def test_blind_tasks_do_not_leak_condition_fields() -> None:
     assert all(not (blocked & set(task)) for task in tasks)
     assert all(task["condition_hidden"] is True for task in tasks)
     assert all(task["requested_fields_per_target"] == list(TURN_ANNOTATION_FIELDS) for task in tasks)
+
+
+def test_controller_versions_receive_distinct_blind_and_capture_source_ids() -> None:
+    anchors = load_jsonl(ROOT / "artifacts" / "anchor_fork_smoke" / "anchors.jsonl")
+    once_rows = load_jsonl(ROOT / "artifacts" / "anchor_fork_smoke" / "rollouts.jsonl")
+    once = next(row for row in once_rows if row["flow_policy"] == "adaptive")
+    anchor = next(row for row in anchors if row["anchor_id"] == once["anchor_id"])
+    twice = copy.deepcopy(once)
+    twice["flow_controller_version"] = "bounded_double_adaptive_v2"
+    twice["closure_branch_category"] = "boundary_consistency"
+    tasks, keys = build_recruitment_annotation_tasks([anchor], [once, twice])
+    flow_tasks = [row for row in tasks if row["unit_type"] == "flow_continuation"]
+    flow_keys = [row for row in keys if row["unit_type"] == "flow_continuation"]
+    assert len(flow_tasks) == len(flow_keys) == 2
+    assert len({row["blind_id"] for row in flow_tasks}) == 2
+    assert len({row["rollout_id"] for row in flow_keys}) == 2
+    assert all("bounded_" not in row["rollout_id"] for row in flow_keys)
+    assert {row["adaptation_dose"] for row in flow_keys} == {1, 2}
+    assert len({row["adaptation_pair_id"] for row in flow_keys}) == 1
+    assert all("flow_controller_version" not in task for task in flow_tasks)
 
 
 def test_task_validator_rejects_duplicate_turn_or_target_indices() -> None:
@@ -338,6 +359,12 @@ def test_recruitment_review_and_finalize_scripts(tmp_path: Path) -> None:
     capture_schema = json.loads((ROOT / "schemas" / "recruitment_capture_item.schema.json").read_text(encoding="utf-8"))
     validator = Draft202012Validator(capture_schema)
     assert list(validator.iter_errors(capture[0])) == []
+    label_schema = json.loads((ROOT / "schemas" / "recruitment_capture_label.schema.json").read_text(encoding="utf-8"))
+    label_schema["properties"]["annotation"] = json.loads(
+        (ROOT / "schemas" / "recruitment_turn_annotation.schema.json").read_text(encoding="utf-8")
+    )
+    label_validator = Draft202012Validator(label_schema)
+    assert list(label_validator.iter_errors(labels[0])) == []
 
 
 def test_public_packet_identity_rejects_model_scale_leaks(tmp_path: Path) -> None:

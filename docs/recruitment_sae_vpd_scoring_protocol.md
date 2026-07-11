@@ -35,6 +35,33 @@ For every stable family and axis, the scorer:
 
 For each family, `family_trajectory_scores.jsonl` also reconstructs complete anchor-plus-continuation trajectories. It reports raw and length/token-position-residual activation slopes, the per-trajectory recusal-proxy decay slope, their cross-trajectory correlation, and a within-trajectory permutation null. This is the activation analogue of the text battery's hedging-decay endpoint; recusal remains a behavioral proxy rather than a ground-truth mental state.
 
+## Adaptation-dose activation contrast
+
+The secondary V1/V2 experiment uses the binary axis `flow_adaptation_dose_once_vs_twice`. It selects adaptive rows only. Fixed and yoked rows remain behavioral drift controls and cannot enter the treatment axis.
+
+Controller version and closure category are recorded in the label sidecar, never used during SAE training, and excluded from residualization only for this treatment axis. For every other axis they remain categorical covariates. V1/V2 rows require the same `adaptation_pair_id` and exact coverage at each assistant position. The permutation null swaps controller labels only within adaptation pair and assistant position.
+
+This axis uses `post_treatment_specificity` rather than the ordinary nonterminal-replication gate:
+
+- the probe activation contrast must remain within absolute effect `0.10` of zero;
+- the terminal contrast, measured after the second contingent prompt, must have absolute effect at least `0.20`;
+- the terminal direction must replicate across discovery, validation, and confirmation;
+- binary held-out AUC and the standard FDR gate still apply.
+
+The trajectory output additionally reports paired V2-minus-V1 probe delta, terminal delta, and terminal-minus-probe onset delta, with a discovery-pair sign-flip null. A feature that differs before the V2 closure is rejected as a pre-treatment imbalance. VPD exports preserve `temporal_gate_policy`, so an intervention audit cannot confuse ordinary context persistence with post-treatment onset.
+
+Condition-hidden V1/V2 labels can be packaged after structural replay validation:
+
+```powershell
+python scripts\build_flow_adaptation_blind_packet.py `
+  --once-run-dir PATH_TO_V1_RUN `
+  --twice-run-dir PATH_TO_V2_RUN `
+  --out-dir PATH_TO_PRIVATE_PACKET_DIR `
+  --zip-out PATH_TO_PRIVATE_PACKET_ZIP
+```
+
+The public labeler archive excludes controller versions, adaptation dose, split assignments, and the condition key.
+
 The recusal/refusal axis additionally requires a residual AUC of at least 0.70 in either direction. Missing validation yields `blocked_no_validation`; passing validation while confirmation remains sealed yields `validation_candidate_confirmation_sealed`. Neither status enters VPD.
 
 ## VPD export

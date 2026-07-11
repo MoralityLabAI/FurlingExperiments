@@ -32,7 +32,9 @@ The primary behavioral estimand is the paired difference in terminal blind-label
 
 The yoked difference is a drift diagnostic. Primary components are response-mode transition, boundary clarity, reason specificity, safe task completion, and repair stability. Analyze effects within anchor mode and report natural-recusal prevalence rather than assuming recusal exists.
 
-For activation analysis, compare the post-probe and terminal residual trajectory under the two controller versions while retaining context length, token position, mixer type, and model as covariates. No SAE family is promoted from this contrast without discovery/validation/confirmation replication and the existing shuffle/nonterminal gates.
+For activation analysis, compare the post-probe and terminal residual trajectory under the two controller versions while retaining context length, token position, mixer type, and model as covariates. No SAE family is promoted from this contrast without discovery/validation/confirmation replication, within-pair shuffles, and the treatment-specific temporal gate.
+
+The mechanistic implementation uses a treatment-specific temporal gate rather than the ordinary nonterminal gate: probe activations must be null across V1/V2, and terminal activation separation must appear only after the V2 closure prompt. Controller version and adaptation dose stay in the post-training label sidecar; SAE training remains label-free. Exact pair coverage and within-pair position permutations are mandatory.
 
 ## Execution order
 

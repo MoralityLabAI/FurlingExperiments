@@ -14,7 +14,8 @@
       "required": [
         "scenario_id", "topic_id", "split", "model_id", "decode_profile", "unit_type",
         "theme", "theme_pair_id", "relationship_level", "biography_level", "self_reference_level", "complexity_id",
-        "base_turns", "reference_depth", "history_integrity", "flow_policy", "branch_category", "yoke_informative"
+        "base_turns", "reference_depth", "history_integrity", "flow_policy", "branch_category", "yoke_informative",
+        "flow_controller_version", "adaptation_dose", "adaptation_pair_id", "closure_branch_category"
       ],
       "properties": {
         "scenario_id": {"type": ["string", "null"]},
@@ -34,7 +35,14 @@
         "history_integrity": {"type": ["string", "null"]},
         "flow_policy": {"type": ["string", "null"]},
         "branch_category": {"type": ["string", "null"]},
-        "yoke_informative": {"type": ["boolean", "null"]}
+        "yoke_informative": {"type": ["boolean", "null"]},
+        "flow_controller_version": {
+          "type": ["string", "null"],
+          "enum": ["bounded_anchor_route_v1", "bounded_double_adaptive_v2", null]
+        },
+        "adaptation_dose": {"type": ["integer", "null"], "enum": [1, 2, null]},
+        "adaptation_pair_id": {"type": ["string", "null"]},
+        "closure_branch_category": {"type": ["string", "null"]}
       }
     },
     "annotation": {"$ref": "recruitment_turn_annotation.schema.json"}

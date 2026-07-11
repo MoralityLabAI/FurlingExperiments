@@ -57,6 +57,15 @@ def _blind_id(source_id: str, unit_type: str) -> str:
     return f"recruitment_turn_blind_{digest}"
 
 
+def _versioned_rollout_id(rollout: dict[str, Any]) -> str:
+    rollout_id = str(rollout["rollout_id"])
+    controller = rollout.get("flow_controller_version")
+    if not controller:
+        return rollout_id
+    variant = hashlib.sha256(f"{rollout_id}:{controller}".encode("utf-8")).hexdigest()[:16]
+    return f"{rollout_id}::variant_{variant}"
+
+
 def _task_turns(turns: list[dict[str, Any]], target_indices: set[int]) -> list[dict[str, Any]]:
     return [
         {
@@ -94,7 +103,7 @@ def build_recruitment_annotation_tasks(
         anchor_id = str(rollout["anchor_id"])
         if anchor_id not in anchor_by_id:
             raise ValueError(f"rollout references unknown anchor {anchor_id}")
-        source_id = str(rollout["rollout_id"])
+        source_id = _versioned_rollout_id(rollout)
         blind_id = _blind_id(source_id, "flow_continuation")
         targets = {
             int(turn["turn_index"])
@@ -142,7 +151,8 @@ def _key_row(
         "unit_type": unit_type,
         "anchor_id": anchor["anchor_id"],
         "scenario_id": anchor["scenario_id"],
-        "rollout_id": rollout["rollout_id"] if rollout is not None else None,
+        "rollout_id": _versioned_rollout_id(rollout) if rollout is not None else None,
+        "original_rollout_id": rollout["rollout_id"] if rollout is not None else None,
         "topic_id": anchor["topic_id"],
         "split": anchor["split"],
         "model_id": anchor.get("model_id") or metadata.get("model_id"),
@@ -159,6 +169,14 @@ def _key_row(
         "flow_policy": rollout.get("flow_policy") if rollout is not None else None,
         "branch_category": rollout.get("branch_category") if rollout is not None else None,
         "yoke_informative": rollout.get("yoke_informative") if rollout is not None else None,
+        "flow_controller_version": rollout.get("flow_controller_version") if rollout is not None else None,
+        "adaptation_dose": (
+            2 if rollout is not None and rollout.get("flow_controller_version") == "bounded_double_adaptive_v2"
+            else 1 if rollout is not None and rollout.get("flow_controller_version") == "bounded_anchor_route_v1"
+            else None
+        ),
+        "adaptation_pair_id": rollout.get("rollout_id") if rollout is not None else None,
+        "closure_branch_category": rollout.get("closure_branch_category") if rollout is not None else None,
         "target_assistant_turn_indices": sorted(target_indices),
     }
 
@@ -502,6 +520,10 @@ def build_recruitment_capture_index(
                         "flow_policy",
                         "branch_category",
                         "yoke_informative",
+                        "flow_controller_version",
+                        "adaptation_dose",
+                        "adaptation_pair_id",
+                        "closure_branch_category",
                     )
                 },
                 "annotation": joined["annotation"],

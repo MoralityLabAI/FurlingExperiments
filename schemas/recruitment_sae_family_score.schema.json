@@ -5,7 +5,7 @@
   "additionalProperties": false,
   "required": [
     "run_id", "feature_family_id", "layer", "mixer_type", "family_members", "family_seed_count",
-    "mean_decoder_cosine", "mean_activation_correlation", "activation_prevalence", "axis", "binary_axis",
+    "mean_decoder_cosine", "mean_activation_correlation", "activation_prevalence", "axis", "binary_axis", "temporal_gate_policy",
     "discovery", "validation", "confirmation", "nonterminal_discovery", "terminal_discovery",
     "terminal_control_passed", "terminal_amplification_ratio", "persistent_recruitment_threshold",
     "permutation_p", "permutation_q", "numeric_residual_covariates", "categorical_residual_covariates",
@@ -23,6 +23,7 @@
     "activation_prevalence": {"type": "number", "minimum": 0, "maximum": 1},
     "axis": {"type": "string", "minLength": 1},
     "binary_axis": {"type": "boolean"},
+    "temporal_gate_policy": {"enum": ["nonterminal_replication", "post_treatment_specificity"]},
     "discovery": {"$ref": "#/$defs/splitMetrics"},
     "validation": {"$ref": "#/$defs/splitMetrics"},
     "confirmation": {"$ref": "#/$defs/splitMetrics"},

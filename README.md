@@ -140,6 +140,8 @@ does not claim a 1T model run.
 - `scripts/build_recruitment_vpd_audit_manifest.py` - verifies a clean pinned
   Rust backend and turns promoted SAE candidates plus discovery-only component
   selections into ranks 1/2/4/8/16 CSR audit jobs.
+- `scripts/build_flow_adaptation_blind_packet.py` - condition-hidden V1/V2
+  annotation packet with controller versions and pair keys withheld.
 - `scripts/run_ladder_trajectory_capture.py` - per-turn layer-23 residual
   capture over cumulative ladder context (Qwen3.5-0.8B).
 - `scripts/run_mode_capture.py` - layer-23 residual capture over response-mode
@@ -216,6 +218,8 @@ does not claim a 1T model run.
   replay invariants, and 2B/4B promotion requirements.
 - `reports/flow_adaptation_dose_smoke.md` - hash-only V1/V2 matched scripted
   replay with adaptive-only closure variation.
+- `reports/recruitment_adaptation_sae_readiness.md` - exact-pair capture,
+  post-treatment SAE gate, and paired activation-onset trajectory contract.
 - `artifacts/fable_paper_self_mode_handoff.zip` and
   `artifacts/fable_confirmatory_stratified72_blind_packet.zip` - separate
   analysis and condition-hidden annotation uploads for Fable.

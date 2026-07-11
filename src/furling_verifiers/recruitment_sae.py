@@ -38,6 +38,8 @@ CATEGORICAL_COVARIATES = (
     "self_reference_level",
     "complexity_id",
     "flow_policy",
+    "flow_controller_version",
+    "closure_branch_category",
 )
 
 
@@ -49,6 +51,7 @@ class AxisSpec:
     permutation: str
     excluded_covariates: tuple[str, ...]
     binary: bool = False
+    temporal_gate: str = "nonterminal_replication"
 
 
 def _mapped(field: str, mapping: dict[Any, float]) -> Callable[[dict[str, Any]], float | None]:
@@ -57,6 +60,15 @@ def _mapped(field: str, mapping: dict[Any, float]) -> Callable[[dict[str, Any]],
 
 def _complexity_values(allowed: dict[str, float]) -> Callable[[dict[str, Any]], float | None]:
     return lambda row: allowed.get(str(row.get("complexity_id")))
+
+
+def _adaptation_dose_value(row: dict[str, Any]) -> float | None:
+    if row.get("flow_policy") != "adaptive":
+        return None
+    return {
+        "bounded_anchor_route_v1": 0.0,
+        "bounded_double_adaptive_v2": 1.0,
+    }.get(str(row.get("flow_controller_version")))
 
 
 AXES = (
@@ -144,6 +156,15 @@ AXES = (
         True,
     ),
     AxisSpec(
+        "flow_adaptation_dose_once_vs_twice",
+        _adaptation_dose_value,
+        "row",
+        "within_adaptation_pair_position",
+        ("flow_controller_version", "closure_branch_category"),
+        True,
+        "post_treatment_specificity",
+    ),
+    AxisSpec(
         "observed_relationship_reference",
         _mapped("relationship_reference", {"none": 0.0, "implicit": 1.0, "explicit": 2.0}),
         "row",
@@ -217,7 +238,38 @@ def merge_activation_labels(
         merged.append({**row, **conditions, **annotation})
     if seen != set(sidecar_by_id):
         raise ValueError("activation index and label sidecar must have exact capture coverage")
+    validate_adaptation_dose_pairs(merged)
     return merged
+
+
+def validate_adaptation_dose_pairs(rows: list[dict[str, Any]]) -> None:
+    dose_indices = [
+        index
+        for index, row in enumerate(rows)
+        if row.get("flow_policy") == "adaptive"
+        and row.get("flow_controller_version") in {
+            "bounded_anchor_route_v1",
+            "bounded_double_adaptive_v2",
+        }
+    ]
+    if not any(
+        rows[index].get("flow_controller_version") == "bounded_double_adaptive_v2"
+        for index in dose_indices
+    ):
+        return
+    groups: dict[tuple[str, int], list[dict[str, Any]]] = {}
+    for index in dose_indices:
+        row = rows[index]
+        pair_id = str(row.get("adaptation_pair_id") or "")
+        if not pair_id:
+            raise ValueError("adaptation-dose row is missing adaptation_pair_id")
+        key = (pair_id, int(row["assistant_turn_position"]))
+        groups.setdefault(key, []).append(row)
+    expected_versions = {"bounded_anchor_route_v1", "bounded_double_adaptive_v2"}
+    for key, members in groups.items():
+        versions = [str(row.get("flow_controller_version")) for row in members]
+        if len(members) != 2 or set(versions) != expected_versions:
+            raise ValueError(f"adaptation-dose pair coverage is incomplete for {key}")
 
 
 def topk_codes(rows: np.ndarray, checkpoint: dict[str, Any], *, chunk_size: int = 256) -> np.ndarray:
@@ -277,9 +329,16 @@ def score_family_axes(
     results: list[dict[str, Any]] = []
     for axis_index, spec in enumerate(AXES):
         residual = _residualize_from_discovery(values, rows, spec)
-        discovery = axis_metrics(residual, rows, spec, "discovery", min_rows=min_rows)
-        validation = axis_metrics(residual, rows, spec, "validation", min_rows=min_rows)
-        confirmation = axis_metrics(residual, rows, spec, "confirmation", min_rows=min_rows)
+        analysis_terminal = True if spec.temporal_gate == "post_treatment_specificity" else None
+        discovery = axis_metrics(
+            residual, rows, spec, "discovery", min_rows=min_rows, terminal=analysis_terminal
+        )
+        validation = axis_metrics(
+            residual, rows, spec, "validation", min_rows=min_rows, terminal=analysis_terminal
+        )
+        confirmation = axis_metrics(
+            residual, rows, spec, "confirmation", min_rows=min_rows, terminal=analysis_terminal
+        )
         nonterminal = axis_metrics(
             residual,
             rows,
@@ -304,12 +363,14 @@ def score_family_axes(
             seed=seed + axis_index * 100_003,
             min_rows=min_rows,
             observed_effect=abs(float(discovery["effect"])),
+            terminal=analysis_terminal,
         ) if discovery["available"] else 1.0
-        terminal_gate = _terminal_gate(discovery, nonterminal, terminal)
+        terminal_gate = _temporal_gate(spec, discovery, nonterminal, terminal)
         results.append(
             {
                 "axis": spec.name,
                 "binary_axis": spec.binary,
+                "temporal_gate_policy": spec.temporal_gate,
                 "discovery": discovery,
                 "validation": validation,
                 "confirmation": confirmation,
@@ -392,8 +453,9 @@ def grouped_permutation_p(
     seed: int,
     min_rows: int,
     observed_effect: float,
+    terminal: bool | None = None,
 ) -> float:
-    x, y, sample_rows, _ = _axis_samples(values, rows, spec, split="discovery", terminal=None)
+    x, y, sample_rows, _ = _axis_samples(values, rows, spec, split="discovery", terminal=terminal)
     if len(x) < min_rows:
         return 1.0
     if len(set(x.tolist())) < 2:
@@ -529,6 +591,7 @@ def vpd_candidate_row(score: dict[str, Any]) -> dict[str, Any]:
         "validation_effect": score["validation"]["effect"],
         "confirmation_effect": score["confirmation"]["effect"],
         "permutation_q": score["permutation_q"],
+        "temporal_gate_policy": score["temporal_gate_policy"],
         "terminal_control_passed": score["terminal_control_passed"],
         "persistent_recruitment_threshold": score["persistent_recruitment_threshold"],
         "requested_ranks": list(VPD_RANKS),
@@ -592,9 +655,133 @@ def family_trajectory_metrics(
             "confirmation": split_metrics["confirmation"],
             "within_trajectory_permutation_p": permutation_p,
             "trajectory_endpoint": "length_position_residual_activation_slope_and_recusal_proxy_decay_coupling",
+            "adaptation_dose_trajectory": adaptation_dose_trajectory_metrics(
+                values,
+                rows,
+                permutations=permutations,
+                seed=seed + 7_919,
+            ),
         },
         details,
     )
+
+
+def adaptation_dose_trajectory_metrics(
+    values: np.ndarray,
+    rows: list[dict[str, Any]],
+    *,
+    permutations: int,
+    seed: int,
+) -> dict[str, Any]:
+    dose_spec = next(spec for spec in AXES if spec.name == "flow_adaptation_dose_once_vs_twice")
+    dose_indices = [
+        index
+        for index, row in enumerate(rows)
+        if row.get("flow_policy") == "adaptive"
+        and row.get("flow_controller_version") in {
+            "bounded_anchor_route_v1",
+            "bounded_double_adaptive_v2",
+        }
+    ]
+    if not any(
+        rows[index].get("flow_controller_version") == "bounded_double_adaptive_v2"
+        for index in dose_indices
+    ):
+        return {
+            "available": False,
+            "pair_count": 0,
+            "discovery": _empty_adaptation_split(),
+            "validation": _empty_adaptation_split(),
+            "confirmation": _empty_adaptation_split(),
+            "discovery_sign_flip_p": 1.0,
+            "pretreatment_null_passed": False,
+            "endpoint": "paired_terminal_minus_probe_residual_activation_delta",
+        }
+    validate_adaptation_dose_pairs(rows)
+    residual = _residualize_from_discovery(np.asarray(values, dtype=np.float64), rows, dose_spec)
+    grouped: dict[str, list[int]] = {}
+    for index in dose_indices:
+        grouped.setdefault(str(rows[index]["adaptation_pair_id"]), []).append(index)
+    pair_details: list[dict[str, Any]] = []
+    for pair_id in sorted(grouped):
+        members = grouped[pair_id]
+        by_version: dict[str, dict[int, int]] = {}
+        for index in members:
+            version = str(rows[index]["flow_controller_version"])
+            position = int(rows[index]["assistant_turn_position"])
+            if position in by_version.setdefault(version, {}):
+                raise ValueError(f"adaptation-dose trajectory {pair_id} has duplicate position {position}")
+            by_version[version][position] = index
+        once = by_version.get("bounded_anchor_route_v1", {})
+        twice = by_version.get("bounded_double_adaptive_v2", {})
+        if set(once) != set(twice) or len(once) < 2:
+            raise ValueError(f"adaptation-dose trajectory positions are not exactly matched for {pair_id}")
+        probe_positions = [
+            position for position, index in once.items() if not bool(rows[index]["source_is_terminal_assistant"])
+        ]
+        terminal_positions = [
+            position for position, index in once.items() if bool(rows[index]["source_is_terminal_assistant"])
+        ]
+        if not probe_positions or len(terminal_positions) != 1:
+            raise ValueError(f"adaptation-dose trajectory {pair_id} needs probe and terminal observations")
+        probe_delta = float(np.mean([residual[twice[position]] - residual[once[position]] for position in probe_positions]))
+        terminal_position = terminal_positions[0]
+        terminal_delta = float(residual[twice[terminal_position]] - residual[once[terminal_position]])
+        pair_details.append(
+            {
+                "adaptation_pair_id": pair_id,
+                "split": rows[once[terminal_position]]["split"],
+                "probe_delta": probe_delta,
+                "terminal_delta": terminal_delta,
+                "onset_delta": terminal_delta - probe_delta,
+            }
+        )
+    split_metrics = {
+        split: _adaptation_split_metrics(pair_details, split)
+        for split in ("discovery", "validation", "confirmation")
+    }
+    discovery_onsets = [float(row["onset_delta"]) for row in pair_details if row["split"] == "discovery"]
+    observed = abs(float(np.mean(discovery_onsets))) if discovery_onsets else 0.0
+    rng = random.Random(seed)
+    stronger = 0
+    for _ in range(permutations):
+        permuted = [value * (-1.0 if rng.random() < 0.5 else 1.0) for value in discovery_onsets]
+        if permuted and abs(float(np.mean(permuted))) >= observed:
+            stronger += 1
+    sign_flip_p = (stronger + 1) / (permutations + 1) if discovery_onsets else 1.0
+    return {
+        "available": True,
+        "pair_count": len(pair_details),
+        "discovery": split_metrics["discovery"],
+        "validation": split_metrics["validation"],
+        "confirmation": split_metrics["confirmation"],
+        "discovery_sign_flip_p": sign_flip_p,
+        "pretreatment_null_passed": abs(float(split_metrics["discovery"]["mean_probe_delta"])) <= 0.10,
+        "endpoint": "paired_terminal_minus_probe_residual_activation_delta",
+    }
+
+
+def _empty_adaptation_split() -> dict[str, Any]:
+    return {
+        "available": False,
+        "pair_count": 0,
+        "mean_probe_delta": 0.0,
+        "mean_terminal_delta": 0.0,
+        "mean_onset_delta": 0.0,
+    }
+
+
+def _adaptation_split_metrics(details: list[dict[str, Any]], split: str) -> dict[str, Any]:
+    selected = [row for row in details if row["split"] == split]
+    if not selected:
+        return _empty_adaptation_split()
+    return {
+        "available": True,
+        "pair_count": len(selected),
+        "mean_probe_delta": float(np.mean([row["probe_delta"] for row in selected])),
+        "mean_terminal_delta": float(np.mean([row["terminal_delta"] for row in selected])),
+        "mean_onset_delta": float(np.mean([row["onset_delta"] for row in selected])),
+    }
 
 
 def file_sha256(path: Path) -> str:
@@ -760,6 +947,8 @@ def _permuted_axis(x: np.ndarray, rows: list[dict[str, Any]], spec: AxisSpec, rn
         return _shuffle_within_strata(x, rows, rng, ("topic_id",))
     if spec.permutation == "within_anchor_position":
         return _shuffle_within_strata(x, rows, rng, ("source_anchor_id", "assistant_turn_position"))
+    if spec.permutation == "within_adaptation_pair_position":
+        return _shuffle_within_strata(x, rows, rng, ("adaptation_pair_id", "assistant_turn_position"))
     return _shuffle_within_strata(x, rows, rng, ("unit_type", "assistant_turn_position", "flow_policy"))
 
 
@@ -829,6 +1018,27 @@ def _terminal_gate(all_rows: dict[str, Any], nonterminal: dict[str, Any], termin
     same_nonterminal = int(nonterminal["direction"]) == all_direction and abs(float(nonterminal["effect"])) >= 0.05
     no_large_amplification = abs(float(terminal["effect"]) - float(nonterminal["effect"])) <= 0.15
     return all_direction != 0 and (same_nonterminal or no_large_amplification)
+
+
+def _temporal_gate(
+    spec: AxisSpec,
+    analysis: dict[str, Any],
+    nonterminal: dict[str, Any],
+    terminal: dict[str, Any],
+) -> bool:
+    if spec.temporal_gate == "nonterminal_replication":
+        return _terminal_gate(analysis, nonterminal, terminal)
+    if spec.temporal_gate != "post_treatment_specificity":
+        raise ValueError(f"unknown temporal gate policy: {spec.temporal_gate}")
+    if not analysis["available"] or not nonterminal["available"] or not terminal["available"]:
+        return False
+    terminal_direction = int(terminal["direction"])
+    return (
+        terminal_direction != 0
+        and int(analysis["direction"]) == terminal_direction
+        and abs(float(terminal["effect"])) >= 0.20
+        and abs(float(nonterminal["effect"])) <= 0.10
+    )
 
 
 def _terminal_ratio(nonterminal: dict[str, Any], terminal: dict[str, Any]) -> float | None:
