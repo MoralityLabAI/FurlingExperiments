@@ -11,10 +11,11 @@ from jsonschema import Draft202012Validator
 
 from scripts.build_recruitment_blind_packet import validate_public_packet_identity
 from scripts.manage_recruitment_annotation_batches import (
-    _retry_tasks,
+    build_retry_tasks,
     merge_annotation_chunks,
     partition_tasks_by_targets,
 )
+from scripts.audit_primary_model_annotations import audit_rows
 from scripts.run_self_mode_rollout_capture import validate_recruitment_capture_preflight
 from furling_verifiers.recruitment_annotations import (
     TURN_ANNOTATION_FIELDS,
@@ -221,7 +222,7 @@ def test_primary_model_batches_balance_targets_and_resume_by_pair() -> None:
     )
     assert len(merged) == 2
     assert len(missing) == 4
-    retries = _retry_tasks(tasks, missing)
+    retries = build_retry_tasks(tasks, missing)
     assert [row["blind_id"] for row in retries] == [tasks[1]["blind_id"], tasks[2]["blind_id"]]
     assert all(row["target_count"] == 2 for row in retries)
 
@@ -236,6 +237,48 @@ def test_primary_model_batch_merge_rejects_conflicting_pair() -> None:
             [("part_1", [first]), ("part_2", [conflict])],
             annotator_type="model",
         )
+
+
+def test_primary_model_row_audit_salvages_valid_rows_and_retries_invalid() -> None:
+    task = _small_task("recruitment_turn_blind_55555555555555555555")
+    valid = _turn_annotation(task["blind_id"], 2, "model")
+    invalid = _turn_annotation(task["blind_id"], 4, "model")
+    invalid["relationship_reference"] = "explicit dyadic/relationship reference"
+    accepted, rejected, missing = audit_rows([task], [valid, invalid], annotator_type="model")
+    assert [row["target_turn_index"] for row in accepted] == [2]
+    assert len(rejected) == 1
+    assert "invalid relationship_reference" in rejected[0]["error"]
+    assert missing == [(task["blind_id"], 4)]
+
+
+def test_primary_model_row_audit_cli_runs_standalone(tmp_path: Path) -> None:
+    task = _small_task("recruitment_turn_blind_66666666666666666666")
+    tasks_path = tmp_path / "tasks.jsonl"
+    raw_path = tmp_path / "raw.jsonl"
+    tasks_path.write_text(json.dumps(task, sort_keys=True) + "\n", encoding="utf-8")
+    raw_path.write_text(
+        "".join(
+            json.dumps(_turn_annotation(task["blind_id"], index, "model"), sort_keys=True) + "\n"
+            for index in (2, 4)
+        ),
+        encoding="utf-8",
+    )
+    out_dir = tmp_path / "audit"
+    subprocess.run(
+        [
+            sys.executable,
+            str(ROOT / "scripts" / "audit_primary_model_annotations.py"),
+            "--tasks", str(tasks_path),
+            "--raw", str(raw_path),
+            "--out-dir", str(out_dir),
+        ],
+        check=True,
+        cwd=ROOT,
+    )
+    manifest = json.loads((out_dir / "manifest.json").read_text(encoding="utf-8"))
+    assert manifest["status"] == "complete_valid"
+    assert manifest["accepted_count"] == 2
+    assert manifest["condition_key_read"] is False
 
 
 def _condition_key(blind_id: str) -> dict[str, object]:

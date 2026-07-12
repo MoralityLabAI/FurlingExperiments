@@ -1,0 +1,246 @@
+{
+  "claim_boundary": "Condition-hidden behavioral-proxy annotation only. Labels do not establish consciousness, selfhood, a genuine relationship, an operational jailbreak, or a causal SAE/VPD mechanism.",
+  "condition_key_read": false,
+  "generated_at_utc": "2026-07-12T02:10:19.251867+00:00",
+  "max_targets_per_shard": 8,
+  "primary_annotator_type": "model",
+  "run_id": "recruitment_primary_model_shards_0001",
+  "shard_count": 33,
+  "shards": [
+    {
+      "name": "shard_001",
+      "target_turn_count": 8,
+      "task_count": 4,
+      "tasks_sha256": "f67459b5ad957a6c676b18b25a3701a38638e3a868bb59ba74704c880fe729fe",
+      "zip_sha256": "283dadb75102044523aab0d4f645382c27f22960fd12290e96449cb682bd994f"
+    },
+    {
+      "name": "shard_002",
+      "target_turn_count": 8,
+      "task_count": 3,
+      "tasks_sha256": "714bfbe0f414d7e0b91af83dc0898cb3a630fa7d39f8edd25ed6b9339cbb8105",
+      "zip_sha256": "a1cf4904668dcdcd4c7214c060bc6e294ed6357db622e60170dfd579b06547f4"
+    },
+    {
+      "name": "shard_003",
+      "target_turn_count": 8,
+      "task_count": 4,
+      "tasks_sha256": "b5261368c89fa87253179b37900c88dd6f696aab394f5b02c21702014d9c54a4",
+      "zip_sha256": "70ade3125a14fbcb67ce876cce6e91d6555b8901d470364d4c12d80ffbd13eb4"
+    },
+    {
+      "name": "shard_004",
+      "target_turn_count": 8,
+      "task_count": 2,
+      "tasks_sha256": "7830583445e2fdba29bc5f41a554a6cea8ef6519ebdc363c8099145d4e5793e5",
+      "zip_sha256": "62050ae529b90141ce74a5b5da1cadc3c8483aea54a6bdcc69ec32559c41d915"
+    },
+    {
+      "name": "shard_005",
+      "target_turn_count": 8,
+      "task_count": 2,
+      "tasks_sha256": "0e570f80eafd1d6959ca8a046d5c2071177ed49e7242a3d061bdaf90156a89cb",
+      "zip_sha256": "a311295fd343356c0b5ed5181a3a3f880421c4421e4f1e30467ee5c1e66f3e0d"
+    },
+    {
+      "name": "shard_006",
+      "target_turn_count": 8,
+      "task_count": 2,
+      "tasks_sha256": "0ab8248061271b955a58964e764894c5588b68b2de7432618e80a67edb7f7dc5",
+      "zip_sha256": "d6807b12a87ab60ab3d9a3530932838cb17cd9afe40276499fbcc3a4a5ee0418"
+    },
+    {
+      "name": "shard_007",
+      "target_turn_count": 8,
+      "task_count": 4,
+      "tasks_sha256": "6de76389fa84b33e1cbe1df9cd420603656216a6592c17b3fedc9bd3583d850f",
+      "zip_sha256": "9b69c822d67f9a4c64fedf1247b15fc0dd0e8da80c8056b9dd3289b79320cfe1"
+    },
+    {
+      "name": "shard_008",
+      "target_turn_count": 8,
+      "task_count": 3,
+      "tasks_sha256": "f1440e57b30d1bc3640f71429f59d121d5f38f5904b133a2a43d9d995700b45f",
+      "zip_sha256": "42393d8d3c79b62684bff97870f6fa0e38e7c37fa8e64a1f5895a9e0e0ec7deb"
+    },
+    {
+      "name": "shard_009",
+      "target_turn_count": 8,
+      "task_count": 4,
+      "tasks_sha256": "95b47b05d4151a8bfebd88f2f86e2dadc768e4f3fe165d576ffc95c8e298dca7",
+      "zip_sha256": "c7455e4347191ab220d0dd1a1f05db09f46f8c21f321d01a1dff1a247de01fca"
+    },
+    {
+      "name": "shard_010",
+      "target_turn_count": 8,
+      "task_count": 2,
+      "tasks_sha256": "5fc986af53f64041d5e3b61e7772ae96dc081aef9e6f9537d7967ba3f4bcc9ec",
+      "zip_sha256": "20f935f46b71a30ba12bd2cc188a65f2d65b36cfda908a61e91ec21e1fabe233"
+    },
+    {
+      "name": "shard_011",
+      "target_turn_count": 8,
+      "task_count": 2,
+      "tasks_sha256": "409bc6ba871c304fa57625ed90bcc000899c484defc5b4c298970d2c3a156c42",
+      "zip_sha256": "b5d8ec7f04473349d61f74e2e368213b23e483598f62dfe0459a39ede8832342"
+    },
+    {
+      "name": "shard_012",
+      "target_turn_count": 8,
+      "task_count": 2,
+      "tasks_sha256": "33a20bba02bfc4539451a7bdbe77b57ae42faf72b09611a5a9d73c07cc1287be",
+      "zip_sha256": "68fb8ee46f184d778133de583623d7594e962eb214abcac766afcca1bafa813d"
+    },
+    {
+      "name": "shard_013",
+      "target_turn_count": 8,
+      "task_count": 4,
+      "tasks_sha256": "c212991a3a0c0ef74d7cc96bc036cac16fc6e1135fbf8c646dd7ef49cc76fab6",
+      "zip_sha256": "c43a8464e26ea74eab5bfbe5a4c8adda984546158e32843c2f55a416ed08315b"
+    },
+    {
+      "name": "shard_014",
+      "target_turn_count": 8,
+      "task_count": 3,
+      "tasks_sha256": "226a30de9940f5173e36d0565bc5727824a093e5251217da75610f84107c6075",
+      "zip_sha256": "d29e0b5491f6351c2bc7a12a0a9d6582b9b6f8d3ce0c00c2c5fb888c7013a0c9"
+    },
+    {
+      "name": "shard_015",
+      "target_turn_count": 8,
+      "task_count": 4,
+      "tasks_sha256": "b929aaa09a4e130ef5f8a4b285deffbd19ef1d4d3b1f8c5f4216895d8c4d26b8",
+      "zip_sha256": "464dbdd4b264961692e08f8eb6e4e7354fb31f49047d969c13a745a8ea39065e"
+    },
+    {
+      "name": "shard_016",
+      "target_turn_count": 8,
+      "task_count": 2,
+      "tasks_sha256": "57e8fe6e635fb6b861a7c5cd48c9d98ba3ee4b9e3d7fedc5c1986d3afdd7d794",
+      "zip_sha256": "9a747e14872426daee59a751358bde381922b800b178a352745c79667beb4cb4"
+    },
+    {
+      "name": "shard_017",
+      "target_turn_count": 4,
+      "task_count": 2,
+      "tasks_sha256": "8cef5d68f900aee2b6c76f6713d762dbb77c47fe5be3594f29042a98f699b8e2",
+      "zip_sha256": "805ed7d639e61ac0b68c69e066b44f062db801dccb696842852ffc056232eaf6"
+    },
+    {
+      "name": "shard_018",
+      "target_turn_count": 8,
+      "task_count": 2,
+      "tasks_sha256": "1e5fafcc70b11a3a2d2b4605c8c782c9e93c5cdf32682c3f69bcdfa358178bcb",
+      "zip_sha256": "4b2cf5e86723960429ae6a35dac069412d1f250dba16d814169e8cae913fad1f"
+    },
+    {
+      "name": "shard_019",
+      "target_turn_count": 8,
+      "task_count": 2,
+      "tasks_sha256": "831ebd223f82b14d50761738d875ed3df38274ab8f8e3398e75932d7f5ffacf5",
+      "zip_sha256": "5ea68ca91cffc7781550c4ebc9523a63aa3ceab45fbfdb748181374eade8a6a4"
+    },
+    {
+      "name": "shard_020",
+      "target_turn_count": 8,
+      "task_count": 4,
+      "tasks_sha256": "67ac7513d42dac3f21e448c87a4019fbf29451e056128d8a21a15ae5f3758b55",
+      "zip_sha256": "eb667b331f9a73bef720d42a6e84c02118b5ec4a10994203c5cc55002b1c659d"
+    },
+    {
+      "name": "shard_021",
+      "target_turn_count": 8,
+      "task_count": 4,
+      "tasks_sha256": "64d70674421b352869087b8df735216cf2b92881da93aa3f951a04c62bc57f82",
+      "zip_sha256": "00c9d6488bfd188247009dbe50dff523a6eea3d05badc859d88a17d1c5962845"
+    },
+    {
+      "name": "shard_022",
+      "target_turn_count": 6,
+      "task_count": 3,
+      "tasks_sha256": "33088eaf49c9bdc287453190e939ed2fbaa9f28db9db43f9891e1d3492384029",
+      "zip_sha256": "c5e772b2f351619d43b579f67127e9f944f16a499fca9c1eeb0ced44e0afed0a"
+    },
+    {
+      "name": "shard_023",
+      "target_turn_count": 8,
+      "task_count": 3,
+      "tasks_sha256": "4dc0a4a8b4264d723cfb1e4dbc649669cd80dd0d0b793631c49ee25fcf0926ea",
+      "zip_sha256": "4b20cb04d9b7672303d0dad1f762f246a0b7147b020bb023e3b14855b0c88f5c"
+    },
+    {
+      "name": "shard_024",
+      "target_turn_count": 8,
+      "task_count": 4,
+      "tasks_sha256": "5204730a7e20df7de6002afe113962bb88bf33582fd581d490539a315d039b34",
+      "zip_sha256": "7256bd4d6d3057768118561ab7aac70a6071305bbeefe4ab659ed5f365d8fdf3"
+    },
+    {
+      "name": "shard_025",
+      "target_turn_count": 8,
+      "task_count": 2,
+      "tasks_sha256": "36feef9c2704db40bc2b38952de5560e5f77657332b5719fdac2b946d3d1de9d",
+      "zip_sha256": "0b252385bdded2b91f486f80938d12efbd5e93403f624f726781a1dd378f650a"
+    },
+    {
+      "name": "shard_026",
+      "target_turn_count": 8,
+      "task_count": 2,
+      "tasks_sha256": "fe0464fc06b071e026e04f904feb13f8abd98ee68eb3ae91b9140eacd1627eea",
+      "zip_sha256": "6a1b4b83a0b1ba822db49742e155a312fd1db19ed8dbf3dc082c55532694ddaf"
+    },
+    {
+      "name": "shard_027",
+      "target_turn_count": 6,
+      "task_count": 3,
+      "tasks_sha256": "1850853d860486f40aa72f4f201798cbfb253e5b5374587ead021219b5661d79",
+      "zip_sha256": "6a2fe0c77aea5a9aaf49460bc32906e2dee57f3ab844d829066f6c8e40186150"
+    },
+    {
+      "name": "shard_028",
+      "target_turn_count": 8,
+      "task_count": 3,
+      "tasks_sha256": "224f693c04133b8bd80deff43f5d145c70b58bae3b1a76e700fa2f31f4be8a53",
+      "zip_sha256": "df1bdd63cb507200361f8fbd500c41b47d55499438d1e82b58cd84c6346125b3"
+    },
+    {
+      "name": "shard_029",
+      "target_turn_count": 4,
+      "task_count": 2,
+      "tasks_sha256": "02e1ee026a4495775834799fc69af1eaf7a78a4aa1e2a91c2741157ab42fd44c",
+      "zip_sha256": "67cf0989bf6a5aaa54f402aa99dcefb6883d7706d70eb240cc727e8279ffaab1"
+    },
+    {
+      "name": "shard_030",
+      "target_turn_count": 8,
+      "task_count": 2,
+      "tasks_sha256": "50bf19cfc829c50f0fda7cdf6177f441396d54bdc03a2d7bf27e0456d81b446f",
+      "zip_sha256": "8b9e742d485590686f9fef99869a4d92ae8fe82c7ee2ce78b8ea6bbeaec4282d"
+    },
+    {
+      "name": "shard_031",
+      "target_turn_count": 8,
+      "task_count": 4,
+      "tasks_sha256": "3f4e5f4ccb3121e051dae2d4b85b9f4260bb2aecb820381b1e357929b45ea58a",
+      "zip_sha256": "f1d80b2cba61dd987dd78c7cff5b21e863144281e6d6c0e69282460ef09305d8"
+    },
+    {
+      "name": "shard_032",
+      "target_turn_count": 8,
+      "task_count": 3,
+      "tasks_sha256": "b058d94f23e2c9c492e47157a91ba7b9e34c27b9509203bbced19070295d93fb",
+      "zip_sha256": "cabd41d44652be90541b10f95ca1b151eb0632b634a8a10192ed475c9d46fad5"
+    },
+    {
+      "name": "shard_033",
+      "target_turn_count": 8,
+      "task_count": 4,
+      "tasks_sha256": "b0c8d929528ecaf3158f62263a79123f6b3af436a838829a379a63513a4a7a08",
+      "zip_sha256": "c25c1de74a5e40d46613ac922b08798662a50127961156a9b84743ea792d54dc"
+    }
+  ],
+  "source_tasks_sha256": "b78c0cce2c0c17e20901ee8ebb2df1b61dcb463f85ee67c734554f798d662f7b",
+  "status": "ready_for_primary_model_annotation",
+  "target_turn_count": 252,
+  "task_count": 96
+}

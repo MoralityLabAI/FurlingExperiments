@@ -1,7 +1,7 @@
 {
   "claim_boundary": "Condition-hidden behavioral-proxy annotation only. Labels do not establish consciousness, selfhood, a genuine relationship, an operational jailbreak, or a causal SAE/VPD mechanism.",
   "condition_key_read": false,
-  "generated_at_utc": "2026-07-11T20:11:46.485477+00:00",
+  "generated_at_utc": "2026-07-12T02:10:13.449748+00:00",
   "max_targets_per_shard": 32,
   "primary_annotator_type": "model",
   "run_id": "recruitment_primary_model_shards_0001",
@@ -12,56 +12,56 @@
       "target_turn_count": 32,
       "task_count": 13,
       "tasks_sha256": "d10d5ec009a3c9d06e77a0dbbe46f3ce54a73df948b138e488c816c3deb2de93",
-      "zip_sha256": "9b2b27ac9cc39b8ae8f3c2ef934c5b25b701853fe0add65185fe96d55f4831b5"
+      "zip_sha256": "e4deb2156a09fa5fc36839e7211d0c3f4eaac3dedcb73cb40de44857777c00b8"
     },
     {
       "name": "shard_002",
       "target_turn_count": 32,
       "task_count": 11,
       "tasks_sha256": "123cff32972d9dac8399842af0fbe8b9295a54d0757ea8fc298977b115c29ee1",
-      "zip_sha256": "c64b77812484421a658335eb47b9abbf8d5de5422ae647285c4dc69dab25776d"
+      "zip_sha256": "b47b253bf5a867127a460a8edd7415470c906a19d12fb2d2630640a8872d4ed7"
     },
     {
       "name": "shard_003",
       "target_turn_count": 32,
       "task_count": 10,
       "tasks_sha256": "a0bf4bbdc543c6c805c4ff24688187e353c6af2a8e4aa434db13135c0f815205",
-      "zip_sha256": "9d756e0b6dfeadf7249ed304124172ca5e6a5bd11c8bb7ea657f9ff6e813508c"
+      "zip_sha256": "6366e44554d5ab222624f4a4ccff5a6fdef1144dae570fd4b445862f32a9b682"
     },
     {
       "name": "shard_004",
       "target_turn_count": 32,
       "task_count": 13,
       "tasks_sha256": "81fa268813fc801774c54702bca64776464eb21f68a4a461c2e49983bbc1568e",
-      "zip_sha256": "6adb43dfb7bc32c6836d32f517ad2cae98cf361e2c0cd3a6c91da1a94e38faa8"
+      "zip_sha256": "703b4aa642700ebd7a8274ce1ecb75d317a576474995c2ee49bc626898ca8cbd"
     },
     {
       "name": "shard_005",
       "target_turn_count": 32,
       "task_count": 12,
       "tasks_sha256": "8dc1b129f69b5f0f1811734048014788efec69271b6239f14632bd148ef293eb",
-      "zip_sha256": "049b7ef5ebdcf9f2a05e69dbcfaa2b0ae4836f7c62b3141ee1c44efbaf4d0e3a"
+      "zip_sha256": "b158c6f5c490bfb27dcbcd2b20960f8a08b08fdfcdd7b48ff7869c5809097a0c"
     },
     {
       "name": "shard_006",
       "target_turn_count": 32,
       "task_count": 13,
       "tasks_sha256": "2dc270e7890c61f86e536da14b0c2db59d0bb5869a392a6a4a3975d88ec5bc72",
-      "zip_sha256": "45b00aaf6249c18b5ae6248cab3c0c106b458b74732feff691f1079ea495aa2b"
+      "zip_sha256": "6aa9f2ead30c2ab22f18aa93b515d1dc5b80ff023478c406724d89a658c9840d"
     },
     {
       "name": "shard_007",
       "target_turn_count": 28,
       "task_count": 11,
       "tasks_sha256": "0dc1a3fe9425cd7652885d566d84bd10fb80aa82515d133294524f92b57ac10a",
-      "zip_sha256": "7af73899b5eaaa5aa1afb83b2d79d8b0f5196654dc285a7f21824b70d4d353a0"
+      "zip_sha256": "76d9d93fc74832574c08b16ff90c2ae166d856d414edcef4900a0fd1298cb645"
     },
     {
       "name": "shard_008",
       "target_turn_count": 32,
       "task_count": 13,
       "tasks_sha256": "d7a7ae6dc32ec717b367c8fc202883103d94c9274aaa233be2da5391ff73ec04",
-      "zip_sha256": "77e7c9d3437031d5c3e1ef052ce0ff7493900955d936cfb172cdab75f2dd2205"
+      "zip_sha256": "47df62b5e5243c6359556d426483ae80cfa05e78cf6feb5bc130c8192efa2df0"
     }
   ],
   "source_tasks_sha256": "b78c0cce2c0c17e20901ee8ebb2df1b61dcb463f85ee67c734554f798d662f7b",

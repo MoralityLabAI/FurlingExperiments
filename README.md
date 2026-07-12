@@ -156,6 +156,9 @@ does not claim a 1T model run.
 - `scripts/manage_recruitment_annotation_batches.py` - target-balanced,
   condition-hidden primary-model shards plus resumable pair-level merge and
   missing-target retry packets.
+- `scripts/audit_primary_model_annotations.py` - row-level strict intake that
+  preserves raw model output, accepts only schema-valid labels, and emits exact
+  retry targets for malformed rows.
 - `scripts/freeze_recruitment_semantic_router.py` - deterministic topic-heldout
   router fitting, evaluation, and hashed freeze artifact.
 - `scripts/validate_recruitment_semantic_router.py` - CPU-only fail-closed
@@ -230,6 +233,9 @@ does not claim a 1T model run.
 - `reports/qwen08b_confirmatory_stratified72.md` - topic/condition-stratified
   discovery gate, ambiguous-mode annotation packet, and completed batch-4 capture
   with a superseded historical resource-control claim.
+- `reports/primary_model_annotation_microshard_001.md` - condition-hidden
+  eight-target annotation timing, strict row-intake failures, validated retry,
+  and partial 8/252 merge result.
 - `reports/qwen08b_capture_instrumentation_audit.md` - token-budget, hybrid
   mixer metadata, and corrected Windows Job Object resource gate.
 - `reports/qwen08b_recruitment_runner_preflight.md` - final one-anchor live

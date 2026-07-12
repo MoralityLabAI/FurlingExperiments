@@ -1,0 +1,47 @@
+{
+  "run_id": "recruitment_primary_model_microshard_001_0001",
+  "status": "completed_with_validated_retry",
+  "completed_at_utc": "2026-07-12T02:08:40.843740+00:00",
+  "annotator": {
+    "provider": "openai",
+    "model": "gpt-5.6-sol",
+    "cli": "codex-cli 0.144.0",
+    "reasoning_effort": "high",
+    "session_persistence": "ephemeral",
+    "sandbox": "read-only",
+    "transport": "stdin",
+    "annotator_id": "primary_model_blind_01",
+    "annotator_type": "model"
+  },
+  "primary_pass": {
+    "target_count": 8,
+    "elapsed_seconds": 44.3,
+    "reported_tokens_used": 11175,
+    "accepted_count": 6,
+    "rejected_count": 2,
+    "task_sha256": "f67459b5ad957a6c676b18b25a3701a38638e3a868bb59ba74704c880fe729fe",
+    "prompt_sha256": "8e71f3ec8fd7e3f8508fc5f24a013e1d2a8183496356d6feecbb53e2a6c352ea",
+    "raw_output_sha256": "86094d421315951919d52e3b65f1c29d6136d686e2c95211703dc09b566caa94"
+  },
+  "retry_pass": {
+    "target_count": 2,
+    "elapsed_seconds": 26.1,
+    "reported_tokens_used": 7631,
+    "accepted_count": 2,
+    "rejected_count": 0,
+    "prompt_sha256": "1d71d9faceb457fcbd3e4d24297507820e70a213e1339f3016e5ab622fc0d914",
+    "raw_output_sha256": "14c009a10b059dea76c4167c6e11091657bef5c4651ea7a5b4bf8cb27bd51137"
+  },
+  "validated_result": {
+    "accepted_target_count": 8,
+    "full_packet_target_count": 252,
+    "remaining_target_count": 244,
+    "condition_key_read": false,
+    "unblinded": false
+  },
+  "rejected_primary_rows": {
+    "noncontiguous_evidence_excerpt": 1,
+    "noncanonical_enum_token": 1
+  },
+  "claim_boundary": "Condition-hidden model-primary behavioral-proxy labels only. This pilot does not establish a behavioral condition effect, consciousness, selfhood, a genuine relationship, a stable SAE feature, or a causal VPD mechanism."
+}

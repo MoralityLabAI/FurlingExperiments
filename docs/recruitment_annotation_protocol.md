@@ -48,6 +48,12 @@ The primary model name, version, annotation prompt hash, and decoding settings
 are reported as annotation provenance. A model-primary label is not described
 as human ground truth or as equivalent to a Fable label.
 
+Raw model output is admitted row by row through
+`scripts/audit_primary_model_annotations.py`. Malformed rows are preserved with
+their rejection reason, valid rows are retained, and retry tasks contain only
+the unresolved target pairs. Enum descriptions are never silently normalized,
+and evidence excerpts must be exact contiguous substrings of the target turn.
+
 `review_recruitment_annotations.py` indexes labels by `(blind_id, target_turn_index)`. It reports exact agreement, Cohen's kappa, a fixed-category prevalence-adjusted/bias-adjusted kappa, and full confusion matrices for every field. The adjudication queue includes:
 
 - every primary-model/human field disagreement in the human subset;
