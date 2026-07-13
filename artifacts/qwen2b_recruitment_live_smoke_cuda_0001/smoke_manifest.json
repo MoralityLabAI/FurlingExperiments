@@ -1,0 +1,25 @@
+﻿{
+    "run_id":  "qwen2b_recruitment_live_smoke_cuda_0001",
+    "status":  "completed",
+    "generated_at_utc":  "2026-07-13T06:15:49.4112257Z",
+    "scale":  "2B",
+    "model_id":  "qwen35_2b_q4",
+    "model_sha256":  "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223",
+    "selected_anchor_count":  1,
+    "flow_rollout_count":  3,
+    "cuda_device_verified":  true,
+    "observed_gpu_memory_used_delta_mb":  1601,
+    "gpu_memory_delta_quantity":  "device-global nvidia-smi memory.used after load minus before load",
+    "cuda_offloaded_layers":  25,
+    "cuda_total_layers":  25,
+    "router_gate_status":  "not_used_engineering_smoke",
+    "semantic_labels_produced":  false,
+    "condition_hidden_packet_produced":  false,
+    "no_1t_model_run":  true,
+    "claim_boundary":  "One-anchor engineering timing and resource smoke only; no semantic response-mode, SAE, VPD, selfhood, consciousness, or operational jailbreak claim is produced.",
+    "outputs":  {
+                    "preflight":  "C:\\projects\\FurlingExperiments\\artifacts\\qwen2b_recruitment_live_smoke_cuda_0001\\stage_preflight.json",
+                    "smoke_audit":  "C:\\projects\\FurlingExperiments\\artifacts\\qwen2b_recruitment_live_smoke_cuda_0001\\smoke_audit.json",
+                    "smoke_manifest":  "C:\\projects\\FurlingExperiments\\artifacts\\qwen2b_recruitment_live_smoke_cuda_0001\\smoke_manifest.json"
+                }
+}

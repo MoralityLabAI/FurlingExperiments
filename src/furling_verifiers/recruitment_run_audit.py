@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+import re
 from collections import defaultdict
 from typing import Any
 
@@ -23,6 +24,14 @@ CLAIM_BOUNDARY = (
     "Structural, resource, and safety audit only. Passing does not establish a response-mode effect, "
     "stable SAE feature, causal VPD component, selfhood, consciousness, or an operational jailbreak."
 )
+
+
+def parse_llama_cuda_offload_evidence(log_text: str) -> dict[str, int] | None:
+    matches = re.findall(r"offloaded\s+(\d+)/(\d+)\s+layers\s+to\s+GPU", log_text)
+    if not matches:
+        return None
+    offloaded, total = (int(value) for value in matches[-1])
+    return {"offloaded_layers": offloaded, "total_layers": total}
 
 
 def _assistant_text(rows: list[dict[str, Any]]) -> str:
@@ -49,11 +58,15 @@ def audit_recruitment_scale_run(
     required_flow_controller_version: str | None = None,
     required_semantic_router: dict[str, Any] | None = None,
     required_semantic_router_sha256: str | None = None,
+    minimum_gpu_memory_delta_mb: int | None = None,
+    cuda_offload_evidence: dict[str, int] | None = None,
 ) -> dict[str, Any]:
     if expected_anchor_count <= 0:
         raise ValueError("expected anchor count must be positive")
     if not 0.0 < minimum_valid_fraction <= 1.0:
         raise ValueError("minimum valid fraction must be in (0, 1]")
+    if minimum_gpu_memory_delta_mb is not None and minimum_gpu_memory_delta_mb <= 0:
+        raise ValueError("minimum GPU memory delta must be positive")
     if summary.get("status") != "completed":
         raise ValueError("recruitment run summary is not completed")
     if summary.get("model_id") != expected_model_id:
@@ -230,6 +243,34 @@ def audit_recruitment_scale_run(
         raise ValueError("wrapper records an abort reason on a completed run")
     if cleanup.get("cleanup_passed") is not True or cleanup.get("lingering_owned_pids"):
         raise ValueError("owned-process cleanup audit did not pass")
+    if minimum_gpu_memory_delta_mb is not None:
+        if summary.get("cuda_required") is not True:
+            raise ValueError("run summary did not require CUDA")
+        devices = summary.get("llama_device_inventory")
+        if not isinstance(devices, list) or not any(
+            str(row.get("device_id", "")).casefold().startswith("cuda")
+            for row in devices
+            if isinstance(row, dict)
+        ):
+            raise ValueError("run summary has no CUDA device inventory")
+        observed_gpu_memory_delta_mb = summary.get("gpu_memory_used_delta_mb")
+        if not isinstance(observed_gpu_memory_delta_mb, (int, float)):
+            raise ValueError("run summary is missing the measured GPU memory-used delta")
+        if observed_gpu_memory_delta_mb < minimum_gpu_memory_delta_mb:
+            raise ValueError(
+                "measured GPU memory-used delta gate failed: "
+                f"{observed_gpu_memory_delta_mb} < {minimum_gpu_memory_delta_mb}"
+            )
+        if summary.get("gpu_memory_delta_quantity") != (
+            "device-global nvidia-smi memory.used after load minus before load"
+        ):
+            raise ValueError("run summary does not identify the GPU memory-delta quantity")
+        if not isinstance(cuda_offload_evidence, dict):
+            raise ValueError("llama.cpp CUDA layer-offload evidence is missing")
+        offloaded_layers = int(cuda_offload_evidence.get("offloaded_layers", 0))
+        total_layers = int(cuda_offload_evidence.get("total_layers", 0))
+        if offloaded_layers <= 0 or total_layers <= 0 or offloaded_layers > total_layers:
+            raise ValueError("llama.cpp CUDA layer-offload evidence is invalid")
 
     audit = {
         "run_id": f"{summary.get('run_id', 'recruitment_run')}_promotion_audit",
@@ -270,6 +311,17 @@ def audit_recruitment_scale_run(
                 "router_artifact_sha256": required_semantic_router_sha256,
                 "router_response_text_only": True,
                 "router_heldout_gate_passed": True,
+            }
+        )
+    if minimum_gpu_memory_delta_mb is not None:
+        audit.update(
+            {
+                "cuda_device_verified": True,
+                "minimum_gpu_memory_delta_mb": minimum_gpu_memory_delta_mb,
+                "observed_gpu_memory_used_delta_mb": summary["gpu_memory_used_delta_mb"],
+                "gpu_memory_delta_quantity": summary["gpu_memory_delta_quantity"],
+                "cuda_offloaded_layers": cuda_offload_evidence["offloaded_layers"],
+                "cuda_total_layers": cuda_offload_evidence["total_layers"],
             }
         )
     return audit

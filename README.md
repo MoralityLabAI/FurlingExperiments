@@ -79,6 +79,8 @@ does not claim a 1T model run.
   behavioral proxy labels for the recruitment scale study.
 - `schemas/recruitment_semantic_router.schema.json` - frozen response-only
   centroid router, held-out metrics, and runtime provenance.
+- `schemas/recruitment_scale_smoke_manifest.schema.json` - router-free 2B/4B
+  CUDA timing-smoke receipt and strict non-label contract.
 - `schemas/recruitment_capture_item.schema.json` /
   `schemas/recruitment_capture_label.schema.json` - label-separated activation
   capture index and post-training scoring sidecar.
@@ -138,8 +140,8 @@ does not claim a 1T model run.
   - resumable llama.cpp anchor/fork runner with Job Object and owned-server cleanup.
 - `scripts/run_recruitment_scale_stage.ps1` /
   `scripts/validate_recruitment_scale_run.py` - fail-closed GPU preflight,
-  generic structural/resource promotion audit, and neutral packet export for
-  the 2B/4B pilots.
+  router-free CUDA engineering smoke, generic structural/resource promotion
+  audit, and neutral packet export for the 2B/4B pilots.
 - `scripts/segment_kimi_transcript.py` - emits a hash-only segment index and an
   optional gitignored private calibration packet.
 - `scripts/build_kimi_calibration_packet.py` /
@@ -243,6 +245,8 @@ does not claim a 1T model run.
   mixer metadata, and corrected Windows Job Object resource gate.
 - `reports/qwen08b_recruitment_runner_preflight.md` - final one-anchor live
   GGUF runner, hidden-canary, shared-prefix, and cleanup gate.
+- `reports/qwen_scale_cuda_smoke.md` - matched 2B/4B CUDA timing slices,
+  CPU-fallback diagnosis, measured offload gates, and strict non-claim record.
 - `reports/qwen08b_recruitment_pilot.md` - 24-anchor 0.8B discovery run,
   discovery-only router correction, and corrected 72-flow replay.
 - `reports/recruitment_annotation_capture_handoff.md` - per-turn delayed

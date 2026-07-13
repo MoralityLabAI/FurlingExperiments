@@ -8,6 +8,9 @@ param(
   [string]$ModelId = "qwen35_08b_q4",
   [string]$ModelPath = "D:\Research_Engine\models\Qwen3.5\Qwen3.5-0.8B\Qwen3.5-0.8B-Q4_K_M.gguf",
   [string]$ServerExe = "D:\Research_Engine\runtime\llama-b8665-win-cuda-12.4-x64\llama-server.exe",
+  [string]$CudaRuntimeDir = "D:\Research_Engine\.venv-train\Lib\site-packages\torch\lib",
+  [switch]$RequireCuda,
+  [int]$MinimumGpuMemoryDeltaMb = 256,
   [string]$ScenarioPath = "",
   [string]$SchedulePath = "",
   [string]$OutDir = "",
@@ -57,6 +60,9 @@ $ExtraArgs = @(
   "--threads", [string]$Threads
   "--flow-controller-version", $FlowControllerVersion
 )
+if ($RequireCuda) {
+  $ExtraArgs += @("--require-cuda", "--minimum-gpu-memory-delta-mb", [string]$MinimumGpuMemoryDeltaMb)
+}
 if ($PilotOnly) { $ExtraArgs += "--pilot-only" }
 if ($RouterArtifact) { $ExtraArgs += @("--router-artifact", $RouterArtifact) }
 if ($ImportAnchors) { $ExtraArgs += @("--import-anchors", $ImportAnchors) }
@@ -64,6 +70,19 @@ if ($RerouteImportedAnchors) { $ExtraArgs += "--reroute-imported-anchors" }
 if ($UnlockConfirmation) { $ExtraArgs += "--unlock-confirmation" }
 if ($NoResume) { $ExtraArgs += "--no-resume" }
 
+$originalPath = $env:PATH
+if ($CudaRuntimeDir) {
+  if (-not (Test-Path -LiteralPath $CudaRuntimeDir -PathType Container)) {
+    throw "CUDA runtime directory is missing: $CudaRuntimeDir"
+  }
+  foreach ($dll in @("cudart64_12.dll", "cublas64_12.dll", "cublasLt64_12.dll")) {
+    $dllPath = Join-Path $CudaRuntimeDir $dll
+    if (-not (Test-Path -LiteralPath $dllPath -PathType Leaf)) {
+      throw "required CUDA runtime DLL is missing: $dllPath"
+    }
+  }
+  $env:PATH = "$CudaRuntimeDir;$originalPath"
+}
 $env:FURLING_RECRUITMENT_JOB_OBJECT = "1"
 try {
   & $WrapperPath `
@@ -85,5 +104,6 @@ try {
     -WorkerExtraArgs $ExtraArgs
   exit $LASTEXITCODE
 } finally {
+  $env:PATH = $originalPath
   Remove-Item Env:FURLING_RECRUITMENT_JOB_OBJECT -ErrorAction SilentlyContinue
 }

@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Recruitment Scale Engineering Smoke Manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "run_id",
+    "status",
+    "generated_at_utc",
+    "scale",
+    "model_id",
+    "model_sha256",
+    "selected_anchor_count",
+    "flow_rollout_count",
+    "cuda_device_verified",
+    "observed_gpu_memory_used_delta_mb",
+    "gpu_memory_delta_quantity",
+    "cuda_offloaded_layers",
+    "cuda_total_layers",
+    "router_gate_status",
+    "semantic_labels_produced",
+    "condition_hidden_packet_produced",
+    "no_1t_model_run",
+    "claim_boundary",
+    "outputs"
+  ],
+  "properties": {
+    "run_id": {"type": "string", "pattern": "^qwen(2b|4b)_recruitment_live_smoke_cuda_[0-9]{4}$"},
+    "status": {"const": "completed"},
+    "generated_at_utc": {"type": "string", "minLength": 20},
+    "scale": {"enum": ["2B", "4B"]},
+    "model_id": {"enum": ["qwen35_2b_q4", "qwen35_4b_q4"]},
+    "model_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "selected_anchor_count": {"const": 1},
+    "flow_rollout_count": {"const": 3},
+    "cuda_device_verified": {"const": true},
+    "observed_gpu_memory_used_delta_mb": {"type": "number", "minimum": 512},
+    "gpu_memory_delta_quantity": {"const": "device-global nvidia-smi memory.used after load minus before load"},
+    "cuda_offloaded_layers": {"type": "integer", "minimum": 1},
+    "cuda_total_layers": {"type": "integer", "minimum": 1},
+    "router_gate_status": {"const": "not_used_engineering_smoke"},
+    "semantic_labels_produced": {"const": false},
+    "condition_hidden_packet_produced": {"const": false},
+    "no_1t_model_run": {"const": true},
+    "claim_boundary": {"type": "string", "minLength": 100},
+    "outputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["preflight", "smoke_audit", "smoke_manifest"],
+      "properties": {
+        "preflight": {"type": "string", "minLength": 1},
+        "smoke_audit": {"type": "string", "minLength": 1},
+        "smoke_manifest": {"type": "string", "minLength": 1}
+      }
+    }
+  }
+}

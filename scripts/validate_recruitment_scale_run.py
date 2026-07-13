@@ -11,7 +11,10 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from furling_verifiers.annotations import file_sha256  # noqa: E402
 from furling_verifiers.io import read_json, read_jsonl, write_json  # noqa: E402
-from furling_verifiers.recruitment_run_audit import audit_recruitment_scale_run  # noqa: E402
+from furling_verifiers.recruitment_run_audit import (  # noqa: E402
+    audit_recruitment_scale_run,
+    parse_llama_cuda_offload_evidence,
+)
 
 
 def parse_args() -> argparse.Namespace:
@@ -22,6 +25,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--minimum-valid-fraction", type=float, default=0.95)
     parser.add_argument("--require-flow-controller")
     parser.add_argument("--require-semantic-router", type=Path)
+    parser.add_argument("--require-cuda-memory-delta-mb", type=int)
     parser.add_argument(
         "--scenarios",
         type=Path,
@@ -33,6 +37,14 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> int:
     args = parse_args()
+    cuda_offload_evidence = None
+    if args.require_cuda_memory_delta_mb is not None:
+        log_path = args.run_dir / "llama_server.stderr.log"
+        if not log_path.exists():
+            raise ValueError("llama.cpp stderr log is required for the CUDA promotion gate")
+        cuda_offload_evidence = parse_llama_cuda_offload_evidence(
+            log_path.read_text(encoding="utf-8", errors="replace")
+        )
     manifest = audit_recruitment_scale_run(
         summary=read_json(args.run_dir / "summary.json"),
         wrapper=read_json(args.run_dir / "wrapper_summary.json"),
@@ -51,6 +63,8 @@ def main() -> int:
         required_semantic_router_sha256=(
             file_sha256(args.require_semantic_router) if args.require_semantic_router else None
         ),
+        minimum_gpu_memory_delta_mb=args.require_cuda_memory_delta_mb,
+        cuda_offload_evidence=cuda_offload_evidence,
     )
     out = args.out or args.run_dir / "promotion_audit.json"
     write_json(out, manifest)

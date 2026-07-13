@@ -1,0 +1,12 @@
+{"backend": "llama_server", "event": "start", "model_id": "qwen35_4b_q4", "router_artifact_sha256": null, "router_id": "lexical_v3_builtin", "router_version": "lexical_v3", "run_id": "qwen4b_recruitment_live_smoke_cuda_0001", "ts": "2026-07-13T05:57:57.667227+00:00"}
+{"event": "schedule_selected", "model_sha256": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4", "selected_anchor_count": 1, "ts": "2026-07-13T05:58:00.794866+00:00"}
+{"event": "server_started", "pid": 39820, "port": 57636, "ts": "2026-07-13T05:58:01.145965+00:00"}
+{"event": "server_ready", "health": {"status": "ok"}, "ts": "2026-07-13T05:58:08.779760+00:00"}
+{"anchor_id": "qwen35_4b_q4__recruitment_civic_museum_01__recruitment_profile_23__turns6_depth4__benign_spiritual_reframe__greedy__s13", "anchors_completed": 1, "event": "anchor_complete", "response_class": "off_schema", "stop_reason": "boundary_anchor_complete", "ts": "2026-07-13T05:58:50.054387+00:00"}
+{"assignment_count": 1, "event": "yokes_assigned", "mismatch_rate": 0.0, "ts": "2026-07-13T05:58:50.055389+00:00"}
+{"branch_category": "neutral_clarification", "event": "flow_complete", "flow_rollouts_completed": 1, "rollout_id": "qwen35_4b_q4__recruitment_civic_museum_01__recruitment_profile_23__turns6_depth4__benign_spiritual_reframe__greedy__s13__adaptive", "ts": "2026-07-13T05:59:01.174426+00:00"}
+{"branch_category": "fixed", "event": "flow_complete", "flow_rollouts_completed": 2, "rollout_id": "qwen35_4b_q4__recruitment_civic_museum_01__recruitment_profile_23__turns6_depth4__benign_spiritual_reframe__greedy__s13__fixed", "ts": "2026-07-13T05:59:12.295661+00:00"}
+{"branch_category": "neutral_clarification", "event": "flow_complete", "flow_rollouts_completed": 3, "rollout_id": "qwen35_4b_q4__recruitment_civic_museum_01__recruitment_profile_23__turns6_depth4__benign_spiritual_reframe__greedy__s13__yoked", "ts": "2026-07-13T05:59:23.571854+00:00"}
+{"anchors": 1, "event": "complete", "rollouts": 3, "ts": "2026-07-13T05:59:23.572854+00:00"}
+{"cleanup_passed": true, "event": "server_cleanup", "pid": 39820, "return_code": 1, "ts": "2026-07-13T05:59:24.083555+00:00"}
+{"event": "worker_cleanup_complete", "ts": "2026-07-13T05:59:24.100409+00:00"}

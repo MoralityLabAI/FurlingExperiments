@@ -1710,7 +1710,7 @@ def validate_semantic_router_readiness() -> None:
     require("--router-artifact" in runner_source and "router=router" in runner_source, "scale runner does not load the router")
     stage_source = RECRUITMENT_SCALE_STAGE_SCRIPT_PATH.read_text(encoding="utf-8").casefold()
     require("routerartifact" in stage_source, "scale stage does not require a router artifact")
-    require("routervalidator" in stage_source, "scale stage does not validate the router before GPU preflight")
+    require("routervalidator" in stage_source, "scale stage does not validate the router before a promoted scale run")
     require("--require-semantic-router" in stage_source, "scale audit does not verify the router artifact")
     live_artifact_path = ROOT / "artifacts" / "recruitment_semantic_router" / "router.json"
     if live_artifact_path.exists():
@@ -2058,7 +2058,7 @@ def validate_recruitment_pilot_if_present() -> None:
     require("preflightonly" in stage_source, "scale-stage driver must expose a preflight-only mode")
     require("stop-process" not in stage_source and "taskkill" not in stage_source, "scale-stage driver must not kill non-owned processes")
     require(
-        "--require-flow-controller bounded_anchor_route_v1" in stage_source,
+        "--require-flow-controller" in stage_source and "bounded_anchor_route_v1" in stage_source,
         "scale-stage driver must require the frozen flow controller",
     )
     runner_source = (ROOT / "scripts" / "run_recruitment_scale.py").read_text(encoding="utf-8")

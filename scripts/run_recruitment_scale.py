@@ -5,6 +5,7 @@ import gc
 import hashlib
 import json
 import os
+import re
 import socket
 import statistics
 import subprocess
@@ -70,6 +71,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--server-start-timeout", type=int, default=180)
     parser.add_argument("--server-request-timeout", type=int, default=600)
     parser.add_argument("--server-port", type=int, default=0)
+    parser.add_argument("--require-cuda", action="store_true")
+    parser.add_argument("--minimum-gpu-memory-delta-mb", type=int, default=256)
     parser.add_argument("--ctx-size", type=int, default=4096)
     parser.add_argument("--gpu-layers", default="auto")
     parser.add_argument("--fit-target-mb", type=int, default=512)
@@ -147,6 +150,54 @@ def _json_request(url: str, *, payload: dict[str, Any] | None, timeout: int) -> 
         return json.loads(response.read().decode("utf-8"))
 
 
+def parse_llama_device_inventory(output: str) -> list[dict[str, str]]:
+    devices: list[dict[str, str]] = []
+    for line in output.splitlines():
+        match = re.match(r"^\s*([A-Za-z]+\d+):\s*(.+?)\s*$", line)
+        if not match:
+            continue
+        devices.append({"device_id": match.group(1), "description": match.group(2)})
+    return devices
+
+
+def parse_nvidia_smi_gpu_row(output: str) -> dict[str, int] | None:
+    line = next((line.strip() for line in output.splitlines() if line.strip()), "")
+    fields = [field.strip() for field in line.split(",")]
+    if len(fields) != 3:
+        return None
+    try:
+        used_mb, free_mb, utilization_pct = (int(field) for field in fields)
+    except ValueError:
+        return None
+    return {
+        "used_mb": used_mb,
+        "free_mb": free_mb,
+        "utilization_pct": utilization_pct,
+    }
+
+
+def _nvidia_smi_snapshot() -> dict[str, int] | None:
+    creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    try:
+        result = subprocess.run(
+            [
+                "nvidia-smi",
+                "--query-gpu=memory.used,memory.free,utilization.gpu",
+                "--format=csv,noheader,nounits",
+            ],
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=15,
+            creationflags=creationflags,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if result.returncode != 0:
+        return None
+    return parse_nvidia_smi_gpu_row(result.stdout)
+
+
 class LlamaServer:
     def __init__(self, args: argparse.Namespace, event_path: Path) -> None:
         self.args = args
@@ -156,6 +207,10 @@ class LlamaServer:
         self.stdout_handle: Any = None
         self.stderr_handle: Any = None
         self.cleanup_passed = False
+        self.device_inventory: list[dict[str, str]] = []
+        self.gpu_before_load: dict[str, int] | None = None
+        self.gpu_after_load: dict[str, int] | None = None
+        self.gpu_memory_used_delta_mb: int | None = None
 
     @property
     def base_url(self) -> str:
@@ -166,6 +221,36 @@ class LlamaServer:
             raise FileNotFoundError(f"llama-server executable is missing: {self.args.server_exe}")
         if os.environ.get("FURLING_RECRUITMENT_JOB_OBJECT") != "1":
             raise RuntimeError("llama-server loading is blocked outside scripts/run_capped_recruitment_scale.ps1")
+        creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        device_result = subprocess.run(
+            [str(self.args.server_exe), "--list-devices"],
+            cwd=self.args.server_exe.parent,
+            check=False,
+            capture_output=True,
+            text=True,
+            timeout=30,
+            creationflags=creationflags,
+        )
+        device_output = "\n".join(part for part in (device_result.stdout, device_result.stderr) if part)
+        self.device_inventory = parse_llama_device_inventory(device_output)
+        cuda_devices = [
+            row for row in self.device_inventory if row["device_id"].casefold().startswith("cuda")
+        ]
+        if self.args.require_cuda and (device_result.returncode != 0 or not cuda_devices):
+            raise RuntimeError("CUDA was required, but llama.cpp reported no CUDA device")
+        self.gpu_before_load = _nvidia_smi_snapshot()
+        write_json(
+            self.args.out_dir / "server_device_preflight.json",
+            {
+                "return_code": device_result.returncode,
+                "devices": self.device_inventory,
+                "cuda_required": self.args.require_cuda,
+                "minimum_gpu_memory_delta_mb": self.args.minimum_gpu_memory_delta_mb,
+                "gpu_memory_delta_quantity": "device-global nvidia-smi memory.used after load minus before load",
+                "gpu_before_load": self.gpu_before_load,
+                "raw_output_sha256": hashlib.sha256(device_output.encode("utf-8")).hexdigest(),
+            },
+        )
         stdout_path = self.args.out_dir / "llama_server.stdout.log"
         stderr_path = self.args.out_dir / "llama_server.stderr.log"
         self.stdout_handle = stdout_path.open("ab")
@@ -214,9 +299,8 @@ class LlamaServer:
             "--reasoning-format",
             "none",
             "--log-verbosity",
-            "2",
+            "4",
         ]
-        creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
         self.process = subprocess.Popen(
             command,
             cwd=self.args.server_exe.parent,
@@ -237,6 +321,25 @@ class LlamaServer:
             try:
                 health = _json_request(f"{self.base_url}/health", payload=None, timeout=3)
                 if health.get("status") in {"ok", "ready"}:
+                    self.gpu_after_load = _nvidia_smi_snapshot()
+                    if self.gpu_before_load is not None and self.gpu_after_load is not None:
+                        self.gpu_memory_used_delta_mb = max(
+                            0,
+                            self.gpu_after_load["used_mb"] - self.gpu_before_load["used_mb"],
+                        )
+                    device_preflight_path = self.args.out_dir / "server_device_preflight.json"
+                    device_preflight = json.loads(device_preflight_path.read_text(encoding="utf-8"))
+                    device_preflight["gpu_after_load"] = self.gpu_after_load
+                    device_preflight["gpu_memory_used_delta_mb"] = self.gpu_memory_used_delta_mb
+                    write_json(device_preflight_path, device_preflight)
+                    if self.args.require_cuda and (
+                        self.gpu_memory_used_delta_mb is None
+                        or self.gpu_memory_used_delta_mb < self.args.minimum_gpu_memory_delta_mb
+                    ):
+                        raise RuntimeError(
+                            "CUDA was visible, but post-load GPU allocation did not meet the "
+                            f"{self.args.minimum_gpu_memory_delta_mb} MiB device-memory delta gate"
+                        )
                     append_event(self.event_path, {"event": "server_ready", "health": health})
                     return
                 last_error = json.dumps(health, sort_keys=True)
@@ -436,6 +539,16 @@ def _write_progress(
             "rerouted_imported_anchors": bool(args.import_anchors and args.reroute_imported_anchors),
             "server_pid": server.process.pid if server is not None and server.process is not None else None,
             "server_cleanup_passed": server.cleanup_passed if server is not None else True,
+            "cuda_required": bool(args.require_cuda),
+            "llama_device_inventory": server.device_inventory if server is not None else [],
+            "gpu_before_load": server.gpu_before_load if server is not None else None,
+            "gpu_after_load": server.gpu_after_load if server is not None else None,
+            "gpu_memory_used_delta_mb": server.gpu_memory_used_delta_mb if server is not None else None,
+            "gpu_memory_delta_quantity": (
+                "device-global nvidia-smi memory.used after load minus before load"
+                if server is not None
+                else None
+            ),
             "error_type": type(error).__name__ if error is not None else None,
             "error": str(error) if error is not None else None,
             "claim_boundary": CLAIM_BOUNDARY,
@@ -445,6 +558,7 @@ def _write_progress(
                 "selected_schedule": str(args.out_dir / "selected_schedule.jsonl"),
                 "anchor_reroute_audit": str(args.out_dir / "anchor_reroute_audit.jsonl"),
                 "events": str(args.out_dir / "events.jsonl"),
+                "server_device_preflight": str(args.out_dir / "server_device_preflight.json"),
                 "summary": str(summary_path),
             },
         },

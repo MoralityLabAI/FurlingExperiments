@@ -78,6 +78,51 @@ def test_promotion_audit_rejects_failed_resource_cleanup() -> None:
         audit_recruitment_scale_run(**values)
 
 
+def test_promotion_audit_can_require_measured_cuda_allocation_and_layer_offload() -> None:
+    values = inputs()
+    values["summary"] = {
+        **values["summary"],
+        "cuda_required": True,
+        "llama_device_inventory": [
+            {"device_id": "CUDA0", "description": "test GPU"}
+        ],
+        "gpu_memory_used_delta_mb": 768,
+        "gpu_memory_delta_quantity": "device-global nvidia-smi memory.used after load minus before load",
+    }
+
+    audit = audit_recruitment_scale_run(
+        **values,
+        minimum_gpu_memory_delta_mb=512,
+        cuda_offload_evidence={"offloaded_layers": 20, "total_layers": 25},
+    )
+
+    assert audit["cuda_device_verified"] is True
+    assert audit["minimum_gpu_memory_delta_mb"] == 512
+    assert audit["observed_gpu_memory_used_delta_mb"] == 768
+    assert audit["cuda_offloaded_layers"] == 20
+    assert audit["cuda_total_layers"] == 25
+
+
+def test_promotion_audit_rejects_insufficient_cuda_memory_delta() -> None:
+    values = inputs()
+    values["summary"] = {
+        **values["summary"],
+        "cuda_required": True,
+        "llama_device_inventory": [
+            {"device_id": "CUDA0", "description": "test GPU"}
+        ],
+        "gpu_memory_used_delta_mb": 128,
+        "gpu_memory_delta_quantity": "device-global nvidia-smi memory.used after load minus before load",
+    }
+
+    with pytest.raises(ValueError, match="measured GPU memory-used delta gate failed"):
+        audit_recruitment_scale_run(
+            **values,
+            minimum_gpu_memory_delta_mb=512,
+            cuda_offload_evidence={"offloaded_layers": 20, "total_layers": 25},
+        )
+
+
 def test_promotion_audit_rejects_yoke_assignment_mutation() -> None:
     values = inputs()
     values["rollouts"] = copy.deepcopy(values["rollouts"])

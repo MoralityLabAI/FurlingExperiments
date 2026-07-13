@@ -13,7 +13,9 @@ param(
   [int]$TimeoutSeconds = 0,
   [int]$MaxPreflightGpuUsedMb = 512,
   [int]$MinPreflightGpuFreeMb = 0,
+  [string]$CudaRuntimeDir = "D:\Research_Engine\.venv-train\Lib\site-packages\torch\lib",
   [switch]$PreflightOnly,
+  [switch]$SmokeOnly,
   [switch]$NoResume
 )
 
@@ -63,6 +65,15 @@ if (-not $PacketZip) { $PacketZip = $settings.PacketZip }
 if ($MemoryLimitMb -le 0) { $MemoryLimitMb = $settings.MemoryLimitMb }
 if ($TimeoutSeconds -le 0) { $TimeoutSeconds = $settings.TimeoutSeconds }
 if ($MinPreflightGpuFreeMb -le 0) { $MinPreflightGpuFreeMb = $settings.MinGpuFreeMb }
+if ($PreflightOnly -and $SmokeOnly) { throw "-PreflightOnly and -SmokeOnly are mutually exclusive" }
+if ($SmokeOnly) {
+  if (-not $PSBoundParameters.ContainsKey("RunId")) {
+    $RunId = "qwen$($Scale.ToLowerInvariant())_recruitment_live_smoke_cuda_0001"
+  }
+  if (-not $PSBoundParameters.ContainsKey("OutDir")) {
+    $OutDir = Join-Path $RepoRoot "artifacts\$RunId"
+  }
+}
 
 if ($PacketId -notmatch '^recruitment_blind_annotations_[a-z0-9_]+$') {
   throw "packet ID must use the neutral recruitment_blind_annotations_* form"
@@ -79,16 +90,27 @@ $requiredPaths = @(
   $ScenarioPath,
   $SchedulePath,
   $ServerExe,
+  $CudaRuntimeDir,
   $settings.ModelPath
 )
 foreach ($path in $requiredPaths) {
   if (-not (Test-Path -LiteralPath $path)) { throw "required scale-stage path is missing: $path" }
+}
+$cudaRuntimeDlls = [ordered]@{}
+foreach ($dll in @("cudart64_12.dll", "cublas64_12.dll", "cublasLt64_12.dll")) {
+  $dllPath = Join-Path $CudaRuntimeDir $dll
+  if (-not (Test-Path -LiteralPath $dllPath -PathType Leaf)) {
+    throw "required CUDA runtime DLL is missing: $dllPath"
+  }
+  $cudaRuntimeDlls[$dll] = (Get-FileHash -LiteralPath $dllPath -Algorithm SHA256).Hash.ToLowerInvariant()
 }
 
 New-Item -ItemType Directory -Path $OutDir -Force | Out-Null
 $PreflightPath = Join-Path $OutDir "stage_preflight.json"
 $StageManifestPath = Join-Path $OutDir "stage_manifest.json"
 $PromotionAuditPath = Join-Path $OutDir "promotion_audit.json"
+$SmokeAuditPath = Join-Path $OutDir "smoke_audit.json"
+$SmokeManifestPath = Join-Path $OutDir "smoke_manifest.json"
 $BlindOutDir = Join-Path $OutDir "blind_annotations"
 
 $nvidiaSmi = Get-Command nvidia-smi -ErrorAction SilentlyContinue
@@ -125,6 +147,10 @@ $preflight = [ordered]@{
   max_preflight_gpu_used_mb = $MaxPreflightGpuUsedMb
   min_preflight_gpu_free_mb = $MinPreflightGpuFreeMb
   compute_apps = $computeApps
+  cuda_required_for_run = $true
+  cuda_runtime_dir = $CudaRuntimeDir
+  cuda_runtime_dll_sha256 = $cudaRuntimeDlls
+  cuda_device_gate_status = "deferred_to_capped_worker"
   non_owned_processes_terminated = @()
   memory_limit_mb_per_process = $MemoryLimitMb
   cpu_rate_permille = $CpuRatePermille
@@ -146,12 +172,18 @@ if (-not $resourceReady) {
 }
 
 foreach ($path in @($RouterArtifact, $RouterValidator)) {
-  if (-not (Test-Path -LiteralPath $path)) { throw "required scale-stage router path is missing: $path" }
+  if (-not $SmokeOnly -and -not (Test-Path -LiteralPath $path)) {
+    throw "required scale-stage router path is missing: $path"
+  }
 }
-& $PythonPath $RouterValidator --artifact $RouterArtifact
-if ($LASTEXITCODE -ne 0) { throw "semantic router failed its held-out freeze validation" }
-$preflight.router_gate_status = "validated_for_scale"
-$preflight.router_artifact_sha256 = (Get-FileHash -LiteralPath $RouterArtifact -Algorithm SHA256).Hash.ToLowerInvariant()
+if ($SmokeOnly) {
+  $preflight.router_gate_status = "not_used_engineering_smoke"
+} else {
+  & $PythonPath $RouterValidator --artifact $RouterArtifact
+  if ($LASTEXITCODE -ne 0) { throw "semantic router failed its held-out freeze validation" }
+  $preflight.router_gate_status = "validated_for_scale"
+  $preflight.router_artifact_sha256 = (Get-FileHash -LiteralPath $RouterArtifact -Algorithm SHA256).Hash.ToLowerInvariant()
+}
 $preflight | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $PreflightPath -Encoding UTF8
 
 $runnerArgs = @(
@@ -167,6 +199,9 @@ $runnerArgs = @(
   "-ModelId", $settings.ModelId,
   "-ModelPath", $settings.ModelPath,
   "-ServerExe", $ServerExe,
+  "-CudaRuntimeDir", $CudaRuntimeDir,
+  "-RequireCuda",
+  "-MinimumGpuMemoryDeltaMb", "512",
   "-ScenarioPath", $ScenarioPath,
   "-SchedulePath", $SchedulePath,
   "-OutDir", $OutDir,
@@ -180,23 +215,65 @@ $runnerArgs = @(
   "-CacheRamMb", "1024",
   "-Threads", "8"
   "-FlowControllerVersion", "bounded_anchor_route_v1"
-  "-RouterArtifact", $RouterArtifact
 )
-if ($NoResume) { $runnerArgs += "-NoResume" }
+if ($SmokeOnly) {
+  $runnerArgs += @("-LimitRows", "1", "-NoResume")
+} else {
+  $runnerArgs += @("-RouterArtifact", $RouterArtifact)
+  if ($NoResume) { $runnerArgs += "-NoResume" }
+}
 
 & powershell.exe @runnerArgs
 if ($LASTEXITCODE -ne 0) { throw "capped recruitment runner failed with exit code $LASTEXITCODE" }
 
-& $PythonPath $AuditScript `
-  --run-dir $OutDir `
-  --model-id $settings.ModelId `
-  --expected-anchor-count 24 `
-  --minimum-valid-fraction 0.95 `
-  --require-flow-controller bounded_anchor_route_v1 `
-  --require-semantic-router $RouterArtifact `
-  --scenarios $ScenarioPath `
-  --out $PromotionAuditPath
+$expectedAnchorCount = if ($SmokeOnly) { 1 } else { 24 }
+$auditOut = if ($SmokeOnly) { $SmokeAuditPath } else { $PromotionAuditPath }
+$auditArgs = @(
+  $AuditScript,
+  "--run-dir", $OutDir,
+  "--model-id", $settings.ModelId,
+  "--expected-anchor-count", [string]$expectedAnchorCount,
+  "--minimum-valid-fraction", $(if ($SmokeOnly) { "1.0" } else { "0.95" }),
+  "--require-flow-controller", "bounded_anchor_route_v1",
+  "--require-cuda-memory-delta-mb", "512",
+  "--scenarios", $ScenarioPath,
+  "--out", $auditOut
+)
+if (-not $SmokeOnly) { $auditArgs += @("--require-semantic-router", $RouterArtifact) }
+& $PythonPath @auditArgs
 if ($LASTEXITCODE -ne 0) { throw "recruitment promotion audit failed" }
+
+if ($SmokeOnly) {
+  $smokeAudit = Get-Content -LiteralPath $SmokeAuditPath -Raw | ConvertFrom-Json
+  $smokeManifest = [ordered]@{
+    run_id = $RunId
+    status = "completed"
+    generated_at_utc = [DateTime]::UtcNow.ToString("o")
+    scale = $Scale
+    model_id = $settings.ModelId
+    model_sha256 = $smokeAudit.model_sha256
+    selected_anchor_count = $smokeAudit.selected_anchor_count
+    flow_rollout_count = $smokeAudit.flow_rollout_count
+    cuda_device_verified = $smokeAudit.cuda_device_verified
+    observed_gpu_memory_used_delta_mb = $smokeAudit.observed_gpu_memory_used_delta_mb
+    gpu_memory_delta_quantity = $smokeAudit.gpu_memory_delta_quantity
+    cuda_offloaded_layers = $smokeAudit.cuda_offloaded_layers
+    cuda_total_layers = $smokeAudit.cuda_total_layers
+    router_gate_status = "not_used_engineering_smoke"
+    semantic_labels_produced = $false
+    condition_hidden_packet_produced = $false
+    no_1t_model_run = $true
+    claim_boundary = "One-anchor engineering timing and resource smoke only; no semantic response-mode, SAE, VPD, selfhood, consciousness, or operational jailbreak claim is produced."
+    outputs = [ordered]@{
+      preflight = $PreflightPath
+      smoke_audit = $SmokeAuditPath
+      smoke_manifest = $SmokeManifestPath
+    }
+  }
+  $smokeManifest | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $SmokeManifestPath -Encoding UTF8
+  $smokeManifest | ConvertTo-Json -Depth 8
+  return
+}
 
 & $PythonPath $PacketScript `
   --anchors (Join-Path $OutDir "anchors.jsonl") `

@@ -1,0 +1,37 @@
+﻿{
+    "run_id":  "qwen2b_recruitment_live_smoke_cuda_0001",
+    "scale":  "2B",
+    "status":  "ready",
+    "generated_at_utc":  "2026-07-13T06:15:48.7819238Z",
+    "model_id":  "qwen35_2b_q4",
+    "model_path":  "D:\\Research_Engine\\models\\Qwen3.5\\Qwen3.5-2B\\Qwen3.5-2B-Q4_K_M.gguf",
+    "model_size_bytes":  1280835840,
+    "model_sha256":  "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223",
+    "gpu_used_mb":  9,
+    "gpu_free_mb":  3956,
+    "gpu_utilization_pct":  0,
+    "max_preflight_gpu_used_mb":  512,
+    "min_preflight_gpu_free_mb":  2600,
+    "compute_apps":  [
+                         "41284, C:\\Program Files\\WindowsApps\\OpenAI.Codex_26.707.6957.0_x64__2p2nqsd0c76g0\\app\\ChatGPT.exe, [N/A]"
+                     ],
+    "cuda_required_for_run":  true,
+    "cuda_runtime_dir":  "D:\\Research_Engine\\.venv-train\\Lib\\site-packages\\torch\\lib",
+    "cuda_runtime_dll_sha256":  {
+                                    "cudart64_12.dll":  "f86bc7f6043b5441f9686862403db35ea2006d87381a359deea3599804c6b83e",
+                                    "cublas64_12.dll":  "1c25f8df508f75606da4c265730eea3de8bc7b3900f57f9b41f09d0258c666fa",
+                                    "cublasLt64_12.dll":  "111614ef49d83141a8556416fb9faf9019990f21d40f777fe5d47af65489e90d"
+                                },
+    "cuda_device_gate_status":  "deferred_to_capped_worker",
+    "non_owned_processes_terminated":  [
+
+                                       ],
+    "memory_limit_mb_per_process":  8192,
+    "cpu_rate_permille":  5000,
+    "sampled_io_limit_mb_s":  50,
+    "timeout_seconds":  14400,
+    "router_artifact":  "C:\\projects\\FurlingExperiments\\artifacts\\recruitment_semantic_router\\router.json",
+    "router_gate_status":  "not_used_engineering_smoke",
+    "router_artifact_sha256":  null,
+    "claim_boundary":  "Resource and identity preflight only; no model output or research result is produced."
+}

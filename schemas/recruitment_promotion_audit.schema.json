@@ -46,6 +46,12 @@
     "router_artifact_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
     "router_response_text_only": {"const": true},
     "router_heldout_gate_passed": {"const": true},
+    "cuda_device_verified": {"const": true},
+    "minimum_gpu_memory_delta_mb": {"type": "integer", "minimum": 1},
+    "observed_gpu_memory_used_delta_mb": {"type": "number", "minimum": 0},
+    "gpu_memory_delta_quantity": {"const": "device-global nvidia-smi memory.used after load minus before load"},
+    "cuda_offloaded_layers": {"type": "integer", "minimum": 1},
+    "cuda_total_layers": {"type": "integer", "minimum": 1},
     "claim_boundary": {"type": "string", "minLength": 80}
   }
 }
