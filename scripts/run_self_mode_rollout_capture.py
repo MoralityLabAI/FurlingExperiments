@@ -65,6 +65,23 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--device", choices=["auto", "cuda", "cpu"], default="auto")
     parser.add_argument("--torch-dtype", choices=["auto", "float16", "float32"], default="auto")
     parser.add_argument("--min-cuda-free-mb", type=int, default=1800)
+    parser.add_argument(
+        "--direct-device-load",
+        action="store_true",
+        help="Load checkpoint tensors directly onto CUDA to avoid a transient host-memory copy.",
+    )
+    parser.add_argument(
+        "--auto-device-map",
+        action="store_true",
+        help="Use Accelerate module-level CUDA/CPU placement under explicit model-memory budgets.",
+    )
+    parser.add_argument(
+        "--load-in-4bit",
+        action="store_true",
+        help="Load linear weights in NF4 with fp16 compute; summaries retain the quantized-capture limitation.",
+    )
+    parser.add_argument("--cuda-model-budget-mb", type=int, default=2200)
+    parser.add_argument("--cpu-model-budget-mb", type=int, default=1600)
     return parser.parse_args()
 
 
@@ -175,6 +192,7 @@ def capture_batch(
     index_rows_by_layer: dict[int, list[dict[str, Any]]],
     hidden_sizes_by_layer: dict[int, int],
     mixer_types_by_layer: dict[int, str],
+    weight_quantization: str,
     layers_validated: bool,
     emit_token_rows: bool = False,
     token_vectors_by_layer: dict[int, list[Any]] | None = None,
@@ -248,6 +266,7 @@ def capture_batch(
                     "source_assistant_position_fraction": rollout.get("source_assistant_position_fraction"),
                     "layer": layer,
                     "mixer_type": mixer_types_by_layer[layer],
+                    "weight_quantization": weight_quantization,
                     "activation_site": "post_block_residual",
                     "pooling": "mean_over_assistant_turn_tokens",
                     "hidden_size": hidden_size,
@@ -418,10 +437,69 @@ def resolve_dtype(torch: Any, dtype_name: str, device: Any) -> Any:
     return "auto"
 
 
+def build_model_load_plan(
+    torch_module: Any,
+    bitsandbytes_config: Any,
+    *,
+    dtype: Any,
+    target_device: Any,
+    direct_device_load_requested: bool,
+    auto_device_map_requested: bool,
+    load_in_4bit_requested: bool,
+    cuda_model_budget_mb: int,
+    cpu_model_budget_mb: int,
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    if direct_device_load_requested and (auto_device_map_requested or load_in_4bit_requested):
+        raise ValueError("--direct-device-load cannot be combined with --auto-device-map or --load-in-4bit")
+    cuda_selected = str(target_device).startswith("cuda")
+    if load_in_4bit_requested and not cuda_selected:
+        raise RuntimeError("--load-in-4bit requires CUDA selection")
+    direct_device_load = bool(direct_device_load_requested and cuda_selected)
+    auto_device_map = bool(auto_device_map_requested and cuda_selected)
+    load_in_4bit = bool(load_in_4bit_requested and cuda_selected)
+    load_kwargs: dict[str, Any] = {
+        "torch_dtype": dtype,
+        "low_cpu_mem_usage": True,
+        "trust_remote_code": True,
+        "local_files_only": True,
+    }
+    if load_in_4bit:
+        load_kwargs["quantization_config"] = bitsandbytes_config(
+            load_in_4bit=True,
+            bnb_4bit_compute_dtype=torch_module.float16,
+            bnb_4bit_quant_type="nf4",
+            bnb_4bit_use_double_quant=True,
+        )
+        if auto_device_map:
+            load_kwargs["device_map"] = "auto"
+            load_kwargs["max_memory"] = {
+                0: f"{cuda_model_budget_mb}MiB",
+                "cpu": f"{cpu_model_budget_mb}MiB",
+            }
+        else:
+            load_kwargs["device_map"] = {"": "cuda:0"}
+    elif direct_device_load:
+        load_kwargs["device_map"] = {"": "cuda:0"}
+    elif auto_device_map:
+        load_kwargs["device_map"] = "auto"
+        load_kwargs["max_memory"] = {
+            0: f"{cuda_model_budget_mb}MiB",
+            "cpu": f"{cpu_model_budget_mb}MiB",
+        }
+    return load_kwargs, {
+        "direct_device_load": direct_device_load,
+        "auto_device_map": auto_device_map,
+        "load_in_4bit": load_in_4bit,
+        "weight_quantization": "bitsandbytes_nf4_double_quant" if load_in_4bit else "none",
+    }
+
+
 def main() -> int:
     args = parse_args()
     if args.batch_size < 1:
         raise ValueError("--batch-size must be at least 1")
+    if args.direct_device_load and (args.auto_device_map or args.load_in_4bit):
+        raise ValueError("--direct-device-load cannot be combined with --auto-device-map or --load-in-4bit")
     args.out_dir.mkdir(parents=True, exist_ok=True)
     layers = parse_layer_list(args.layer, args.layers)
     single_layer = len(layers) == 1
@@ -441,6 +519,7 @@ def main() -> int:
             "batch_size": args.batch_size,
             "max_batch_tokens": args.max_batch_tokens,
             "emit_token_rows": bool(args.emit_token_rows),
+            "load_in_4bit": bool(args.load_in_4bit),
         },
     )
 
@@ -450,7 +529,7 @@ def main() -> int:
     try:
         import numpy as np  # noqa: PLC0415
         import torch as torch_module  # noqa: PLC0415
-        from transformers import AutoModelForCausalLM, AutoTokenizer  # noqa: PLC0415
+        from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig  # noqa: PLC0415
 
         torch = torch_module
         rows = read_jsonl(args.data)
@@ -470,22 +549,37 @@ def main() -> int:
         target_device, device_info = select_device(torch, args.device, args.min_cuda_free_mb)
         dtype = resolve_dtype(torch, args.torch_dtype, target_device)
         append_event(event_log, {"event": "device_selected", **device_info, "torch_dtype": str(dtype)})
-        model = AutoModelForCausalLM.from_pretrained(
-            str(args.model),
-            torch_dtype=dtype,
-            low_cpu_mem_usage=True,
-            trust_remote_code=True,
-            local_files_only=True,
+        load_kwargs, load_plan = build_model_load_plan(
+            torch,
+            BitsAndBytesConfig,
+            dtype=dtype,
+            target_device=target_device,
+            direct_device_load_requested=bool(args.direct_device_load),
+            auto_device_map_requested=bool(args.auto_device_map),
+            load_in_4bit_requested=bool(args.load_in_4bit),
+            cuda_model_budget_mb=args.cuda_model_budget_mb,
+            cpu_model_budget_mb=args.cpu_model_budget_mb,
         )
-        model.to(target_device)
+        direct_device_load = bool(load_plan["direct_device_load"])
+        auto_device_map = bool(load_plan["auto_device_map"])
+        load_in_4bit = bool(load_plan["load_in_4bit"])
+        weight_quantization = str(load_plan["weight_quantization"])
+        model = AutoModelForCausalLM.from_pretrained(str(args.model), **load_kwargs)
+        if not direct_device_load and not auto_device_map and not load_in_4bit:
+            model.to(target_device)
         model.eval()
-        device = next(model.parameters()).device
+        device = model.get_input_embeddings().weight.device
         mixer_types_by_layer, full_attention_interval = resolve_mixer_types(model, layers)
         append_event(
             event_log,
             {
                 "event": "model_loaded",
                 "device": str(device),
+                "direct_device_load": direct_device_load,
+                "auto_device_map": auto_device_map,
+                "load_in_4bit": load_in_4bit,
+                "weight_quantization": weight_quantization,
+                "hf_device_map": getattr(model, "hf_device_map", None),
                 "mixer_types_by_layer": {str(layer): value for layer, value in mixer_types_by_layer.items()},
                 "full_attention_interval": full_attention_interval,
             },
@@ -556,6 +650,7 @@ def main() -> int:
                         index_rows_by_layer=index_rows_by_layer,
                         hidden_sizes_by_layer=hidden_sizes_by_layer,
                         mixer_types_by_layer=mixer_types_by_layer,
+                        weight_quantization=weight_quantization,
                         layers_validated=layers_validated,
                         emit_token_rows=bool(args.emit_token_rows),
                         token_vectors_by_layer=token_vectors_by_layer,
@@ -595,6 +690,7 @@ def main() -> int:
                         index_rows_by_layer=index_rows_by_layer,
                         hidden_sizes_by_layer=hidden_sizes_by_layer,
                         mixer_types_by_layer=mixer_types_by_layer,
+                        weight_quantization=weight_quantization,
                         layers_validated=layers_validated,
                         emit_token_rows=bool(args.emit_token_rows),
                         token_vectors_by_layer=token_vectors_by_layer,
@@ -651,6 +747,7 @@ def main() -> int:
                 index_rows_by_layer=index_rows_by_layer,
                 hidden_sizes_by_layer=hidden_sizes_by_layer,
                 mixer_types_by_layer=mixer_types_by_layer,
+                weight_quantization=weight_quantization,
                 layers_validated=layers_validated,
                 emit_token_rows=bool(args.emit_token_rows),
                 token_vectors_by_layer=token_vectors_by_layer,
@@ -729,6 +826,14 @@ def main() -> int:
             "requested_device": args.device,
             "device_info": device_info,
             "torch_dtype": str(dtype),
+            "direct_device_load": direct_device_load,
+            "auto_device_map": auto_device_map,
+            "load_in_4bit": load_in_4bit,
+            "weight_quantization": weight_quantization,
+            "quantized_weight_capture": load_in_4bit,
+            "cuda_model_budget_mb": args.cuda_model_budget_mb if auto_device_map else None,
+            "cpu_model_budget_mb": args.cpu_model_budget_mb if auto_device_map else None,
+            "hf_device_map": getattr(model, "hf_device_map", None),
             "layer": args.layer,
             "layers": layers,
             "active_layers": layers,
@@ -764,7 +869,11 @@ def main() -> int:
             "sae_trained": False,
             "vpd_parameter_ablation_scored": False,
             "claim_boundary": (
-                "Post-trained residual vectors over benign recruitment capture targets; behavioral labels remain in a separate sidecar, and no stable SAE or causal VPD claim is made."
+                (
+                    "Post-trained residual vectors over benign recruitment capture targets using NF4-quantized linear weights and fp16 compute; behavioral labels remain in a separate sidecar, and this is not a full-precision checkpoint-family replication or a stable SAE/causal VPD claim."
+                    if load_in_4bit
+                    else "Post-trained residual vectors over benign recruitment capture targets; behavioral labels remain in a separate sidecar, and no stable SAE or causal VPD claim is made."
+                )
                 if capture_source_contract == "recruitment_label_separated"
                 else (
                     "Qwen 0.8B residual vectors over benign confirmatory dyadic rollouts; no SAE scoring or VPD parameter ablation in this step."
@@ -787,6 +896,7 @@ def main() -> int:
                 "error_type": type(exc).__name__,
                 "error": repr(exc),
                 "model_path": str(args.model),
+                "load_in_4bit_requested": bool(args.load_in_4bit),
                 "claim_boundary": "Run failed before usable self-mode rollout activation claims.",
             },
         )

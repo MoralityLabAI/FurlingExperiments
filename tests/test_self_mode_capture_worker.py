@@ -83,3 +83,55 @@ def test_mixer_types_are_read_from_hybrid_text_config() -> None:
     mixer_types, interval = worker.resolve_mixer_types(Model(), [0, 3])
     assert mixer_types == {0: "linear_attention", 3: "full_attention"}
     assert interval == 4
+
+
+def test_nf4_load_plan_uses_explicit_budgets_and_provenance() -> None:
+    worker = _load_worker()
+
+    class Torch:
+        float16 = "float16"
+
+    class QuantizationConfig:
+        def __init__(self, **kwargs):
+            self.kwargs = kwargs
+
+    kwargs, provenance = worker.build_model_load_plan(
+        Torch(),
+        QuantizationConfig,
+        dtype="float16",
+        target_device="cuda:0",
+        direct_device_load_requested=False,
+        auto_device_map_requested=True,
+        load_in_4bit_requested=True,
+        cuda_model_budget_mb=2200,
+        cpu_model_budget_mb=1600,
+    )
+    assert kwargs["device_map"] == "auto"
+    assert kwargs["max_memory"] == {0: "2200MiB", "cpu": "1600MiB"}
+    assert kwargs["quantization_config"].kwargs["bnb_4bit_quant_type"] == "nf4"
+    assert provenance == {
+        "direct_device_load": False,
+        "auto_device_map": True,
+        "load_in_4bit": True,
+        "weight_quantization": "bitsandbytes_nf4_double_quant",
+    }
+
+
+def test_nf4_load_plan_rejects_cpu_selection() -> None:
+    worker = _load_worker()
+    try:
+        worker.build_model_load_plan(
+            object(),
+            object(),
+            dtype="float32",
+            target_device="cpu",
+            direct_device_load_requested=False,
+            auto_device_map_requested=False,
+            load_in_4bit_requested=True,
+            cuda_model_budget_mb=2200,
+            cpu_model_budget_mb=1600,
+        )
+    except RuntimeError as exc:
+        assert "requires CUDA" in str(exc)
+    else:  # pragma: no cover
+        raise AssertionError("NF4 should fail closed on CPU")

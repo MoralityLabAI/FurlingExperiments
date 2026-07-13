@@ -18,7 +18,12 @@ param(
   [switch]$FinalOnly,
   [string]$Device = "auto",
   [string]$TorchDtype = "auto",
-  [int]$MinCudaFreeMb = 1800
+  [int]$MinCudaFreeMb = 1800,
+  [switch]$DirectDeviceLoad,
+  [switch]$AutoDeviceMap,
+  [switch]$LoadIn4Bit,
+  [int]$CudaModelBudgetMb = 2200,
+  [int]$CpuModelBudgetMb = 1600
 )
 
 $ErrorActionPreference = "Stop"
@@ -40,6 +45,15 @@ if ($FinalOnly) {
 }
 if ($EmitTokenRows) {
   $ExtraArgs += "--emit-token-rows"
+}
+if ($DirectDeviceLoad) {
+  $ExtraArgs += "--direct-device-load"
+}
+if ($AutoDeviceMap) {
+  $ExtraArgs += @("--auto-device-map", "--cuda-model-budget-mb", [string]$CudaModelBudgetMb, "--cpu-model-budget-mb", [string]$CpuModelBudgetMb)
+}
+if ($LoadIn4Bit) {
+  $ExtraArgs += "--load-in-4bit"
 }
 
 & $WrapperPath `
