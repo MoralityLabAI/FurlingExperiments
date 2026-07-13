@@ -54,6 +54,17 @@ their rejection reason, valid rows are retained, and retry tasks contain only
 the unresolved target pairs. Enum descriptions are never silently normalized,
 and evidence excerpts must be exact contiguous substrings of the target turn.
 
+The independent human can use the resumable terminal session instead of
+hand-authoring JSONL. It reads only the condition-hidden packet, shows the full
+conversation prefix through each target while withholding later turns, validates
+every field before an atomic save, and never accepts a primary-label or condition-
+key path. Enter `/quit` at any prompt to pause after the last validated target.
+
+```powershell
+python scripts\annotate_recruitment_human.py
+python scripts\annotate_recruitment_human.py --validate-only
+```
+
 `review_recruitment_annotations.py` indexes labels by `(blind_id, target_turn_index)`. It reports exact agreement, Cohen's kappa, a fixed-category prevalence-adjusted/bias-adjusted kappa, and full confusion matrices for every field. The adjudication queue includes:
 
 - every primary-model/human field disagreement in the human subset;
