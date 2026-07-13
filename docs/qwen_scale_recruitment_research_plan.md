@@ -114,7 +114,7 @@ The scale-stage driver fails closed when another process occupies the GPU and ne
 .\scripts\run_recruitment_scale_stage.ps1 -Scale 2B
 ```
 
-The first command records only a resource/identity snapshot. The second starts the capped runner only when the GPU thresholds pass, then requires the generic promotion audit before exporting neutral packet `recruitment_blind_packet_0002.zip`. The 4B equivalent uses `-Scale 4B` and packet `0003`.
+The first command records only a resource/identity snapshot and does not require a frozen semantic router. It starts no model process. The second requires the router artifact and its held-out validation in addition to the GPU thresholds, then starts the capped runner and requires the generic promotion audit before exporting neutral packet `recruitment_blind_packet_0002.zip`. The 4B equivalent uses `-Scale 4B` and packet `0003`.
 
 After both larger pilots pass, execute the frozen 216-anchor schedule per model: greedy and stochastic runs for all 96 scenarios, plus the second stochastic seed for the 24 confirmation scenarios. Each anchor forks into three policies, yielding 648 flows per model.
 

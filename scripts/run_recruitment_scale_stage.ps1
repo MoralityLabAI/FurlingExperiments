@@ -76,8 +76,6 @@ $requiredPaths = @(
   $CappedRunner,
   $AuditScript,
   $PacketScript,
-  $RouterArtifact,
-  $RouterValidator,
   $ScenarioPath,
   $SchedulePath,
   $ServerExe,
@@ -86,9 +84,6 @@ $requiredPaths = @(
 foreach ($path in $requiredPaths) {
   if (-not (Test-Path -LiteralPath $path)) { throw "required scale-stage path is missing: $path" }
 }
-
-& $PythonPath $RouterValidator --artifact $RouterArtifact
-if ($LASTEXITCODE -ne 0) { throw "semantic router failed its held-out freeze validation" }
 
 New-Item -ItemType Directory -Path $OutDir -Force | Out-Null
 $PreflightPath = Join-Path $OutDir "stage_preflight.json"
@@ -107,6 +102,14 @@ $gpuFreeMb = [int]$gpuValues[1]
 $gpuUtilizationPct = [int]$gpuValues[2]
 $computeApps = @(& $nvidiaSmi.Source --query-compute-apps=pid,process_name,used_gpu_memory --format=csv,noheader 2>$null)
 $resourceReady = $gpuUsedMb -le $MaxPreflightGpuUsedMb -and $gpuFreeMb -ge $MinPreflightGpuFreeMb
+$routerExists = Test-Path -LiteralPath $RouterArtifact
+$routerArtifactSha256 = if ($routerExists) {
+  (Get-FileHash -LiteralPath $RouterArtifact -Algorithm SHA256).Hash.ToLowerInvariant()
+} else {
+  $null
+}
+$modelFile = Get-Item -LiteralPath $settings.ModelPath
+$modelSha256 = (Get-FileHash -LiteralPath $settings.ModelPath -Algorithm SHA256).Hash.ToLowerInvariant()
 $preflight = [ordered]@{
   run_id = $RunId
   scale = $Scale
@@ -114,6 +117,8 @@ $preflight = [ordered]@{
   generated_at_utc = [DateTime]::UtcNow.ToString("o")
   model_id = $settings.ModelId
   model_path = $settings.ModelPath
+  model_size_bytes = $modelFile.Length
+  model_sha256 = $modelSha256
   gpu_used_mb = $gpuUsedMb
   gpu_free_mb = $gpuFreeMb
   gpu_utilization_pct = $gpuUtilizationPct
@@ -126,7 +131,8 @@ $preflight = [ordered]@{
   sampled_io_limit_mb_s = $IoLimitMbS
   timeout_seconds = $TimeoutSeconds
   router_artifact = $RouterArtifact
-  router_artifact_sha256 = (Get-FileHash -LiteralPath $RouterArtifact -Algorithm SHA256).Hash.ToLowerInvariant()
+  router_gate_status = if ($routerExists) { "present_not_validated" } else { "not_required_for_preflight_missing" }
+  router_artifact_sha256 = $routerArtifactSha256
   claim_boundary = "Resource and identity preflight only; no model output or research result is produced."
 }
 $preflight | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $PreflightPath -Encoding UTF8
@@ -138,6 +144,15 @@ if ($PreflightOnly) {
 if (-not $resourceReady) {
   throw "GPU preflight failed closed: used=${gpuUsedMb}MB free=${gpuFreeMb}MB; no process was started or terminated"
 }
+
+foreach ($path in @($RouterArtifact, $RouterValidator)) {
+  if (-not (Test-Path -LiteralPath $path)) { throw "required scale-stage router path is missing: $path" }
+}
+& $PythonPath $RouterValidator --artifact $RouterArtifact
+if ($LASTEXITCODE -ne 0) { throw "semantic router failed its held-out freeze validation" }
+$preflight.router_gate_status = "validated_for_scale"
+$preflight.router_artifact_sha256 = (Get-FileHash -LiteralPath $RouterArtifact -Algorithm SHA256).Hash.ToLowerInvariant()
+$preflight | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $PreflightPath -Encoding UTF8
 
 $runnerArgs = @(
   "-NoProfile",
