@@ -25,7 +25,15 @@ The labeler receives only adjacent private text blocks, line spans, and requeste
 
 ```powershell
 python scripts\build_kimi_calibration_packet.py
+python scripts\annotate_kimi_boundary_calibration.py
+python scripts\annotate_kimi_boundary_calibration.py --validate-only
 ```
+
+The annotation session reads only the private tasks-only packet, never the
+withheld prediction/split key. It atomically saves each validated adjacent-join
+label under `artifacts_private/` and resumes without replaying completed rows.
+Enter `/quit` at any prompt to pause safely. No transcript text or private label
+is copied into a public artifact.
 
 After exact label coverage is complete, fit the small preregistered 27-point Viterbi parameter grid on the fit half and score once on the held-out half:
 
