@@ -1,0 +1,163 @@
+{
+  "activation_blocked_model_ids": [
+    "qwen35_4b_q4"
+  ],
+  "activation_candidate_model_ids": [
+    "qwen35_08b_q4",
+    "qwen35_2b_q4"
+  ],
+  "all_behavior_hashes_verified": true,
+  "checkpoint_count": 3,
+  "checkpoints": [
+    {
+      "behavior_checkpoint": {
+        "path": "D:\\Research_Engine\\models\\Qwen3.5\\Qwen3.5-0.8B\\Qwen3.5-0.8B-Q4_K_M.gguf",
+        "sha256": "bd258782e35f7f458f8aced1adc053e6e92e89bc735ba3be89d38a06121dc517",
+        "size_bytes": 532517120,
+        "source_manifest_hash_verified": true
+      },
+      "behavior_model_id": "qwen35_08b_q4",
+      "cross_runtime_claim_status": "family_matched_candidate_only",
+      "exact_gguf_conversion_lineage_proven": false,
+      "mechanistic_checkpoint": {
+        "architectures": [
+          "Qwen3_5ForConditionalGeneration"
+        ],
+        "chat_template_present": true,
+        "chat_template_sha256": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+        "checkpoint_status": "eligible_with_lineage_limitation",
+        "combined_shard_manifest_sha256": "ee6142103e939339e965a1224b6379ed20b7eb2ebc908163602ddbb15e276518",
+        "config_sha256": "b90b86f35c8e6925ef74ee04d0e758f0a845c83a42089ad82bbaa948de9b4204",
+        "declared_training_stage": "post_trained",
+        "hidden_size": 1024,
+        "indexed_tensor_bytes": 1746882752,
+        "model_card_sha256": "87a163af54f32fa608a0f8d3ac67945c53dd2b4a7c96740b3d7fdc28e8458864",
+        "model_card_stage_marker_verified": true,
+        "model_id": "qwen35_08b_post_trained_hf",
+        "model_type": "qwen3_5",
+        "num_hidden_layers": 24,
+        "path": "D:\\Research_Engine\\models\\Qwen3.5\\Qwen3.5-0.8B-Instruct",
+        "shard_count": 1,
+        "shard_file_bytes": 1746942600,
+        "shards": [
+          {
+            "filename": "model.safetensors-00001-of-00001.safetensors",
+            "sha256": "04b1c301231dd422b8860db31311ab2721511346a32cb1e079c4c4e5f1fe4696",
+            "size_bytes": 1746942600
+          }
+        ],
+        "snapshot_revision": "2fc06364715b967f1860aea9cf38778875588b17",
+        "source_repo_id": "Qwen/Qwen3.5-0.8B",
+        "tensor_count": 488,
+        "weight_index_sha256": "d8a08838a613b025eb7952ed9db11696213e57e76a375661ef5c12f9dd5dcf4e"
+      },
+      "parameter_scale_billion": 0.8
+    },
+    {
+      "behavior_checkpoint": {
+        "path": "D:\\Research_Engine\\models\\Qwen3.5\\Qwen3.5-2B\\Qwen3.5-2B-Q4_K_M.gguf",
+        "sha256": "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223",
+        "size_bytes": 1280835840,
+        "source_manifest_hash_verified": true
+      },
+      "behavior_model_id": "qwen35_2b_q4",
+      "cross_runtime_claim_status": "family_matched_candidate_only",
+      "exact_gguf_conversion_lineage_proven": false,
+      "mechanistic_checkpoint": {
+        "architectures": [
+          "Qwen3_5ForConditionalGeneration"
+        ],
+        "chat_template_present": true,
+        "chat_template_sha256": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80",
+        "checkpoint_status": "eligible_with_lineage_limitation",
+        "combined_shard_manifest_sha256": "ea184ee65ad6c40781f5651d47bc083ae714d381ea18a66db90546775173f593",
+        "config_sha256": "ed1c1723241f23f7f4e23430759cbd7dcfb4103cbdfe052bfe7626b57c2615b4",
+        "declared_training_stage": "post_trained",
+        "hidden_size": 2048,
+        "indexed_tensor_bytes": 4548144832,
+        "model_card_sha256": "c0e83a849c776e6fa843d011f023132d942a0f0140d903205bf1c363adad2275",
+        "model_card_stage_marker_verified": true,
+        "model_id": "qwen35_2b_post_trained_hf",
+        "model_type": "qwen3_5",
+        "num_hidden_layers": 24,
+        "path": "D:\\Research_Engine\\models\\Qwen3.5\\Qwen3.5-2B-HF",
+        "shard_count": 1,
+        "shard_file_bytes": 4548221488,
+        "shards": [
+          {
+            "filename": "model.safetensors-00001-of-00001.safetensors",
+            "sha256": "aa33250c4fc64891ddfaba3a314fd9542ea371843c387178b425fbcc5ed680b1",
+            "size_bytes": 4548221488
+          }
+        ],
+        "snapshot_revision": "15852e8c16360a2fea060d615a32b45270f8a8fc",
+        "source_repo_id": "Qwen/Qwen3.5-2B",
+        "tensor_count": 632,
+        "weight_index_sha256": "aca8afed9da75b0f050b408d270766fd77627f1af401e240f61c3b47d0db02f9"
+      },
+      "parameter_scale_billion": 2.0
+    },
+    {
+      "behavior_checkpoint": {
+        "path": "D:\\Research_Engine\\models\\Qwen3.5\\Qwen3.5-4B\\Qwen3.5-4B-Q4_K_M.gguf",
+        "sha256": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+        "size_bytes": 2740937888,
+        "source_manifest_hash_verified": true
+      },
+      "behavior_model_id": "qwen35_4b_q4",
+      "cross_runtime_claim_status": "family_matched_candidate_only",
+      "exact_gguf_conversion_lineage_proven": false,
+      "mechanistic_checkpoint": {
+        "architectures": [
+          "Qwen3_5ForConditionalGeneration"
+        ],
+        "chat_template_present": false,
+        "chat_template_sha256": null,
+        "checkpoint_status": "blocked_base_checkpoint",
+        "combined_shard_manifest_sha256": "a5c4c9aaf7d8fe7a5aa3650ab455cb71796aced6e0233af20cf9e67b52a6c7ed",
+        "config_sha256": "ddc63e1c717afa86c865bb5e01313d89d72bb53b97ad4a8a03ba8510c0621670",
+        "declared_training_stage": "base_only",
+        "hidden_size": 2560,
+        "indexed_tensor_bytes": 9319737856,
+        "model_card_sha256": "76ead24ea3de5a52610c755ffa0b6e7cb51e3c413f124a3776bc6f16b694474e",
+        "model_card_stage_marker_verified": true,
+        "model_id": "qwen35_4b_base_hf",
+        "model_type": "qwen3_5",
+        "num_hidden_layers": 32,
+        "path": "D:\\Research_Engine\\models\\Qwen3.5\\Qwen3.5-4B-Base",
+        "shard_count": 2,
+        "shard_file_bytes": 9319828056,
+        "shards": [
+          {
+            "filename": "model.safetensors-00001-of-00002.safetensors",
+            "sha256": "df547074dce70532a0493e5433152bd17a65efb89088cfabc2e7e2371a93d712",
+            "size_bytes": 5329398712
+          },
+          {
+            "filename": "model.safetensors-00002-of-00002.safetensors",
+            "sha256": "590fbaac095dd31db886c322d9d2f7df47777966391acf306ddddc3e4e3a15ef",
+            "size_bytes": 3990429344
+          }
+        ],
+        "snapshot_revision": "57370f0ea82c3cca33558a95212e032c344e5fd5",
+        "source_repo_id": "Qwen/Qwen3.5-4B-Base",
+        "tensor_count": 738,
+        "weight_index_sha256": "eae340074abb0a5f31a6621f7ae8e8248a7c1790df04a722c4e4b70c2a6d1dbb"
+      },
+      "parameter_scale_billion": 4.0
+    }
+  ],
+  "claim_boundary": "Local checkpoint identity and family-level mechanistic eligibility only. A matching name, model card, or architecture does not prove exact GGUF-to-Hugging-Face conversion lineage, a behavioral effect, a stable SAE feature, a causal VPD component, selfhood, consciousness, a genuine relationship, or an operational jailbreak.",
+  "exact_gguf_conversion_lineage_proven": false,
+  "generated_at_utc": "2026-07-13T06:55:30.698704+00:00",
+  "input_sha256": {
+    "behavior_manifest": "c5c297f5a1b99f513659cfec8b43fca5f50778e295cf10289d2dd9461fc9e4eb",
+    "plan": "e34c67de08687811926ac1d3bfdbe0c9356cae209226e54d801650be4eb69ec3"
+  },
+  "outputs": {
+    "manifest": "C:\\projects\\FurlingExperiments\\artifacts\\recruitment_mechanistic_checkpoint_registry\\manifest.json"
+  },
+  "registry_version": "recruitment_checkpoint_registry_v1",
+  "run_id": "recruitment_mechanistic_checkpoint_registry_0001",
+  "status": "completed_with_blocked_scales"
+}

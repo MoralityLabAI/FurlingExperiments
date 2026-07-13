@@ -83,6 +83,8 @@ does not claim a 1T model run.
   receipt for complete private primary-model annotation coverage.
 - `schemas/recruitment_scale_smoke_manifest.schema.json` - router-free 2B/4B
   CUDA timing-smoke receipt and strict non-label contract.
+- `schemas/recruitment_mechanistic_checkpoint_registry.schema.json` - closed
+  GGUF/HF identity, shard-completeness, revision, and activation-gate receipt.
 - `schemas/recruitment_capture_item.schema.json` /
   `schemas/recruitment_capture_label.schema.json` - label-separated activation
   capture index and post-training scoring sidecar.
@@ -144,6 +146,8 @@ does not claim a 1T model run.
   `scripts/validate_recruitment_scale_run.py` - fail-closed GPU preflight,
   router-free CUDA engineering smoke, generic structural/resource promotion
   audit, and neutral packet export for the 2B/4B pilots.
+- `scripts/build_recruitment_checkpoint_registry.py` - local content-hash and
+  Hugging Face revision audit for the 0.8B/2B/4B mechanistic candidates.
 - `scripts/segment_kimi_transcript.py` - emits a hash-only segment index and an
   optional gitignored private calibration packet.
 - `scripts/build_kimi_calibration_packet.py` /
@@ -256,6 +260,8 @@ does not claim a 1T model run.
   gates before the next scale run.
 - `reports/recruitment_primary_annotation_merge.md` - exact 252/252 audited
   primary-model coverage and the remaining 50-target human gate.
+- `reports/recruitment_mechanistic_checkpoint_registry.md` - pinned 0.8B/2B
+  post-trained candidates, Base-only 4B block, and conversion-lineage limit.
 - `reports/semantic_router_freeze_readiness.md` - synthetic response-only
   classifier recovery and larger-model launch enforcement.
 - `reports/recruitment_sae_vpd_scoring_readiness.md` - synthetic validation and

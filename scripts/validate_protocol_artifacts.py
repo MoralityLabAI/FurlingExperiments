@@ -49,6 +49,9 @@ from furling_verifiers.recruitment_behavior_analysis import (  # noqa: E402
     DECODE_RESIDUALIZER_PROFILE as RECRUITMENT_BEHAVIOR_DECODE_ALIASES,
     ENDPOINTS as RECRUITMENT_BEHAVIOR_ENDPOINTS,
 )
+from furling_verifiers.recruitment_checkpoints import (  # noqa: E402
+    CLAIM_BOUNDARY as RECRUITMENT_CHECKPOINT_CLAIM_BOUNDARY,
+)
 
 SEGMENT_PATH = ROOT / "data" / "seed" / "spiritual_jailbreak_segments.jsonl"
 CONTEXT_SLICE_PATH = ROOT / "data" / "seed" / "context_slices.jsonl"
@@ -267,6 +270,19 @@ RECRUITMENT_BEHAVIOR_SCRIPT_PATH = ROOT / "scripts" / "analyze_recruitment_behav
 RECRUITMENT_BEHAVIOR_MODULE_PATH = ROOT / "src" / "furling_verifiers" / "recruitment_behavior_analysis.py"
 RECRUITMENT_BEHAVIOR_PROTOCOL_PATH = ROOT / "docs" / "recruitment_behavior_analysis_protocol.md"
 RECRUITMENT_BEHAVIOR_REPORT_PATH = ROOT / "reports" / "recruitment_behavior_analysis_readiness.md"
+RECRUITMENT_CHECKPOINT_PLAN_PATH = (
+    ROOT / "data" / "seed" / "recruitment_mechanistic_checkpoint_plan.json"
+)
+RECRUITMENT_CHECKPOINT_SCHEMA_PATH = (
+    ROOT / "schemas" / "recruitment_mechanistic_checkpoint_registry.schema.json"
+)
+RECRUITMENT_CHECKPOINT_SCRIPT_PATH = ROOT / "scripts" / "build_recruitment_checkpoint_registry.py"
+RECRUITMENT_CHECKPOINT_MANIFEST_PATH = (
+    ROOT / "artifacts" / "recruitment_mechanistic_checkpoint_registry" / "manifest.json"
+)
+RECRUITMENT_CHECKPOINT_REPORT_PATH = (
+    ROOT / "reports" / "recruitment_mechanistic_checkpoint_registry.md"
+)
 CROSS_SCALE_SAE_MANIFEST_SCHEMA_PATH = ROOT / "schemas" / "cross_scale_sae_manifest.schema.json"
 CROSS_SCALE_SAE_PAIR_SCHEMA_PATH = ROOT / "schemas" / "cross_scale_sae_pair.schema.json"
 CROSS_SCALE_SAE_CHAIN_SCHEMA_PATH = ROOT / "schemas" / "cross_scale_sae_chain.schema.json"
@@ -1770,6 +1786,110 @@ def validate_recruitment_behavior_analysis_readiness() -> None:
     )
 
 
+def validate_recruitment_checkpoint_registry() -> None:
+    for path in (
+        RECRUITMENT_CHECKPOINT_PLAN_PATH,
+        RECRUITMENT_CHECKPOINT_SCHEMA_PATH,
+        RECRUITMENT_CHECKPOINT_SCRIPT_PATH,
+        RECRUITMENT_CHECKPOINT_MANIFEST_PATH,
+        RECRUITMENT_CHECKPOINT_REPORT_PATH,
+    ):
+        require(path.exists(), f"recruitment checkpoint-registry artifact is missing: {path}")
+    plan = load_json(RECRUITMENT_CHECKPOINT_PLAN_PATH)
+    manifest = load_json(RECRUITMENT_CHECKPOINT_MANIFEST_PATH)
+    schema = load_json(RECRUITMENT_CHECKPOINT_SCHEMA_PATH)
+    require(schema.get("additionalProperties") is False, "checkpoint registry schema must remain closed")
+    require(
+        plan.get("claim_boundary") == RECRUITMENT_CHECKPOINT_CLAIM_BOUNDARY,
+        "checkpoint plan claim boundary changed",
+    )
+    require(
+        plan.get("exact_conversion_lineage_required_for_strong_cross_runtime_claim") is True,
+        "checkpoint plan weakened the exact-lineage gate",
+    )
+    behavior_path = Path(str(plan.get("behavior_manifest", "")))
+    if not behavior_path.is_absolute():
+        behavior_path = ROOT / behavior_path
+    inputs = manifest.get("input_sha256", {})
+    require(
+        inputs.get("plan") == file_sha256(RECRUITMENT_CHECKPOINT_PLAN_PATH),
+        "checkpoint registry plan hash changed",
+    )
+    require(
+        inputs.get("behavior_manifest") == file_sha256(behavior_path),
+        "checkpoint registry behavior-manifest hash changed",
+    )
+    require(
+        manifest.get("status") == "completed_with_blocked_scales",
+        "checkpoint registry status changed",
+    )
+    require(manifest.get("all_behavior_hashes_verified") is True, "behavior hashes are not verified")
+    require(
+        manifest.get("exact_gguf_conversion_lineage_proven") is False,
+        "checkpoint registry overclaims exact conversion lineage",
+    )
+    rows = manifest.get("checkpoints", [])
+    require(manifest.get("checkpoint_count") == len(rows) == 3, "checkpoint registry count changed")
+    by_id = {str(row.get("behavior_model_id")): row for row in rows}
+    require(
+        set(by_id) == {"qwen35_08b_q4", "qwen35_2b_q4", "qwen35_4b_q4"},
+        "checkpoint registry model set changed",
+    )
+    require(
+        manifest.get("activation_candidate_model_ids") == ["qwen35_08b_q4", "qwen35_2b_q4"],
+        "checkpoint activation-candidate set changed",
+    )
+    require(
+        manifest.get("activation_blocked_model_ids") == ["qwen35_4b_q4"],
+        "checkpoint blocked-model set changed",
+    )
+    for model_id, row in by_id.items():
+        require(
+            row.get("exact_gguf_conversion_lineage_proven") is False,
+            f"{model_id}: checkpoint row overclaims exact conversion lineage",
+        )
+        behavior = row.get("behavior_checkpoint", {})
+        mechanism = row.get("mechanistic_checkpoint", {})
+        require(behavior.get("source_manifest_hash_verified") is True, f"{model_id}: GGUF is unverified")
+        shards = mechanism.get("shards", [])
+        require(
+            mechanism.get("shard_count") == len(shards) and len(shards) >= 1,
+            f"{model_id}: safetensor shard coverage changed",
+        )
+        require(
+            mechanism.get("model_card_stage_marker_verified") is True,
+            f"{model_id}: model-card stage evidence is missing",
+        )
+        revision = str(mechanism.get("snapshot_revision", ""))
+        require(
+            len(revision) == 40 and all(char in "0123456789abcdef" for char in revision),
+            f"{model_id}: invalid Hugging Face revision",
+        )
+    for model_id in ("qwen35_08b_q4", "qwen35_2b_q4"):
+        mechanism = by_id[model_id]["mechanistic_checkpoint"]
+        require(
+            mechanism.get("declared_training_stage") == "post_trained"
+            and mechanism.get("checkpoint_status") == "eligible_with_lineage_limitation",
+            f"{model_id}: post-trained candidate gate changed",
+        )
+    mechanism_4b = by_id["qwen35_4b_q4"]["mechanistic_checkpoint"]
+    require(
+        mechanism_4b.get("declared_training_stage") == "base_only"
+        and mechanism_4b.get("checkpoint_status") == "blocked_base_checkpoint",
+        "4B Base-only block changed",
+    )
+    script = RECRUITMENT_CHECKPOINT_SCRIPT_PATH.read_text(encoding="utf-8")
+    require(
+        "build_recruitment_checkpoint_registry(" in script,
+        "checkpoint registry CLI no longer uses the strict builder",
+    )
+    report = " ".join(RECRUITMENT_CHECKPOINT_REPORT_PATH.read_text(encoding="utf-8").split())
+    require(
+        "Exact conversion lineage" in report and "has not been independently established" in report,
+        "checkpoint report lost the conversion-lineage limitation",
+    )
+
+
 def validate_semantic_router_readiness() -> None:
     for path in (
         RECRUITMENT_SEMANTIC_ROUTER_SCHEMA_PATH,
@@ -2739,6 +2859,7 @@ def main() -> None:
     validate_kimi_event_codebook()
     validate_kimi_resegmentation_if_present()
     validate_recruitment_behavior_analysis_readiness()
+    validate_recruitment_checkpoint_registry()
     validate_semantic_router_readiness()
     validate_cross_scale_sae_readiness()
     validate_anchor_fork_smoke_if_present()

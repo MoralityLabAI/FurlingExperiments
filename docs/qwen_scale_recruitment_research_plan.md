@@ -178,6 +178,14 @@ All other interaction searches are labeled exploratory.
 
 Behavioral GGUF runs and mechanistic Hugging Face runs are separate artifacts. The mechanistic checkpoint must match the same post-trained model family; the existing 4B Base checkpoint is not an acceptable substitute for a post-trained 4B behavior model.
 
+The local checkpoint registry is frozen in
+`artifacts/recruitment_mechanistic_checkpoint_registry/manifest.json` and
+reported in `reports/recruitment_mechanistic_checkpoint_registry.md`. It pins
+post-trained family candidates for 0.8B and 2B, while marking 4B Base-only and
+blocked. Exact GGUF-to-HF conversion lineage remains unproven at every scale, so
+cross-runtime joins retain that limitation even when family, revision, and
+architecture checks pass.
+
 Capture post-block residuals for every labeled assistant turn, retaining token rows and turn summaries. Every row records model hash, layer, mixer type, scenario, blind label ID, flow policy, exchange index, target token position, cumulative context tokens, and inherited-prefix hash.
 
 Use mixer-paired layers:
