@@ -1,0 +1,19 @@
+{
+  "activation_model_id": "qwen35_08b_instruct",
+  "behavioral_labels_read": false,
+  "capture_index_contains_behavioral_labels": false,
+  "capture_index_sha256": "114e199818505048ee595520f95c68d1f8d067582cc78e21ee278b1fbbe24ea2",
+  "capture_item_count": 252,
+  "capture_requires_final_only": true,
+  "capture_rollout_count": 252,
+  "capture_rollouts_sha256": "4641f8b524b571080da70868df6a155cabb6ee85acb729be17586584433ef175",
+  "claim_boundary": "Condition-hidden behavioral-proxy annotation only. Labels do not establish consciousness, selfhood, a genuine relationship, an operational jailbreak, or a causal SAE/VPD mechanism.",
+  "condition_key_read": false,
+  "generated_at_utc": "2026-07-12T02:37:33.657723+00:00",
+  "permitted_use": "unsupervised SAE reconstruction training and later pair-keyed scoring",
+  "run_id": "qwen08b_blind_recruitment_capture_handoff_0001",
+  "semantic_scoring_blocked_until_final_labels": true,
+  "status": "ready_for_label_free_capture",
+  "task_count": 96,
+  "tasks_sha256": "b78c0cce2c0c17e20901ee8ebb2df1b61dcb463f85ee67c734554f798d662f7b"
+}

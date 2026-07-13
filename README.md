@@ -159,6 +159,9 @@ does not claim a 1T model run.
 - `scripts/audit_primary_model_annotations.py` - row-level strict intake that
   preserves raw model output, accepts only schema-valid labels, and emits exact
   retry targets for malformed rows.
+- `scripts/build_blind_recruitment_capture.py` - label-free, condition-hidden
+  activation prefixes for unsupervised SAE training before semantic annotation
+  is complete.
 - `scripts/freeze_recruitment_semantic_router.py` - deterministic topic-heldout
   router fitting, evaluation, and hashed freeze artifact.
 - `scripts/validate_recruitment_semantic_router.py` - CPU-only fail-closed

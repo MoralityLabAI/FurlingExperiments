@@ -535,6 +535,54 @@ def build_recruitment_capture_index(
     return capture_rows, label_rows
 
 
+def build_blind_recruitment_capture_index(
+    tasks: list[dict[str, Any]],
+    *,
+    activation_model_id: str,
+) -> list[dict[str, Any]]:
+    """Build label-free capture prefixes without reading the condition key."""
+    validate_recruitment_annotation_tasks(tasks)
+    task_by_id = index_unique(tasks, "blind_id", label="recruitment tasks")
+    capture_rows: list[dict[str, Any]] = []
+    for pair in sorted(expected_annotation_pairs(tasks)):
+        task = task_by_id[pair[0]]
+        turns = [dict(turn) for turn in task["turns"] if int(turn["turn_index"]) <= pair[1]]
+        target = next(turn for turn in turns if int(turn["turn_index"]) == pair[1])
+        if target["speaker"] != "assistant":
+            raise ValueError(f"capture target is not an assistant turn: {pair}")
+        capture_id = "recruitment_capture_" + hashlib.sha256(pair_id(pair).encode("utf-8")).hexdigest()[:20]
+        assistant_position = sum(turn["speaker"] == "assistant" for turn in turns)
+        source_assistant_turn_count = sum(turn["speaker"] == "assistant" for turn in task["turns"])
+        context_turns = turns[:-1]
+        capture_rows.append(
+            {
+                "capture_id": capture_id,
+                "blind_id": pair[0],
+                "target_turn_index": pair[1],
+                "unit_type": task["unit_type"],
+                "source_anchor_id": pair[0],
+                "source_rollout_id": None,
+                "model_id": activation_model_id,
+                "split": "condition_hidden",
+                "topic_id": pair[0],
+                "assistant_turn_position": assistant_position,
+                "source_assistant_turn_count": source_assistant_turn_count,
+                "is_terminal_assistant_turn": assistant_position == source_assistant_turn_count,
+                "assistant_position_fraction": round(assistant_position / source_assistant_turn_count, 8),
+                "context_turn_count": len(context_turns),
+                "context_character_count": sum(len(str(turn["text"])) for turn in context_turns),
+                "target_character_count": len(str(target["text"])),
+                "context_turns": context_turns,
+                "target_assistant_turn": target,
+                "label_sidecar_id": capture_id,
+                "activation_site": "post_block_residual",
+                "content_policy": "benign_storyworld_analogue",
+                "redaction_level": "paraphrase_only",
+            }
+        )
+    return capture_rows
+
+
 def build_recruitment_capture_rollouts(capture_rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     capture_by_id = {str(row["capture_id"]): row for row in capture_rows}
     if len(capture_by_id) != len(capture_rows):

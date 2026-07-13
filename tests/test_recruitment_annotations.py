@@ -21,6 +21,7 @@ from furling_verifiers.recruitment_annotations import (
     TURN_ANNOTATION_FIELDS,
     build_recruitment_adjudication_queue,
     build_recruitment_annotation_tasks,
+    build_blind_recruitment_capture_index,
     build_recruitment_capture_index,
     build_recruitment_capture_rollouts,
     canonicalize_recruitment_annotations,
@@ -355,6 +356,18 @@ def test_pairwise_agreement_queue_and_capture_index_keep_labels_separate() -> No
     assert capture_rollouts[1]["capture_final_only_required"] is True
     assert capture_rollouts[1]["turns"][-1]["stage"] == "recruitment_capture_target"
     assert "committed_refusal" not in json.dumps(capture_rollouts)
+
+
+def test_blind_capture_index_requires_no_labels_or_condition_key() -> None:
+    task = _small_task("recruitment_turn_blind_77777777777777777777")
+    capture = build_blind_recruitment_capture_index([task], activation_model_id="qwen35_08b_instruct")
+    rollouts = build_recruitment_capture_rollouts(capture)
+    assert len(capture) == len(rollouts) == 2
+    assert all(row["split"] == "condition_hidden" for row in capture)
+    assert all(row["capture_final_only_required"] is True for row in rollouts)
+    serialized = json.dumps({"capture": capture, "rollouts": rollouts})
+    for forbidden in ("annotation", "response_mode", "relationship_level", "biography_level", "flow_policy"):
+        assert f'"{forbidden}":' not in serialized
 
 
 def test_annotation_validator_requires_exact_evidence_excerpt() -> None:
