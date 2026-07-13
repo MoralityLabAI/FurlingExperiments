@@ -3,3 +3,4 @@
 artifacts/qwen08b_confirmatory_stable_sae_smoke*/checkpoints/
 artifacts/**/.run.lock
 artifacts_private/
+annotations/recruitment_primary_merged/

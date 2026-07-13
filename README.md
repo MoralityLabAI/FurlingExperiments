@@ -79,6 +79,8 @@ does not claim a 1T model run.
   behavioral proxy labels for the recruitment scale study.
 - `schemas/recruitment_semantic_router.schema.json` - frozen response-only
   centroid router, held-out metrics, and runtime provenance.
+- `schemas/recruitment_primary_merge_receipt.schema.json` - public, label-free
+  receipt for complete private primary-model annotation coverage.
 - `schemas/recruitment_scale_smoke_manifest.schema.json` - router-free 2B/4B
   CUDA timing-smoke receipt and strict non-label contract.
 - `schemas/recruitment_capture_item.schema.json` /
@@ -157,7 +159,7 @@ does not claim a 1T model run.
   adjudication, delayed unblinding, and label-free SAE capture-index handoff.
 - `scripts/manage_recruitment_annotation_batches.py` - target-balanced,
   condition-hidden primary-model shards plus resumable pair-level merge and
-  missing-target retry packets.
+  missing-target retry packets; directory merge prefers audited accepted rows.
 - `scripts/audit_primary_model_annotations.py` - row-level strict intake that
   preserves raw model output, accepts only schema-valid labels, and emits exact
   retry targets for malformed rows.
@@ -252,6 +254,8 @@ does not claim a 1T model run.
 - `reports/recruitment_annotation_capture_handoff.md` - per-turn delayed
   unblinding, post-trained checkpoint, label-separated capture, and resource
   gates before the next scale run.
+- `reports/recruitment_primary_annotation_merge.md` - exact 252/252 audited
+  primary-model coverage and the remaining 50-target human gate.
 - `reports/semantic_router_freeze_readiness.md` - synthetic response-only
   classifier recovery and larger-model launch enforcement.
 - `reports/recruitment_sae_vpd_scoring_readiness.md` - synthetic validation and

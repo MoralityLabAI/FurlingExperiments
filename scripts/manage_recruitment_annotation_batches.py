@@ -179,9 +179,11 @@ def _resolve_inputs(paths: list[Path]) -> list[Path]:
     resolved: list[Path] = []
     for path in paths:
         if path.is_dir():
-            resolved.extend(sorted(path.glob("*.jsonl")))
+            audited = sorted(path.rglob("accepted.jsonl"))
+            resolved.extend(audited if audited else sorted(path.glob("*.jsonl")))
         else:
             resolved.append(path)
+    resolved = list(dict.fromkeys(resolved))
     if not resolved:
         raise ValueError("no annotation JSONL inputs found")
     return resolved

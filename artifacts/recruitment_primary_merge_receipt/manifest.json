@@ -1,0 +1,22 @@
+{
+  "run_id": "recruitment_primary_merged_0001",
+  "status": "primary_model_complete_human_pending",
+  "generated_at_utc": "2026-07-13T06:26:50.9218761Z",
+  "source_task_count": 96,
+  "expected_target_count": 252,
+  "merged_target_count": 252,
+  "missing_target_count": 0,
+  "audited_input_file_count": 35,
+  "primary_annotator_type": "model",
+  "source_tasks_file_sha256": "b78c0cce2c0c17e20901ee8ebb2df1b61dcb463f85ee67c734554f798d662f7b",
+  "merged_serialized_file_sha256": "b66008e46865692a8628c56896f4f5ab7f53fdb13cc41c52cfefa7676bc80f11",
+  "merged_canonical_jsonl_sha256": "697d963664396b974e04dd7d56dd35ec3a729df6fbeddc260ea5b982e04af1b1",
+  "private_merge_manifest_sha256": "9a38ac8807a43e319baf19fcb8c9bb48fa03042135ea36763a7562e1c30682be",
+  "condition_key_read": false,
+  "merged_annotation_rows_published": false,
+  "human_subset_task_count": 20,
+  "human_subset_target_count": 50,
+  "human_labels_completed": 0,
+  "semantic_router_freeze_allowed": false,
+  "claim_boundary": "Condition-hidden primary-model annotation coverage receipt only. The receipt does not duplicate merged annotation rows or publish condition values, a behavioral effect, semantic-router validity, an SAE feature, a VPD mechanism, selfhood, consciousness, or an operational jailbreak claim."
+}

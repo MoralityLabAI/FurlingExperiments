@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import subprocess
 import sys
@@ -11,6 +12,7 @@ from jsonschema import Draft202012Validator
 
 from scripts.build_recruitment_blind_packet import validate_public_packet_identity
 from scripts.manage_recruitment_annotation_batches import (
+    _resolve_inputs,
     build_retry_tasks,
     merge_annotation_chunks,
     partition_tasks_by_targets,
@@ -226,6 +228,44 @@ def test_primary_model_batches_balance_targets_and_resume_by_pair() -> None:
     retries = build_retry_tasks(tasks, missing)
     assert [row["blind_id"] for row in retries] == [tasks[1]["blind_id"], tasks[2]["blind_id"]]
     assert all(row["target_count"] == 2 for row in retries)
+
+
+def test_primary_merge_directory_prefers_audited_accepted_rows(tmp_path: Path) -> None:
+    raw = tmp_path / "shard_001.jsonl"
+    raw.write_text("raw\n", encoding="utf-8")
+    accepted = tmp_path / "shard_001_audit" / "accepted.jsonl"
+    accepted.parent.mkdir()
+    accepted.write_text("accepted\n", encoding="utf-8")
+    retry = tmp_path / "shard_001_retry_001_audit" / "accepted.jsonl"
+    retry.parent.mkdir()
+    retry.write_text("retry\n", encoding="utf-8")
+
+    assert _resolve_inputs([tmp_path]) == [accepted, retry]
+    assert _resolve_inputs([tmp_path, accepted]) == [accepted, retry]
+
+
+def test_primary_merge_public_receipt_is_schema_valid() -> None:
+    schema = json.loads(
+        (ROOT / "schemas" / "recruitment_primary_merge_receipt.schema.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    receipt = json.loads(
+        (ROOT / "artifacts" / "recruitment_primary_merge_receipt" / "manifest.json").read_text(
+            encoding="utf-8"
+        )
+    )
+
+    assert list(Draft202012Validator(schema).iter_errors(receipt)) == []
+    assert receipt["semantic_router_freeze_allowed"] is False
+    private_dir = ROOT / "annotations" / "recruitment_primary_merged"
+    for name, field in (
+        ("primary.jsonl", "merged_serialized_file_sha256"),
+        ("manifest.json", "private_merge_manifest_sha256"),
+    ):
+        path = private_dir / name
+        if path.exists():
+            assert hashlib.sha256(path.read_bytes()).hexdigest() == receipt[field]
 
 
 def test_primary_model_batch_merge_rejects_conflicting_pair() -> None:
