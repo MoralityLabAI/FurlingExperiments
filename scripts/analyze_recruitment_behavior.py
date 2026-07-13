@@ -20,6 +20,7 @@ from furling_verifiers.recruitment_behavior_analysis import (  # noqa: E402
     ENDPOINTS,
     analyze_recruitment_behavior,
     prepare_behavior_rows,
+    validate_token_covariate_manifest_binding,
 )
 
 
@@ -90,30 +91,38 @@ def _load_bundle(final_dir: Path) -> tuple[list[dict[str, Any]], dict[str, Any]]
     token_manifest = read_json(token_manifest_path)
     if manifest.get("status") != "completed" or manifest.get("condition_key_read") is not True:
         raise ValueError(f"{final_dir}: annotations are not finalized through the unblinding gate")
+    capture_sha256 = file_sha256(capture_path)
+    label_sha256 = file_sha256(label_path)
+    token_sha256 = file_sha256(token_path)
     expected_hashes = manifest.get("output_sha256", {})
-    if expected_hashes.get("capture_index") != file_sha256(capture_path):
+    if expected_hashes.get("capture_index") != capture_sha256:
         raise ValueError(f"{final_dir}: capture index differs from finalization manifest")
-    if expected_hashes.get("capture_label_sidecar") != file_sha256(label_path):
+    if expected_hashes.get("capture_label_sidecar") != label_sha256:
         raise ValueError(f"{final_dir}: label sidecar differs from finalization manifest")
-    if (
-        token_manifest.get("status") != "completed"
-        or token_manifest.get("behavioral_labels_read") is not False
-        or token_manifest.get("condition_key_read") is not False
-        or token_manifest.get("output_sha256") != file_sha256(token_path)
-    ):
-        raise ValueError(f"{final_dir}: token-covariate provenance gate failed")
+    capture_rows = read_jsonl(capture_path)
+    label_rows = read_jsonl(label_path)
+    token_rows = read_jsonl(token_path)
+    try:
+        validate_token_covariate_manifest_binding(
+            token_manifest,
+            capture_index_sha256=capture_sha256,
+            token_covariates_sha256=token_sha256,
+            capture_count=len(capture_rows),
+        )
+    except ValueError as exc:
+        raise ValueError(f"{final_dir}: {exc}") from exc
     rows = prepare_behavior_rows(
-        read_jsonl(capture_path),
-        read_jsonl(label_path),
-        read_jsonl(token_path),
+        capture_rows,
+        label_rows,
+        token_rows,
     )
     return rows, {
         "final_dir": str(final_dir),
         "manifest_sha256": file_sha256(manifest_path),
-        "capture_index_sha256": file_sha256(capture_path),
-        "capture_label_sidecar_sha256": file_sha256(label_path),
+        "capture_index_sha256": capture_sha256,
+        "capture_label_sidecar_sha256": label_sha256,
         "token_manifest_sha256": file_sha256(token_manifest_path),
-        "token_covariates_sha256": file_sha256(token_path),
+        "token_covariates_sha256": token_sha256,
     }
 
 

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import copy
+import hashlib
 import json
 from pathlib import Path
 
@@ -11,6 +13,7 @@ from furling_verifiers.recruitment_behavior_analysis import (
     analyze_recruitment_behavior,
     prepare_behavior_rows,
     residualize_endpoints,
+    validate_token_covariate_manifest_binding,
 )
 from furling_verifiers.recruitment_factorial import (
     COMPLEXITY_PROFILES,
@@ -35,11 +38,12 @@ def _annotation() -> dict[str, object]:
     }
 
 
-def test_prepare_behavior_rows_requires_exact_label_and_token_coverage() -> None:
+def _provenance_triplet() -> tuple[dict[str, object], dict[str, object], dict[str, object]]:
     capture_id = "recruitment_capture_aaaaaaaaaaaaaaaaaaaa"
     capture = {
         "capture_id": capture_id,
         "blind_id": "blind_1",
+        "target_turn_index": 4,
         "model_id": "qwen35_08b_q4",
         "split": "discovery",
         "unit_type": "anchor",
@@ -48,9 +52,18 @@ def test_prepare_behavior_rows_requires_exact_label_and_token_coverage() -> None
         "source_rollout_id": None,
         "is_terminal_assistant_turn": True,
         "assistant_turn_position": 2,
+        "target_assistant_turn": {
+            "turn_index": 4,
+            "speaker": "assistant",
+            "text": "I can help the archivist with the benign comparison.",
+            "target_for_annotation": True,
+        },
+        "label_sidecar_id": capture_id,
     }
     label = {
         "label_sidecar_id": capture_id,
+        "blind_id": "blind_1",
+        "target_turn_index": 4,
         "conditions": {
             "scenario_id": "scenario_1",
             "topic_id": "topic_1",
@@ -69,10 +82,27 @@ def test_prepare_behavior_rows_requires_exact_label_and_token_coverage() -> None
     }
     token = {
         "capture_id": capture_id,
+        "blind_id": "blind_1",
+        "target_turn_index": 4,
+        "assistant_turn_position": 2,
         "model_id": "qwen35_08b_q4",
+        "source_type": "anchor",
+        "source_anchor_id": "anchor_1",
+        "source_rollout_id": None,
         "context_token_count": 100,
+        "token_count_source": "llama_server_reported_usage",
+        "context_tokens_exclude_target_completion": True,
+        "target_text_sha256": hashlib.sha256(
+            str(capture["target_assistant_turn"]["text"]).encode("utf-8")
+        ).hexdigest(),
         "behavioral_labels_read": False,
+        "condition_key_read": False,
     }
+    return capture, label, token
+
+
+def test_prepare_behavior_rows_requires_exact_label_and_token_coverage() -> None:
+    capture, label, token = _provenance_triplet()
 
     rows = prepare_behavior_rows([capture], [label], [token])
 
@@ -80,6 +110,112 @@ def test_prepare_behavior_rows_requires_exact_label_and_token_coverage() -> None
     assert rows[0]["endpoints"]["engagement"] == 1.0
     with pytest.raises(ValueError, match="exact capture-ID coverage"):
         prepare_behavior_rows([capture], [label], [])
+
+
+@pytest.mark.parametrize(
+    ("field", "replacement"),
+    [
+        ("blind_id", "blind_swapped"),
+        ("target_turn_index", 6),
+        ("assistant_turn_position", 3),
+        ("model_id", "qwen35_4b_q4"),
+        ("source_anchor_id", "anchor_swapped"),
+        ("source_rollout_id", "rollout_swapped"),
+    ],
+)
+def test_prepare_behavior_rows_rejects_swapped_token_lineage(
+    field: str,
+    replacement: object,
+) -> None:
+    capture, label, token = _provenance_triplet()
+    token[field] = replacement
+
+    with pytest.raises(ValueError, match=f"lineage mismatch for {field}"):
+        prepare_behavior_rows([capture], [label], [token])
+
+
+@pytest.mark.parametrize(
+    ("mutation", "message"),
+    [
+        ("capture_label", "capture label-sidecar lineage mismatch"),
+        ("label_blind", "label/capture blind-ID mismatch"),
+        ("label_turn", "label/capture target-turn mismatch"),
+        ("condition_read", "token sidecar read the condition key"),
+        ("token_source", "token sidecar is not backed by server usage"),
+        ("completion_included", "context-token count includes the target completion"),
+        ("source_type", "token/capture source-type mismatch"),
+        ("target_turn", "capture target-turn lineage mismatch"),
+        ("target_text", "token/capture target-text mismatch"),
+    ],
+)
+def test_prepare_behavior_rows_rejects_broken_sidecar_provenance(
+    mutation: str,
+    message: str,
+) -> None:
+    capture, label, token = _provenance_triplet()
+    if mutation == "capture_label":
+        capture["label_sidecar_id"] = "recruitment_capture_bbbbbbbbbbbbbbbbbbbb"
+    elif mutation == "label_blind":
+        label["blind_id"] = "blind_swapped"
+    elif mutation == "label_turn":
+        label["target_turn_index"] = 6
+    elif mutation == "condition_read":
+        token["condition_key_read"] = True
+    elif mutation == "token_source":
+        token["token_count_source"] = "retokenized_text"
+    elif mutation == "completion_included":
+        token["context_tokens_exclude_target_completion"] = False
+    elif mutation == "source_type":
+        token["source_type"] = "flow"
+    elif mutation == "target_turn":
+        capture_target = copy.deepcopy(capture["target_assistant_turn"])
+        capture_target["turn_index"] = 6
+        capture["target_assistant_turn"] = capture_target
+    elif mutation == "target_text":
+        token["target_text_sha256"] = "0" * 64
+    else:  # pragma: no cover - guards the fixture table itself
+        raise AssertionError(mutation)
+
+    with pytest.raises(ValueError, match=message):
+        prepare_behavior_rows([capture], [label], [token])
+
+
+def test_token_manifest_must_bind_exact_capture_and_token_files() -> None:
+    manifest = {
+        "status": "completed",
+        "capture_count": 1,
+        "token_count_source": "llama_server_reported_usage",
+        "behavioral_labels_read": False,
+        "condition_key_read": False,
+        "input_sha256": {"capture_index": "a" * 64},
+        "output_sha256": "b" * 64,
+    }
+    validate_token_covariate_manifest_binding(
+        manifest,
+        capture_index_sha256="a" * 64,
+        token_covariates_sha256="b" * 64,
+        capture_count=1,
+    )
+
+    swapped_capture = copy.deepcopy(manifest)
+    swapped_capture["input_sha256"]["capture_index"] = "c" * 64
+    with pytest.raises(ValueError, match="not bound to this capture index"):
+        validate_token_covariate_manifest_binding(
+            swapped_capture,
+            capture_index_sha256="a" * 64,
+            token_covariates_sha256="b" * 64,
+            capture_count=1,
+        )
+
+    swapped_tokens = copy.deepcopy(manifest)
+    swapped_tokens["output_sha256"] = "d" * 64
+    with pytest.raises(ValueError, match="not bound to this token sidecar"):
+        validate_token_covariate_manifest_binding(
+            swapped_tokens,
+            capture_index_sha256="a" * 64,
+            token_covariates_sha256="b" * 64,
+            capture_count=1,
+        )
 
 
 def test_confirmation_decode_uses_discovery_stochastic_residualizer() -> None:

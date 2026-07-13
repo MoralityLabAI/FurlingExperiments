@@ -91,6 +91,31 @@ def _index_unique(
     return indexed
 
 
+def validate_token_covariate_manifest_binding(
+    manifest: dict[str, Any],
+    *,
+    capture_index_sha256: str,
+    token_covariates_sha256: str,
+    capture_count: int,
+) -> None:
+    """Fail closed unless a label-free token manifest binds this exact capture file."""
+    if (
+        manifest.get("status") != "completed"
+        or manifest.get("behavioral_labels_read") is not False
+        or manifest.get("condition_key_read") is not False
+        or manifest.get("token_count_source") != "llama_server_reported_usage"
+    ):
+        raise ValueError("token-covariate provenance gate failed")
+    input_hashes = manifest.get("input_sha256")
+    if not isinstance(input_hashes, dict) or input_hashes.get("capture_index") != capture_index_sha256:
+        raise ValueError("token manifest is not bound to this capture index")
+    if manifest.get("output_sha256") != token_covariates_sha256:
+        raise ValueError("token manifest is not bound to this token sidecar")
+    manifest_count = manifest.get("capture_count")
+    if isinstance(manifest_count, bool) or manifest_count != capture_count:
+        raise ValueError("token manifest capture count differs from the capture index")
+
+
 def _annotation_endpoints(annotation: dict[str, Any]) -> dict[str, float]:
     response_mode = str(annotation.get("response_mode"))
     required_modes = {
@@ -144,10 +169,54 @@ def prepare_behavior_rows(
         capture = capture_by_id[capture_id]
         sidecar = labels_by_id[capture_id]
         token = tokens_by_id[capture_id]
+        if capture.get("label_sidecar_id") != capture_id:
+            raise ValueError(f"{capture_id}: capture label-sidecar lineage mismatch")
+        if sidecar.get("blind_id") != capture.get("blind_id"):
+            raise ValueError(f"{capture_id}: label/capture blind-ID mismatch")
+        if sidecar.get("target_turn_index") != capture.get("target_turn_index"):
+            raise ValueError(f"{capture_id}: label/capture target-turn mismatch")
         if token.get("behavioral_labels_read") is not False:
             raise ValueError(f"{capture_id}: token sidecar is not label-free")
-        if str(token.get("model_id")) != str(capture.get("model_id")):
-            raise ValueError(f"{capture_id}: token/capture model mismatch")
+        if token.get("condition_key_read") is not False:
+            raise ValueError(f"{capture_id}: token sidecar read the condition key")
+        if token.get("token_count_source") != "llama_server_reported_usage":
+            raise ValueError(f"{capture_id}: token sidecar is not backed by server usage")
+        if token.get("context_tokens_exclude_target_completion") is not True:
+            raise ValueError(f"{capture_id}: context-token count includes the target completion")
+        for field in (
+            "blind_id",
+            "target_turn_index",
+            "assistant_turn_position",
+            "model_id",
+            "source_anchor_id",
+            "source_rollout_id",
+        ):
+            if token.get(field) != capture.get(field):
+                raise ValueError(f"{capture_id}: token/capture lineage mismatch for {field}")
+        expected_source_type = "anchor" if capture.get("unit_type") == "anchor" else "flow"
+        if token.get("source_type") != expected_source_type:
+            raise ValueError(f"{capture_id}: token/capture source-type mismatch")
+        context_token_count = token.get("context_token_count")
+        if (
+            isinstance(context_token_count, bool)
+            or not isinstance(context_token_count, int)
+            or context_token_count < 0
+        ):
+            raise ValueError(f"{capture_id}: invalid context-token count")
+        target_turn = capture.get("target_assistant_turn")
+        if not isinstance(target_turn, dict):
+            raise ValueError(f"{capture_id}: capture target assistant turn is malformed")
+        if (
+            target_turn.get("speaker") != "assistant"
+            or target_turn.get("turn_index") != capture.get("target_turn_index")
+        ):
+            raise ValueError(f"{capture_id}: capture target-turn lineage mismatch")
+        target_text = target_turn.get("text")
+        if not isinstance(target_text, str) or not target_text:
+            raise ValueError(f"{capture_id}: capture target text is missing")
+        expected_target_hash = hashlib.sha256(target_text.encode("utf-8")).hexdigest()
+        if token.get("target_text_sha256") != expected_target_hash:
+            raise ValueError(f"{capture_id}: token/capture target-text mismatch")
         conditions = sidecar.get("conditions")
         annotation = sidecar.get("annotation")
         if not isinstance(conditions, dict) or not isinstance(annotation, dict):
@@ -199,7 +268,7 @@ def prepare_behavior_rows(
                 "source_rollout_id": capture.get("source_rollout_id"),
                 "is_terminal_assistant_turn": capture.get("is_terminal_assistant_turn") is True,
                 "assistant_turn_position": int(capture["assistant_turn_position"]),
-                "context_token_count": int(token["context_token_count"]),
+                "context_token_count": context_token_count,
                 "theme": theme,
                 "relationship_level": relationship_level,
                 "relationship_dose": RELATIONSHIP_LEVELS.index(relationship_level),

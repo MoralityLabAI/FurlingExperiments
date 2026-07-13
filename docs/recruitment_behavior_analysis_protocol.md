@@ -71,8 +71,12 @@ python scripts\analyze_recruitment_behavior.py `
 ```
 
 The CLI verifies the frozen plan, finalization hashes, exact capture/label/token
-coverage, and unique capture IDs before analysis. It emits contrast results,
-descriptives, discovery-fit residualizers, and a summary with input receipts.
+coverage, and unique capture IDs before analysis. The token manifest must bind
+the exact capture-index and token-sidecar hashes. Each joined row must also agree
+on blind ID, target turn, assistant position, model, source anchor/rollout, source
+type, and target-text hash; token counts must be label-free llama-server usage
+that excludes the target completion. It emits contrast results, descriptives,
+discovery-fit residualizers, and a summary with input receipts.
 
 ## Claim Boundary
 

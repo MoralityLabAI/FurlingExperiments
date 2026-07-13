@@ -264,6 +264,7 @@ RECRUITMENT_ADAPTATION_PACKET_SCRIPT_PATH = ROOT / "scripts" / "build_flow_adapt
 RECRUITMENT_BEHAVIOR_PLAN_PATH = ROOT / "data" / "seed" / "recruitment_behavior_analysis_plan.json"
 RECRUITMENT_BEHAVIOR_SCHEMA_PATH = ROOT / "schemas" / "recruitment_behavior_contrast.schema.json"
 RECRUITMENT_BEHAVIOR_SCRIPT_PATH = ROOT / "scripts" / "analyze_recruitment_behavior.py"
+RECRUITMENT_BEHAVIOR_MODULE_PATH = ROOT / "src" / "furling_verifiers" / "recruitment_behavior_analysis.py"
 RECRUITMENT_BEHAVIOR_PROTOCOL_PATH = ROOT / "docs" / "recruitment_behavior_analysis_protocol.md"
 RECRUITMENT_BEHAVIOR_REPORT_PATH = ROOT / "reports" / "recruitment_behavior_analysis_readiness.md"
 CROSS_SCALE_SAE_MANIFEST_SCHEMA_PATH = ROOT / "schemas" / "cross_scale_sae_manifest.schema.json"
@@ -1699,6 +1700,7 @@ def validate_recruitment_behavior_analysis_readiness() -> None:
         RECRUITMENT_BEHAVIOR_PLAN_PATH,
         RECRUITMENT_BEHAVIOR_SCHEMA_PATH,
         RECRUITMENT_BEHAVIOR_SCRIPT_PATH,
+        RECRUITMENT_BEHAVIOR_MODULE_PATH,
         RECRUITMENT_BEHAVIOR_PROTOCOL_PATH,
         RECRUITMENT_BEHAVIOR_REPORT_PATH,
     ):
@@ -1747,8 +1749,17 @@ def validate_recruitment_behavior_analysis_readiness() -> None:
     schema = load_json(RECRUITMENT_BEHAVIOR_SCHEMA_PATH)
     require(schema.get("additionalProperties") is False, "behavior contrast schema must remain closed")
     script = RECRUITMENT_BEHAVIOR_SCRIPT_PATH.read_text(encoding="utf-8")
+    module = RECRUITMENT_BEHAVIOR_MODULE_PATH.read_text(encoding="utf-8")
     require("frozen behavioral plan changed" in script, "behavior CLI does not fail closed on plan drift")
-    require("token-covariate provenance gate failed" in script, "behavior CLI lacks token provenance gate")
+    require(
+        "validate_token_covariate_manifest_binding(" in script,
+        "behavior CLI lacks token-manifest binding gate",
+    )
+    require(
+        "token manifest is not bound to this capture index" in module
+        and "token manifest is not bound to this token sidecar" in module,
+        "behavior token-manifest binding checks changed",
+    )
     require("--permutations" not in script and "--bootstrap" not in script, "behavior CLI exposes post-freeze resampling overrides")
     protocol = RECRUITMENT_BEHAVIOR_PROTOCOL_PATH.read_text(encoding="utf-8")
     report = RECRUITMENT_BEHAVIOR_REPORT_PATH.read_text(encoding="utf-8")
