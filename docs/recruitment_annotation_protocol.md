@@ -73,6 +73,20 @@ python scripts\annotate_recruitment_human.py --validate-only
 
 The review script never accepts or reads the condition key. Finalization replays the review from frozen input hashes and requires exact adjudication coverage before reading that key.
 
+After review, resolve every queued disagreement or low-confidence row with the
+resumable blind adjudication session. It reads only the sealed task packet and
+the frozen review queue and its hash manifest, withholds later turns, validates
+each resolved row, and atomically saves progress. It has no condition-key
+argument.
+
+```powershell
+python scripts\adjudicate_recruitment_annotations.py
+python scripts\adjudicate_recruitment_annotations.py --validate-only
+```
+
+Enter `/quit` at any prompt to pause after the latest validated row. An empty
+queue is valid and produces an empty, exactly covered adjudication file.
+
 ```powershell
 python scripts\manage_recruitment_annotation_batches.py prepare `
   --tasks artifacts\qwen08b_recruitment_pilot_v2\blind_annotations\fable_tasks.jsonl `
