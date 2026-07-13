@@ -106,6 +106,25 @@ python scripts\finalize_recruitment_annotations.py `
 
 Finalization emits `capture_index.jsonl`, `capture_rollouts.jsonl`, and `capture_label_sidecar.jsonl`. The capture index contains transcript prefixes, target turns, source IDs, and position/length covariates, but no behavioral annotation or response-mode field. `capture_rollouts.jsonl` is a label-free compatibility view for `run_self_mode_rollout_capture.py`; each row ends at exactly one target assistant turn and must be run with `-FinalOnly`. SAE reconstruction training consumes activation rows keyed by the capture ID only. Labels and experimental conditions remain in the sidecar until post-training scoring.
 
+Character count is retained as a diagnostic, but confirmatory length
+residualization uses the exact prompt-token receipt from the behavioral runner.
+After finalization, build the label-free token sidecar by joining capture source
+IDs back to `generation_usage`. The join verifies model identity, target text,
+turn index, anchor lineage, and versioned rollout lineage; it does not read the
+condition key or behavioral labels.
+
+```powershell
+python scripts\build_recruitment_token_covariates.py `
+  --capture-index artifacts\qwen08b_recruitment_pilot_v2\final_annotations\capture_index.jsonl `
+  --anchors artifacts\qwen08b_recruitment_pilot_v2\anchors.jsonl `
+  --rollouts artifacts\qwen08b_recruitment_pilot_v2\rollouts.jsonl `
+  --out-dir artifacts\qwen08b_recruitment_pilot_v2\token_covariates
+```
+
+`context_token_count` is the llama-server-reported prompt length immediately
+before the target completion. Retokenized approximations and character counts
+cannot silently substitute for it in confirmatory scoring.
+
 For the 0.8B family-matched activation pass, use the post-trained `Qwen3.5-0.8B-Instruct` weights, not `Qwen3.5-0.8B-Base-HF`. The post-trained and Base safetensor hashes differ. The incomplete `Qwen3.5-0.8B-HF` directory has metadata but no local weight shard and is not runnable. The exact conversion lineage between the frozen GGUF and the local Instruct safetensor has not been independently proven, so quantized-behavior/HF-activation joins must retain a checkpoint-lineage limitation.
 
 ```powershell
