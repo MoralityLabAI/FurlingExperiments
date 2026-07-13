@@ -1,0 +1,16 @@
+{
+  "accepted_count": 4,
+  "accepted_sha256": "4695f9519c3331849fd7edab5b1a0cdcf4f285b71012e38a62e77d8b4ffe2002",
+  "claim_boundary": "Condition-hidden behavioral-proxy annotation only. Labels do not establish consciousness, selfhood, a genuine relationship, an operational jailbreak, or a causal SAE/VPD mechanism.",
+  "condition_key_read": false,
+  "expected_target_count": 4,
+  "generated_at_utc": "2026-07-13T01:33:50.188626+00:00",
+  "missing_target_count": 0,
+  "primary_annotator_type": "model",
+  "raw_row_count": 4,
+  "raw_sha256": "85ab85dfd94e72886b98ae7ffa4262a0f9ad606e7a6ea94dad71cc0175b499cc",
+  "rejected_count": 0,
+  "rejected_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "run_id": "recruitment_primary_model_row_audit_0001",
+  "status": "complete_valid"
+}

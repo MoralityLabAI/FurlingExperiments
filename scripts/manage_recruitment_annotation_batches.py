@@ -74,6 +74,7 @@ def parse_args() -> argparse.Namespace:
     merge.add_argument("--inputs", type=Path, nargs="+", required=True)
     merge.add_argument("--out-dir", type=Path, required=True)
     merge.add_argument("--annotator-type", choices=("model", "fable"), default="model")
+    merge.add_argument("--run-id", default="recruitment_primary_model_merge_0001")
     return parser.parse_args()
 
 
@@ -263,7 +264,7 @@ def merge(args: argparse.Namespace) -> int:
     write_json(
         args.out_dir / "manifest.json",
         {
-            "run_id": "recruitment_primary_model_merge_0001",
+            "run_id": args.run_id,
             "status": "complete" if not missing else "partial",
             "generated_at_utc": utc_now(),
             "task_count": len(tasks),

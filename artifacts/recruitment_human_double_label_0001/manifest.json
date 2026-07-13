@@ -1,0 +1,26 @@
+{
+  "annotation_schema": "schemas/recruitment_turn_annotation.schema.json",
+  "annotator_id": "human_blind_01",
+  "annotator_type": "human",
+  "claim_boundary": "Condition-hidden behavioral-proxy annotation only. Labels do not establish consciousness, selfhood, a genuine relationship, an operational jailbreak, or a causal SAE/VPD mechanism.",
+  "condition_key_read": false,
+  "generated_at_utc": "2026-07-13T02:09:02.023308+00:00",
+  "input_hashes": {
+    "human_subset_sha256": "b5dbb6cceaf2416938dd9333efa581e1f33e67377f6220088ffc5084793fbe2f",
+    "source_tasks_sha256": "13db15b81d6844ca83bf8e273f5d180dbf0db7419d1a0e05007a4beff2adf23e"
+  },
+  "output_hashes": {
+    "annotation_prompt_sha256": "6ebf6e30dd67ef3722f80066172ca509c0e7d78b4a1573e436acc90856710beb",
+    "annotation_tasks_sha256": "b6a683f786f23ba2e97d0bf5422497a6f4bac60004f589735682dc0bb3aab333"
+  },
+  "packet_files": [
+    "annotation_tasks.jsonl",
+    "annotation_prompt.md",
+    "manifest.json"
+  ],
+  "primary_labels_read": false,
+  "run_id": "recruitment_human_double_label_0001",
+  "status": "awaiting_independent_human_annotations",
+  "target_turn_count": 50,
+  "task_count": 20
+}
