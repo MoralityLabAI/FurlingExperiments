@@ -118,7 +118,7 @@ python scripts\build_recruitment_token_covariates.py `
   --capture-index artifacts\qwen08b_recruitment_pilot_v2\final_annotations\capture_index.jsonl `
   --anchors artifacts\qwen08b_recruitment_pilot_v2\anchors.jsonl `
   --rollouts artifacts\qwen08b_recruitment_pilot_v2\rollouts.jsonl `
-  --out-dir artifacts\qwen08b_recruitment_pilot_v2\token_covariates
+  --out-dir artifacts\qwen08b_recruitment_pilot_v2\final_annotations\token_covariates
 ```
 
 `context_token_count` is the llama-server-reported prompt length immediately

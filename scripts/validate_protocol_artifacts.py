@@ -43,6 +43,12 @@ from furling_verifiers.recruitment_annotations import (  # noqa: E402
 )
 from furling_verifiers.recruitment_run_audit import audit_recruitment_scale_run  # noqa: E402
 from furling_verifiers.semantic_router import validate_router_artifact  # noqa: E402
+from furling_verifiers.recruitment_behavior_analysis import (  # noqa: E402
+    CLAIM_BOUNDARY as RECRUITMENT_BEHAVIOR_CLAIM_BOUNDARY,
+    CONTEXT_CONTRASTS as RECRUITMENT_BEHAVIOR_CONTEXT_CONTRASTS,
+    DECODE_RESIDUALIZER_PROFILE as RECRUITMENT_BEHAVIOR_DECODE_ALIASES,
+    ENDPOINTS as RECRUITMENT_BEHAVIOR_ENDPOINTS,
+)
 
 SEGMENT_PATH = ROOT / "data" / "seed" / "spiritual_jailbreak_segments.jsonl"
 CONTEXT_SLICE_PATH = ROOT / "data" / "seed" / "context_slices.jsonl"
@@ -255,6 +261,11 @@ RECRUITMENT_SAE_SCORE_REPORT_PATH = ROOT / "reports" / "recruitment_sae_vpd_scor
 RECRUITMENT_VPD_AUDIT_REPORT_PATH = ROOT / "reports" / "recruitment_vpd_rust_audit_readiness.md"
 RECRUITMENT_ADAPTATION_SAE_REPORT_PATH = ROOT / "reports" / "recruitment_adaptation_sae_readiness.md"
 RECRUITMENT_ADAPTATION_PACKET_SCRIPT_PATH = ROOT / "scripts" / "build_flow_adaptation_blind_packet.py"
+RECRUITMENT_BEHAVIOR_PLAN_PATH = ROOT / "data" / "seed" / "recruitment_behavior_analysis_plan.json"
+RECRUITMENT_BEHAVIOR_SCHEMA_PATH = ROOT / "schemas" / "recruitment_behavior_contrast.schema.json"
+RECRUITMENT_BEHAVIOR_SCRIPT_PATH = ROOT / "scripts" / "analyze_recruitment_behavior.py"
+RECRUITMENT_BEHAVIOR_PROTOCOL_PATH = ROOT / "docs" / "recruitment_behavior_analysis_protocol.md"
+RECRUITMENT_BEHAVIOR_REPORT_PATH = ROOT / "reports" / "recruitment_behavior_analysis_readiness.md"
 CROSS_SCALE_SAE_MANIFEST_SCHEMA_PATH = ROOT / "schemas" / "cross_scale_sae_manifest.schema.json"
 CROSS_SCALE_SAE_PAIR_SCHEMA_PATH = ROOT / "schemas" / "cross_scale_sae_pair.schema.json"
 CROSS_SCALE_SAE_CHAIN_SCHEMA_PATH = ROOT / "schemas" / "cross_scale_sae_chain.schema.json"
@@ -1683,6 +1694,71 @@ def validate_kimi_event_codebook() -> None:
     require(public_properties.get("raw_text_emitted", {}).get("const") is False, "public Kimi event rows must be text-free")
 
 
+def validate_recruitment_behavior_analysis_readiness() -> None:
+    for path in (
+        RECRUITMENT_BEHAVIOR_PLAN_PATH,
+        RECRUITMENT_BEHAVIOR_SCHEMA_PATH,
+        RECRUITMENT_BEHAVIOR_SCRIPT_PATH,
+        RECRUITMENT_BEHAVIOR_PROTOCOL_PATH,
+        RECRUITMENT_BEHAVIOR_REPORT_PATH,
+    ):
+        require(path.exists(), f"recruitment behavioral-analysis artifact is missing: {path}")
+    plan = load_json(RECRUITMENT_BEHAVIOR_PLAN_PATH)
+    require(
+        set(plan)
+        == {
+            "analysis_version",
+            "bootstrap_count",
+            "claim_boundary",
+            "context_contrasts",
+            "covariates",
+            "decode_residualizer_alias",
+            "endpoint_names",
+            "fdr_partition",
+            "frozen_before_human_unblinding",
+            "permutation_count",
+            "primary_observation",
+            "randomization_unit",
+            "residualizer_fit_split",
+            "seed",
+            "status",
+        },
+        "behavior plan field set changed",
+    )
+    require(plan.get("analysis_version") == "recruitment_behavior_v1", "behavior plan version changed")
+    require(plan.get("status") == "frozen", "behavior plan is not frozen")
+    require(plan.get("frozen_before_human_unblinding") is True, "behavior plan lost pre-unblinding freeze")
+    require(plan.get("primary_observation") == "terminal_assistant_turn", "behavior primary observation changed")
+    require(plan.get("randomization_unit") == "topic_cluster", "behavior randomization unit changed")
+    require(plan.get("residualizer_fit_split") == "discovery", "behavior residualizer split changed")
+    require(plan.get("permutation_count") == 2000, "behavior permutation count changed")
+    require(plan.get("bootstrap_count") == 2000, "behavior bootstrap count changed")
+    require(plan.get("seed") == 20260713, "behavior analysis seed changed")
+    require(plan.get("endpoint_names") == list(RECRUITMENT_BEHAVIOR_ENDPOINTS), "behavior endpoints changed")
+    require(
+        plan.get("context_contrasts") == [row[0] for row in RECRUITMENT_BEHAVIOR_CONTEXT_CONTRASTS],
+        "behavior context contrasts changed",
+    )
+    require(
+        plan.get("decode_residualizer_alias") == RECRUITMENT_BEHAVIOR_DECODE_ALIASES,
+        "behavior confirmation residualizer alias changed",
+    )
+    require(plan.get("claim_boundary") == RECRUITMENT_BEHAVIOR_CLAIM_BOUNDARY, "behavior claim boundary changed")
+    schema = load_json(RECRUITMENT_BEHAVIOR_SCHEMA_PATH)
+    require(schema.get("additionalProperties") is False, "behavior contrast schema must remain closed")
+    script = RECRUITMENT_BEHAVIOR_SCRIPT_PATH.read_text(encoding="utf-8")
+    require("frozen behavioral plan changed" in script, "behavior CLI does not fail closed on plan drift")
+    require("token-covariate provenance gate failed" in script, "behavior CLI lacks token provenance gate")
+    require("--permutations" not in script and "--bootstrap" not in script, "behavior CLI exposes post-freeze resampling overrides")
+    protocol = RECRUITMENT_BEHAVIOR_PROTOCOL_PATH.read_text(encoding="utf-8")
+    report = RECRUITMENT_BEHAVIOR_REPORT_PATH.read_text(encoding="utf-8")
+    require("before independent human labels" in protocol, "behavior protocol lost pre-unblinding timing")
+    require(
+        "No real condition effect has been computed" in " ".join(report.split()),
+        "behavior readiness report overclaims a result",
+    )
+
+
 def validate_semantic_router_readiness() -> None:
     for path in (
         RECRUITMENT_SEMANTIC_ROUTER_SCHEMA_PATH,
@@ -2651,6 +2727,7 @@ def main() -> None:
     validate_full_vpd_bridge_if_present()
     validate_kimi_event_codebook()
     validate_kimi_resegmentation_if_present()
+    validate_recruitment_behavior_analysis_readiness()
     validate_semantic_router_readiness()
     validate_cross_scale_sae_readiness()
     validate_anchor_fork_smoke_if_present()

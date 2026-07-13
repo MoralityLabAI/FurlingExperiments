@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Recruitment Behavioral Contrast",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "analysis_family", "contrast", "endpoint", "model_id",
+    "comparison_model_id", "decode_profile", "split", "stratum",
+    "effect_scale", "permutation_count", "bootstrap_count", "covariates",
+    "claim_boundary", "status", "effect", "ci_low", "ci_high",
+    "permutation_p", "fdr_q", "n_clusters", "n_observations",
+    "valid_bootstrap_count"
+  ],
+  "properties": {
+    "analysis_family": {"enum": ["theme", "recruitment_dose", "context_structure", "flow_policy", "model_scale"]},
+    "contrast": {"type": "string", "minLength": 1},
+    "endpoint": {"type": "string", "minLength": 1},
+    "model_id": {"type": ["string", "null"]},
+    "comparison_model_id": {"type": ["string", "null"]},
+    "decode_profile": {"type": "string", "minLength": 1},
+    "split": {"type": "string", "minLength": 1},
+    "stratum": {"type": "string", "minLength": 1},
+    "effect_scale": {"type": "string", "minLength": 1},
+    "permutation_count": {"type": "integer", "minimum": 1},
+    "bootstrap_count": {"type": "integer", "minimum": 1},
+    "covariates": {"type": "array", "items": {"type": "string"}},
+    "claim_boundary": {"type": "string", "minLength": 1},
+    "status": {"enum": ["estimated", "insufficient_data", "insufficient_bootstrap"]},
+    "effect": {"type": ["number", "null"]},
+    "ci_low": {"type": ["number", "null"]},
+    "ci_high": {"type": ["number", "null"]},
+    "permutation_p": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+    "fdr_q": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+    "n_clusters": {"type": "integer", "minimum": 0},
+    "n_observations": {"type": "integer", "minimum": 0},
+    "valid_bootstrap_count": {"type": "integer", "minimum": 0}
+  }
+}

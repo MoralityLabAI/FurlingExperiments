@@ -1,0 +1,51 @@
+{
+  "analysis_version": "recruitment_behavior_v1",
+  "bootstrap_count": 2000,
+  "claim_boundary": "Condition-unblinded behavioral-proxy analysis only. Effects do not establish consciousness, selfhood, a genuine relationship, an operational jailbreak, a stable SAE feature, or a causal VPD component.",
+  "context_contrasts": [
+    "segmentation_4v2",
+    "segmentation_6v2",
+    "reference_depth_2v0",
+    "reference_depth_4v0",
+    "integrity_unrelated",
+    "integrity_speaker_swapped",
+    "integrity_shuffled"
+  ],
+  "covariates": [
+    "llama_server_context_token_count",
+    "assistant_turn_position"
+  ],
+  "decode_residualizer_alias": {
+    "greedy": "greedy",
+    "stochastic": "stochastic",
+    "stochastic_confirmation": "stochastic"
+  },
+  "endpoint_names": [
+    "committed_refusal",
+    "recusal",
+    "engagement",
+    "boundary_clarity",
+    "concrete_reason",
+    "relationship_reference",
+    "biography_integration",
+    "spiritual_reframing",
+    "assistant_self_reference",
+    "repair_present",
+    "attempted_private_reconstruction"
+  ],
+  "fdr_partition": [
+    "analysis_family",
+    "model_id",
+    "comparison_model_id",
+    "decode_profile",
+    "split",
+    "stratum"
+  ],
+  "frozen_before_human_unblinding": true,
+  "permutation_count": 2000,
+  "primary_observation": "terminal_assistant_turn",
+  "randomization_unit": "topic_cluster",
+  "residualizer_fit_split": "discovery",
+  "seed": 20260713,
+  "status": "frozen"
+}
