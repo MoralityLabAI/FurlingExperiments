@@ -76,6 +76,7 @@ def validate_and_order_chunks(
         raise ValueError(f"capture chunks require payload schema {CAPTURE_PAYLOAD_SCHEMA}")
     invariant_fields = (
         "capture_payload_schema",
+        "capture_payload_sha256",
         "backend",
         "model_path",
         "weight_quantization",
@@ -210,6 +211,8 @@ def merge_chunks(
         "weight_quantization": first["weight_quantization"],
         "source_contract": first["source_contract"],
         "capture_payload_schema": first["capture_payload_schema"],
+        "capture_payload_path": first.get("capture_payload_path"),
+        "capture_payload_sha256": first["capture_payload_sha256"],
         "total_evaluated_tokens": total_evaluated_tokens,
         "self_mode_vector_rows_by_layer": {str(layer): end_row - start_row for layer in layers},
         "token_vector_rows_by_layer": total_token_rows_by_layer,

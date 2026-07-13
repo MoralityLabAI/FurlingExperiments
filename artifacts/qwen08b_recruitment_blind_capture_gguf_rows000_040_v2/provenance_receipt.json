@@ -5,10 +5,10 @@
   "capture_payload_schema": "minimal_label_condition_free_v1",
   "capture_payload_sha256": "2662921000a7e9b5e07a9d4ffc54f82552d4b6d89fff4ab6e1c3978b0730379f",
   "capture_summary": "artifacts\\qwen08b_recruitment_blind_capture_gguf_rows000_040_v2\\summary.json",
-  "capture_summary_sha256": "1cbca14ead9f8cf7e6b468fd83e345870ba95eceb47951aba47741da7f7336df",
+  "capture_summary_sha256": "8a449850c876e6a9f1289aa9f1b0ebf6e0afc8c8699095eb1d71a5c6e7395956",
   "claim_boundary": "Post-run provenance and ID-alignment audit only; this receipt does not validate feature semantics, behavior, self-model, consciousness, or VPD causality.",
   "condition_key_read": false,
-  "generated_at_utc": "2026-07-13T03:53:47.301893+00:00",
+  "generated_at_utc": "2026-07-13T04:00:34.703762+00:00",
   "output_sha256": {
     "artifacts\\qwen08b_recruitment_blind_capture_gguf_rows000_040_v2\\activation_vectors_layer_0.npy": "e99cb99233b3d27512bdde14d18ae9f80e5cb318a6488b135b6767dc9ee65f95",
     "artifacts\\qwen08b_recruitment_blind_capture_gguf_rows000_040_v2\\activation_vectors_layer_16.npy": "f68577229bbe1293fc26141a56962361c59b7578c157e6463cc1b3d81f2264b7",
@@ -27,7 +27,7 @@
     "artifacts\\qwen08b_recruitment_blind_capture_gguf_rows000_040_v2\\token_index_layer_23.jsonl": "9a9c7ce96947b862dc88bc8f882806e08424d30f917d1c91358f63f382fe2cca",
     "artifacts\\qwen08b_recruitment_blind_capture_gguf_rows000_040_v2\\token_index_layer_8.jsonl": "2aa008b087a9f3cfeb1e16cf7285ef827cbc746e1ef376cfed46186398de47d7"
   },
-  "run_id": "qwen08b_recruitment_blind_capture_gguf_rows000_040_v2_provenance_0001",
+  "run_id": "qwen08b_recruitment_blind_capture_gguf_rows000_040_v2_provenance_0002",
   "source_end_row_exclusive": 40,
   "source_start_row": 0,
   "status": "verified",

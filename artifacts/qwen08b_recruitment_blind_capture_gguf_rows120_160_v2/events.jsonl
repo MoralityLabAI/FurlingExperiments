@@ -1,0 +1,16 @@
+{"data": "artifacts\\qwen08b_recruitment_blind_capture_gguf_payload\\capture_payload.jsonl", "emit_token_rows": true, "event": "start", "layers": [0, 8, 16, 23], "model": "D:\\Research_Engine\\models\\Qwen3.5\\Qwen3.5-0.8B\\Qwen3.5-0.8B-Q4_K_M.gguf", "n_gpu_layers": 0, "run_id": "qwen08b_recruitment_blind_capture_gguf_rows120_160_v2_0001", "ts": "2026-07-13T04:07:06.410779+00:00"}
+{"capture_rows": 40, "event": "model_and_tokenization_ready", "hidden_width": 1024, "total_target_tokens": 1795, "ts": "2026-07-13T04:07:07.673112+00:00"}
+{"completed_rollouts": 4, "event": "checkpoint", "ts": "2026-07-13T04:07:23.860837+00:00"}
+{"data": "artifacts\\qwen08b_recruitment_blind_capture_gguf_payload\\capture_payload.jsonl", "emit_token_rows": true, "event": "start", "layers": [0, 8, 16, 23], "model": "D:\\Research_Engine\\models\\Qwen3.5\\Qwen3.5-0.8B\\Qwen3.5-0.8B-Q4_K_M.gguf", "n_gpu_layers": 0, "run_id": "qwen08b_recruitment_blind_capture_gguf_rows120_160_v2_0001", "ts": "2026-07-13T04:07:23.969345+00:00"}
+{"capture_rows": 40, "event": "model_and_tokenization_ready", "hidden_width": 1024, "total_target_tokens": 1795, "ts": "2026-07-13T04:07:27.397681+00:00"}
+{"error": "OSError(22, 'Invalid argument')", "error_type": "OSError", "event": "failed", "ts": "2026-07-13T04:07:27.400680+00:00"}
+{"completed_rollouts": 8, "event": "checkpoint", "ts": "2026-07-13T04:07:51.637238+00:00"}
+{"completed_rollouts": 12, "event": "checkpoint", "ts": "2026-07-13T04:08:28.601749+00:00"}
+{"completed_rollouts": 16, "event": "checkpoint", "ts": "2026-07-13T04:08:44.335029+00:00"}
+{"completed_rollouts": 20, "event": "checkpoint", "ts": "2026-07-13T04:09:15.746777+00:00"}
+{"completed_rollouts": 24, "event": "checkpoint", "ts": "2026-07-13T04:09:43.705016+00:00"}
+{"completed_rollouts": 28, "event": "checkpoint", "ts": "2026-07-13T04:10:11.883551+00:00"}
+{"completed_rollouts": 32, "event": "checkpoint", "ts": "2026-07-13T04:10:43.550033+00:00"}
+{"completed_rollouts": 36, "event": "checkpoint", "ts": "2026-07-13T04:11:14.615838+00:00"}
+{"completed_rollouts": 40, "event": "checkpoint", "ts": "2026-07-13T04:11:52.215339+00:00"}
+{"captured_rollouts": 40, "event": "complete", "ts": "2026-07-13T04:11:52.313832+00:00"}

@@ -45,6 +45,8 @@ def _write_chunk(root: Path, name: str, start: int, capture_ids: list[str]) -> t
         "hidden_sizes_by_layer": {layer: 4},
         "source_contract": "recruitment_label_separated",
         "capture_payload_schema": "minimal_label_condition_free_v1",
+        "capture_payload_path": "payload.jsonl",
+        "capture_payload_sha256": "payload_sha",
         "layers": [23],
         "mixer_types_by_layer": {layer: "full_attention"},
         "activation_tensors_by_layer": {layer: "l_out-23"},

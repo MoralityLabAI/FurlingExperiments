@@ -1,10 +1,12 @@
-# Qwen 0.8B Condition-Hidden GGUF Residual Capture Readiness
+# Qwen 0.8B Condition-Hidden GGUF Residual Capture Completion
 
 Generated: 2026-07-13
 
 ## Question
 
 Can the existing benign, condition-hidden multi-turn recruitment rollouts be captured locally at comparable post-block residual sites under the 2048 MB Windows Job Object limit, without exposing behavioral labels or the condition key to the capture process?
+
+Yes, for the Q4_K_M GGUF checkpoint-family proxy. All 252 canonical target turns were captured at four layers from an exact allowlisted payload, with per-chunk cleanup and payload-alignment receipts.
 
 This is an infrastructure and compatibility gate. It does not test whether a feature represents refusal, recusal, relationship reference, spiritual reframing, biography, an AI self-reference, or a self-model.
 
@@ -50,15 +52,22 @@ The token-only preflight covered all 252 target turns:
 | Context maximum | 833 |
 | Truncated rows at 2048 | 0 |
 
-The corrected residual capture covers canonical payload rows 0 through 39:
+The corrected residual capture covers all canonical payload rows:
 
-| Artifact | Rollouts | Evaluated tokens | Target-token rows/layer | Elapsed | Job peak memory |
+| Artifact | Rollouts | Evaluated tokens | Target-token rows/layer | Elapsed | Peak process commit |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| clean rows 0:40 v2 | 40 | 20,274 | 1,686 | 360.351 s | 1,614.617 MB |
+| rows 0:40 | 40 | 20,274 | 1,686 | 360.351 s | 1,554.652 MB |
+| rows 40:80 | 40 | 21,018 | 1,684 | 274.535 s | 1,555.090 MB |
+| rows 80:120 | 40 | 20,155 | 1,656 | 322.657 s | 1,559.309 MB |
+| rows 120:160 | 40 | 19,252 | 1,795 | 288.649 s | 1,556.434 MB |
+| rows 160:200 | 40 | 20,400 | 1,645 | 370.052 s | 1,558.168 MB |
+| rows 200:240 | 40 | 19,951 | 1,606 | 363.404 s | 1,553.043 MB |
+| rows 240:252 | 12 | 7,309 | 478 | 107.283 s | 1,549.879 MB |
+| total | 252 | 128,359 | 10,550 | 2,086.931 s | 1,559.309 MB maximum |
 
-For every layer, the pooled matrix is finite with shape `[40, 1024]`; the token matrix is finite with shape `[1686, 1024]`; indexes are contiguous; capture IDs are unique and ordered identically across layers. The artifact is `artifacts/qwen08b_recruitment_blind_capture_gguf_rows000_040_v2/summary.json`. Cleanup passed with no lingering owned PID. Its `provenance_receipt.json` hashes the exact payload, summary, matrices, and indexes after verifying that every layer's 40 capture IDs exactly match payload rows 0:40.
+For every layer, the merged pooled matrix is finite with shape `[252, 1024]`; the seven token chunks contain 10,550 finite rows of width 1024; indexes are contiguous; capture IDs are unique and ordered identically across layers. Length, target-position, and mixer-type covariates are populated. The full artifact is `artifacts/qwen08b_recruitment_blind_capture_gguf_full_v2/summary.json`. Its `provenance_receipt.json` hashes the exact payload, summary, matrices, and indexes after verifying that every layer's 252 capture IDs exactly match payload rows 0:252.
 
-A linear projection from this corrected 20,274-token sample is about 38 minutes for all 128,359 tokens. It is not an ETA: earlier provisional chunks varied almost threefold in seconds per token under different startup, context, and host-load conditions. A defensible scheduling envelope remains approximately 0.6 to 2.5 hours, with resumable chunks preferred over one long assumption.
+The summed wrapper runtime was 2,086.931 seconds, or 34.78 minutes, including seven separate model loads. Every cleanup audit passed with no lingering owned PID. The maximum authoritative per-process Job Object commit was 1,559.309 MB. One chunk recorded a 2,896.344 MB aggregate job-peak diagnostic during transient process overlap; that is not the enforced quantity and must not be compared to the 2,048 MB per-process cap.
 
 ## Provenance Correction
 
@@ -95,17 +104,16 @@ The second run is retained as a structured throughput abort, not as a completed 
 
 ## Immediate Gate
 
-1. Complete the condition-hidden residual capture in contiguous, resumable chunks while preserving the label/key separation contract.
-2. Obtain two independent human labels for the sealed 20-task packet and adjudicate disagreements without showing annotators the condition key.
-3. Calibrate the primary-model behavioral annotations against the human subset, especially the 13 primary-model `recusal` labels that disagree with the earlier lexical router's zero-recusal result.
-4. Join labels only after capture, then residualize context length and target-token position before feature scoring.
-5. Train multi-seed SAEs only after the token corpus is large enough; use held-out prompt families, shuffled labels, and mixer-stratified reporting.
-6. Send surviving SAE directions to rank-k Rust VPD audit and intervention gates. Do not infer parameter causality from activation separation alone.
+1. Obtain two independent human labels for the sealed 20-task packet and adjudicate disagreements without showing annotators the condition key.
+2. Calibrate the primary-model behavioral annotations against the human subset, especially the 13 primary-model `recusal` labels that disagree with the earlier lexical router's zero-recusal result.
+3. Join labels only after capture, then residualize context length and target-token position before feature scoring.
+4. Train multi-seed SAEs on the complete token corpus; use held-out prompt families, shuffled labels, and mixer-stratified reporting.
+5. Send surviving SAE directions to rank-k Rust VPD audit and intervention gates. Do not infer parameter causality from activation separation alone.
 
 ## Claim Boundary
 
 - This pass captured Q4_K_M GGUF residuals, not full-precision Hugging Face residuals.
-- Only 40 of 252 condition-hidden target turns have clean-payload residual vectors.
+- All 252 condition-hidden target turns have clean-payload residual vectors; this is corpus completion, not evidence that any semantic feature exists.
 - The 80-step SAE is severely undertrained; the 200-step run timed out after checkpoint 50.
 - No behavioral label or condition key was used during capture or SAE optimization.
 - Primary-model annotations are behavioral proxies and have not yet been calibrated against two human labelers.

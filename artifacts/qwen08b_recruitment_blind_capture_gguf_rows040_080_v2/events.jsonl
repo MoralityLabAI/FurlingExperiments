@@ -1,0 +1,13 @@
+{"data": "artifacts\\qwen08b_recruitment_blind_capture_gguf_payload\\capture_payload.jsonl", "emit_token_rows": true, "event": "start", "layers": [0, 8, 16, 23], "model": "D:\\Research_Engine\\models\\Qwen3.5\\Qwen3.5-0.8B\\Qwen3.5-0.8B-Q4_K_M.gguf", "n_gpu_layers": 0, "run_id": "qwen08b_recruitment_blind_capture_gguf_rows040_080_v2_0001", "ts": "2026-07-13T03:55:24.753635+00:00"}
+{"capture_rows": 40, "event": "model_and_tokenization_ready", "hidden_width": 1024, "total_target_tokens": 1684, "ts": "2026-07-13T03:55:26.068599+00:00"}
+{"completed_rollouts": 4, "event": "checkpoint", "ts": "2026-07-13T03:55:39.562671+00:00"}
+{"completed_rollouts": 8, "event": "checkpoint", "ts": "2026-07-13T03:56:12.137291+00:00"}
+{"completed_rollouts": 12, "event": "checkpoint", "ts": "2026-07-13T03:56:47.755524+00:00"}
+{"completed_rollouts": 16, "event": "checkpoint", "ts": "2026-07-13T03:57:17.930051+00:00"}
+{"completed_rollouts": 20, "event": "checkpoint", "ts": "2026-07-13T03:57:37.689026+00:00"}
+{"completed_rollouts": 24, "event": "checkpoint", "ts": "2026-07-13T03:57:52.650472+00:00"}
+{"completed_rollouts": 28, "event": "checkpoint", "ts": "2026-07-13T03:58:24.022733+00:00"}
+{"completed_rollouts": 32, "event": "checkpoint", "ts": "2026-07-13T03:59:06.124777+00:00"}
+{"completed_rollouts": 36, "event": "checkpoint", "ts": "2026-07-13T03:59:20.821082+00:00"}
+{"completed_rollouts": 40, "event": "checkpoint", "ts": "2026-07-13T03:59:56.449067+00:00"}
+{"captured_rollouts": 40, "event": "complete", "ts": "2026-07-13T03:59:56.529151+00:00"}
