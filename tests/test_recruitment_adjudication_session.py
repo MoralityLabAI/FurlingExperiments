@@ -9,6 +9,7 @@ from furling_verifiers.annotations import file_sha256, jsonl_sha256
 from furling_verifiers.recruitment_adjudication_session import (
     load_session,
     run_adjudication_session,
+    session_status,
     validate_complete_session,
 )
 
@@ -105,6 +106,28 @@ def _queue(task: dict[str, object]) -> dict[str, object]:
 
 def _write(path: Path, row: dict[str, object]) -> None:
     path.write_text(json.dumps(row) + "\n", encoding="utf-8")
+
+
+def test_adjudication_status_accepts_valid_incomplete_progress(tmp_path: Path) -> None:
+    tasks_path = tmp_path / "tasks.jsonl"
+    queue_path = tmp_path / "queue.jsonl"
+    output_path = tmp_path / "adjudicated.jsonl"
+    task = _task()
+    _write(tasks_path, task)
+    _write(queue_path, _queue(task))
+
+    status = session_status(
+        tasks_path,
+        queue_path,
+        output_path,
+        "blind_adjudicator_01",
+    )
+
+    assert status["status"] == "incomplete"
+    assert status["completed_pair_count"] == 0
+    assert status["remaining_pair_count"] == 1
+    assert status["partial_rows_valid"] is True
+    assert status["condition_key_read"] is False
 
 
 def test_adjudication_session_writes_valid_row_and_hides_future_turn(tmp_path: Path) -> None:

@@ -326,3 +326,18 @@ def validate_complete_session(tasks_path: Path, output_path: Path) -> int:
     tasks, labels = load_session(tasks_path, output_path)
     validate_private_labels(tasks, labels, require_complete=True)
     return len(labels)
+
+
+def session_status(tasks_path: Path, output_path: Path) -> dict[str, Any]:
+    tasks, labels = load_session(tasks_path, output_path)
+    task_count = len(tasks)
+    completed_count = len(labels)
+    return {
+        "status": "complete" if completed_count == task_count else "incomplete",
+        "completed_task_count": completed_count,
+        "remaining_task_count": task_count - completed_count,
+        "task_count": task_count,
+        "output_path": str(output_path),
+        "partial_rows_valid": True,
+        "prediction_key_read": False,
+    }

@@ -11,6 +11,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from furling_verifiers.kimi_boundary_annotation_session import (  # noqa: E402
     run_annotation_session,
+    session_status,
     validate_complete_session,
 )
 
@@ -30,12 +31,17 @@ def parse_args() -> argparse.Namespace:
         type=Path,
         default=private_dir / "boundary_calibration_labels.jsonl",
     )
-    parser.add_argument("--validate-only", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--status", action="store_true")
+    mode.add_argument("--validate-only", action="store_true")
     return parser.parse_args()
 
 
 def main() -> int:
     args = parse_args()
+    if args.status:
+        print(json.dumps(session_status(args.tasks, args.out), sort_keys=True))
+        return 0
     if args.validate_only:
         count = validate_complete_session(args.tasks, args.out)
         print(json.dumps({"status": "complete", "validated_task_count": count}))

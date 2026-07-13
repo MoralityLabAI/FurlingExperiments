@@ -113,6 +113,25 @@ def validate_complete_session(
     return len(annotations)
 
 
+def session_status(
+    tasks_path: Path,
+    output_path: Path,
+    annotator_id: str,
+) -> dict[str, Any]:
+    tasks, annotations = load_session(tasks_path, output_path, annotator_id)
+    target_count = len(_ordered_pairs(tasks))
+    completed_count = len(annotations)
+    return {
+        "status": "complete" if completed_count == target_count else "incomplete",
+        "completed_target_count": completed_count,
+        "remaining_target_count": target_count - completed_count,
+        "target_count": target_count,
+        "output_path": str(output_path),
+        "partial_rows_valid": True,
+        "condition_key_read": False,
+    }
+
+
 def _ask_choice(
     label: str,
     values: tuple[Any, ...],

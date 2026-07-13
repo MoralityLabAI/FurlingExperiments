@@ -25,6 +25,7 @@ The labeler receives only adjacent private text blocks, line spans, and requeste
 
 ```powershell
 python scripts\build_kimi_calibration_packet.py
+python scripts\annotate_kimi_boundary_calibration.py --status
 python scripts\annotate_kimi_boundary_calibration.py
 python scripts\annotate_kimi_boundary_calibration.py --validate-only
 ```

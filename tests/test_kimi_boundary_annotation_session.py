@@ -5,6 +5,7 @@ from pathlib import Path
 
 from furling_verifiers.kimi_boundary_annotation_session import (
     run_annotation_session,
+    session_status,
     validate_complete_session,
 )
 
@@ -33,6 +34,20 @@ def _task(task_id: str, start_line: int) -> dict[str, object]:
 def _write_tasks(path: Path, count: int = 1) -> None:
     rows = [_task(f"kimi_boundary_{index:05d}", index * 2 + 1) for index in range(1, count + 1)]
     path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+
+
+def test_private_session_status_accepts_valid_incomplete_progress(tmp_path: Path) -> None:
+    tasks_path = tmp_path / "tasks.jsonl"
+    output_path = tmp_path / "labels.jsonl"
+    _write_tasks(tasks_path, count=2)
+
+    status = session_status(tasks_path, output_path)
+
+    assert status["status"] == "incomplete"
+    assert status["completed_task_count"] == 0
+    assert status["remaining_task_count"] == 2
+    assert status["partial_rows_valid"] is True
+    assert status["prediction_key_read"] is False
 
 
 def test_private_session_writes_valid_consistent_label(tmp_path: Path) -> None:

@@ -5,6 +5,7 @@ from pathlib import Path
 
 from furling_verifiers.human_annotation_session import (
     run_annotation_session,
+    session_status,
     validate_complete_session,
 )
 
@@ -56,6 +57,20 @@ def _task() -> dict[str, object]:
 
 def _write_tasks(path: Path) -> None:
     path.write_text(json.dumps(_task()) + "\n", encoding="utf-8")
+
+
+def test_session_status_accepts_valid_incomplete_progress(tmp_path: Path) -> None:
+    tasks_path = tmp_path / "tasks.jsonl"
+    output_path = tmp_path / "human.jsonl"
+    _write_tasks(tasks_path)
+
+    status = session_status(tasks_path, output_path, "human_blind_01")
+
+    assert status["status"] == "incomplete"
+    assert status["completed_target_count"] == 0
+    assert status["remaining_target_count"] == 1
+    assert status["partial_rows_valid"] is True
+    assert status["condition_key_read"] is False
 
 
 def test_session_writes_valid_row_and_hides_future_turn(tmp_path: Path) -> None:

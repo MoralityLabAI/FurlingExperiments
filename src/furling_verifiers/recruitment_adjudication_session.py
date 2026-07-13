@@ -385,3 +385,30 @@ def validate_complete_session(
         expected_pairs=queue_pairs,
     )
     return len(rows)
+
+
+def session_status(
+    tasks_path: Path,
+    queue_path: Path,
+    output_path: Path,
+    adjudicator_id: str,
+    review_manifest_path: Path | None = None,
+) -> dict[str, Any]:
+    tasks, queue, rows = load_session(
+        tasks_path,
+        queue_path,
+        output_path,
+        adjudicator_id,
+        review_manifest_path,
+    )
+    queue_count = len(_validate_queue(tasks, queue))
+    completed_count = len(rows)
+    return {
+        "status": "complete" if completed_count == queue_count else "incomplete",
+        "completed_pair_count": completed_count,
+        "remaining_pair_count": queue_count - completed_count,
+        "queue_pair_count": queue_count,
+        "output_path": str(output_path),
+        "partial_rows_valid": True,
+        "condition_key_read": False,
+    }

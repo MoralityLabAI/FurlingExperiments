@@ -61,6 +61,7 @@ every field before an atomic save, and never accepts a primary-label or conditio
 key path. Enter `/quit` at any prompt to pause after the last validated target.
 
 ```powershell
+python scripts\annotate_recruitment_human.py --status
 python scripts\annotate_recruitment_human.py
 python scripts\annotate_recruitment_human.py --validate-only
 ```
@@ -80,6 +81,7 @@ each resolved row, and atomically saves progress. It has no condition-key
 argument.
 
 ```powershell
+python scripts\adjudicate_recruitment_annotations.py --status
 python scripts\adjudicate_recruitment_annotations.py
 python scripts\adjudicate_recruitment_annotations.py --validate-only
 ```
