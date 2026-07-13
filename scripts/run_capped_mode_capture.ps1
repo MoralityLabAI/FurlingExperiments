@@ -38,6 +38,38 @@ $BootstrapConfig = Join-Path $OutDir "job_bootstrap.json"
 $BootstrapGate = Join-Path $OutDir "job_assigned.gate"
 $BootstrapPath = Join-Path $RepoRoot "scripts\invoke_job_object_worker.ps1"
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
+$RunLockPath = Join-Path $OutDir ".run.lock"
+$RunLock = $null
+try {
+  $RunLock = [System.IO.File]::Open(
+    $RunLockPath,
+    [System.IO.FileMode]::OpenOrCreate,
+    [System.IO.FileAccess]::ReadWrite,
+    [System.IO.FileShare]::None
+  )
+} catch {
+  [Console]::Error.WriteLine("run output directory is already locked: $OutDir")
+  exit 3
+}
+$ExistingWorkerSummaryPath = Join-Path $OutDir "summary.json"
+if (Test-Path -LiteralPath $ExistingWorkerSummaryPath) {
+  try {
+    $ExistingWorkerSummary = Get-Content -Raw -LiteralPath $ExistingWorkerSummaryPath | ConvertFrom-Json
+    if ($ExistingWorkerSummary.status -eq "completed") {
+      $RunLock.Dispose()
+      if ($ExistingWorkerSummary.run_id -eq $RunId) {
+        [Console]::Out.WriteLine("run already completed: $RunId")
+        exit 0
+      }
+      [Console]::Error.WriteLine("output directory contains completed run $($ExistingWorkerSummary.run_id): $OutDir")
+      exit 4
+    }
+  } catch {
+    [Console]::Error.WriteLine("could not inspect existing run summary: $($_.Exception.Message)")
+    $RunLock.Dispose()
+    exit 4
+  }
+}
 Remove-Item -LiteralPath $BootstrapGate -Force -ErrorAction SilentlyContinue
 
 function Write-Event {
@@ -465,5 +497,6 @@ Write-Event @{ event = "owned_process_cleanup"; stopped_pids = $stoppedOwnedPids
 
 & (Join-Path $RepoRoot "scripts\write_cleanup_audit.ps1") -RunId $RunId -OutDir $OutDir -PidFile $PidFile
 Remove-Item -LiteralPath $BootstrapGate, $BootstrapConfig -Force -ErrorAction SilentlyContinue
+$RunLock.Dispose()
 
 exit $(if ($status -eq "completed") { 0 } else { 2 })

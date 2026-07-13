@@ -8,7 +8,7 @@
   "capture_summary_sha256": "f042d23281d8ecc5b9e154a5d501f52216e3d77ba589fc494cd990fde91779a4",
   "claim_boundary": "Post-run provenance and ID-alignment audit only; this receipt does not validate feature semantics, behavior, self-model, consciousness, or VPD causality.",
   "condition_key_read": false,
-  "generated_at_utc": "2026-07-13T04:27:55.247136+00:00",
+  "generated_at_utc": "2026-07-13T04:33:48.150538+00:00",
   "output_sha256": {
     "artifacts\\qwen08b_recruitment_blind_capture_gguf_rows240_252_v2\\activation_vectors_layer_0.npy": "932112f0fa06af28caa77ae54e7a2b828e6713343814a1ba24590c334a9dfbce",
     "artifacts\\qwen08b_recruitment_blind_capture_gguf_rows240_252_v2\\activation_vectors_layer_16.npy": "d060af2fda1ba21219a74dfe5ffff18db8590dca0a0654db66932176a18ce00f",

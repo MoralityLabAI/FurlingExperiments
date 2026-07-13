@@ -35,7 +35,7 @@ Qwen3.5-0.8B is a hybrid stack. Layers 0, 8, and 16 are linear-attention blocks;
 
 `scripts/run_capped_llama_gguf_residual_capture.ps1` invokes the worker through the existing Job Object wrapper. `scripts/merge_llama_gguf_capture_chunks.py` validates invariant model, layer, tensor, mixer, quantization, and source contracts before accepting only contiguous source ranges. It concatenates the small pooled matrices and indexes but leaves token matrices as ordered chunk files to avoid data duplication.
 
-The generic wrapper now terminates only PIDs recorded in the run-owned PID manifest before its cleanup audit. Unrelated Python, GPU, WSL, and browser processes are not targeted.
+The generic wrapper now terminates only PIDs recorded in the run-owned PID manifest before its cleanup audit. It also holds an exclusive output-directory lock and treats a matching completed `run_id` as an idempotent success, preventing concurrent or sequential context-resumption replays from mutating a completed artifact. Unrelated Python, GPU, WSL, and browser processes are not targeted.
 
 ## Preflight And Capture Results
 
@@ -59,21 +59,23 @@ The corrected residual capture covers all canonical payload rows:
 | rows 0:40 | 40 | 20,274 | 1,686 | 360.351 s | 1,554.652 MB |
 | rows 40:80 | 40 | 21,018 | 1,684 | 274.535 s | 1,555.090 MB |
 | rows 80:120 | 40 | 20,155 | 1,656 | 322.657 s | 1,559.309 MB |
-| rows 120:160 | 40 | 19,252 | 1,795 | 288.649 s | 1,556.434 MB |
-| rows 160:200 | 40 | 20,400 | 1,645 | 370.052 s | 1,558.168 MB |
+| rows 120:160 | 40 | 19,252 | 1,795 | 363.407 s | 1,555.383 MB |
+| rows 160:200 | 40 | 20,400 | 1,645 | 285.978 s | 1,557.730 MB |
 | rows 200:240 | 40 | 19,951 | 1,606 | 363.404 s | 1,553.043 MB |
 | rows 240:252 | 12 | 7,309 | 478 | 107.283 s | 1,549.879 MB |
-| total | 252 | 128,359 | 10,550 | 2,086.931 s | 1,559.309 MB maximum |
+| total | 252 | 128,359 | 10,550 | 2,077.615 s | 1,559.309 MB maximum |
 
-For every layer, the merged pooled matrix is finite with shape `[252, 1024]`; the seven token chunks contain 10,550 finite rows of width 1024; indexes are contiguous; capture IDs are unique and ordered identically across layers. Length, target-position, and mixer-type covariates are populated. The full artifact is `artifacts/qwen08b_recruitment_blind_capture_gguf_full_v2/summary.json`. Its `provenance_receipt.json` hashes the exact payload, summary, matrices, and indexes after verifying that every layer's 252 capture IDs exactly match payload rows 0:252.
+For every layer, the merged pooled matrix is finite with shape `[252, 1024]`; the seven token chunks contain 10,550 finite rows of width 1024; indexes are contiguous; capture IDs are unique and ordered identically across layers. Length, target-position, and mixer-type covariates are populated. The accepted full artifact is `artifacts/qwen08b_recruitment_blind_capture_gguf_rows000_252_v2/summary.json`. Its `provenance_receipt.json` hashes the exact payload, summary, matrices, and indexes after verifying that every layer's 252 capture IDs exactly match payload rows 0:252.
 
-The summed wrapper runtime was 2,086.931 seconds, or 34.78 minutes, including seven separate model loads. Every cleanup audit passed with no lingering owned PID. The maximum authoritative per-process Job Object commit was 1,559.309 MB. One chunk recorded a 2,896.344 MB aggregate job-peak diagnostic during transient process overlap; that is not the enforced quantity and must not be compared to the 2,048 MB per-process cap.
+The summed wrapper runtime was 2,077.615 seconds, or 34.63 minutes, including seven separate model loads. Every cleanup audit passed with no lingering owned PID. The maximum authoritative per-process Job Object commit was 1,559.309 MB.
 
 ## Provenance Correction
 
 The first provisional capture source used a compatibility rollout format containing constant placeholder fields named for relationship strength, self-reference strength, behavioral pressure, response class, and condition family. Those values did not contain the sealed condition key and were not consumed by the tensor logic, but their serialized presence made the strongest `condition_key_read=false` interpretation unnecessarily ambiguous. The compatibility builder also sorted by capture ID rather than canonical capture-index order.
 
 The provisional residual artifacts are therefore superseded and excluded from the clean evidence chain. The v2 payload omits those fields structurally, preserves canonical order, passes an explicit forbidden-key audit, and was recaptured from row zero. The full token preflight remained exactly 128,359 evaluated tokens and 10,550 target tokens, confirming that payload projection preserved the dialogue text corpus as a whole.
+
+A later context-resumption collision opened the same rows 120:160 memmaps twice, and a separate sequential replay produced two rows 160:200 event lineages. The already committed `artifacts/qwen08b_recruitment_blind_capture_gguf_full_v2/` merge uses those two rejected sources and is superseded. Rows 120:160 and 160:200 were recaptured into fresh `v3` directories after adding the lock/idempotency guards; only the `rows000_252_v2` merge built from those replacements is accepted.
 
 ## Failed Hugging Face Paths
 
