@@ -1,0 +1,17 @@
+{
+  "behavioral_labels_present": false,
+  "capture_payload": "artifacts\\qwen08b_recruitment_blind_capture_gguf_payload\\capture_payload.jsonl",
+  "capture_payload_schema": "minimal_label_condition_free_v1",
+  "capture_payload_sha256": "2662921000a7e9b5e07a9d4ffc54f82552d4b6d89fff4ab6e1c3978b0730379f",
+  "capture_row_count": 252,
+  "claim_boundary": "Allowlisted payload projection from a condition-hidden, label-free benign capture index. This artifact contains dialogue text and neutral position covariates only; it is not a behavioral, SAE, self-model, consciousness, or causal VPD result.",
+  "condition_key_file_read": false,
+  "generated_at_utc": "2026-07-13T03:52:09.239543+00:00",
+  "nested_condition_fields_present": false,
+  "run_id": "qwen08b_recruitment_blind_capture_gguf_payload_0001",
+  "source_capture_allowlist_enforced": true,
+  "source_capture_index": "artifacts\\qwen08b_recruitment_blind_capture_handoff\\capture_index.jsonl",
+  "source_capture_index_sha256": "2262f35d5cb0565387e77a5cb95603b2e51e47d74c56eaefa955d07d3056cc07",
+  "status": "ready_for_label_and_condition_free_capture",
+  "top_level_condition_fields_present": false
+}

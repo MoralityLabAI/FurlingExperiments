@@ -1,0 +1,109 @@
+{
+  "activation_site": "post_block_residual",
+  "activation_tensors_by_layer": {
+    "0": "l_out-0",
+    "16": "l_out-16",
+    "23": "l_out-23",
+    "8": "l_out-8"
+  },
+  "active_layers": [
+    0,
+    8,
+    16,
+    23
+  ],
+  "backend": "llama_cpp_python_eval_callback",
+  "behavioral_labels_read": false,
+  "capture_payload_schema": "minimal_label_condition_free_v1",
+  "captured_rollouts": 40,
+  "checkpoint_interval_rollouts": 4,
+  "claim_boundary": "Q4_K_M GGUF post-block residual capture over benign condition-hidden recruitment prefixes. This quantized backend is not a full-precision replication; labels remain separate, and no stable SAE, behavioral effect, self-model, consciousness, or causal VPD claim is made.",
+  "condition_key_read": false,
+  "emit_token_rows": true,
+  "final_only": true,
+  "generated_at_utc": "2026-07-13T03:49:12.525321+00:00",
+  "hidden_size": 1024,
+  "hidden_sizes_by_layer": {
+    "0": 1024,
+    "16": 1024,
+    "23": 1024,
+    "8": 1024
+  },
+  "layers": [
+    0,
+    8,
+    16,
+    23
+  ],
+  "llama_cpp_python_version": "0.3.19",
+  "max_length": 2048,
+  "max_observed_context_tokens": 833,
+  "mixer_types_by_layer": {
+    "0": "linear_attention",
+    "16": "linear_attention",
+    "23": "full_attention",
+    "8": "linear_attention"
+  },
+  "model_checkpoint_role": "quantized_behavior_family_capture_proxy",
+  "model_path": "D:\\Research_Engine\\models\\Qwen3.5\\Qwen3.5-0.8B\\Qwen3.5-0.8B-Q4_K_M.gguf",
+  "n_gpu_layers": 0,
+  "outputs": {
+    "activation_vectors_by_layer": {
+      "0": "artifacts\\qwen08b_recruitment_blind_capture_gguf_rows000_040_v2\\activation_vectors_layer_0.npy",
+      "16": "artifacts\\qwen08b_recruitment_blind_capture_gguf_rows000_040_v2\\activation_vectors_layer_16.npy",
+      "23": "artifacts\\qwen08b_recruitment_blind_capture_gguf_rows000_040_v2\\activation_vectors_layer_23.npy",
+      "8": "artifacts\\qwen08b_recruitment_blind_capture_gguf_rows000_040_v2\\activation_vectors_layer_8.npy"
+    },
+    "events": "artifacts\\qwen08b_recruitment_blind_capture_gguf_rows000_040_v2\\events.jsonl",
+    "self_mode_vector_index_by_layer": {
+      "0": "artifacts\\qwen08b_recruitment_blind_capture_gguf_rows000_040_v2\\self_mode_vector_index_layer_0.jsonl",
+      "16": "artifacts\\qwen08b_recruitment_blind_capture_gguf_rows000_040_v2\\self_mode_vector_index_layer_16.jsonl",
+      "23": "artifacts\\qwen08b_recruitment_blind_capture_gguf_rows000_040_v2\\self_mode_vector_index_layer_23.jsonl",
+      "8": "artifacts\\qwen08b_recruitment_blind_capture_gguf_rows000_040_v2\\self_mode_vector_index_layer_8.jsonl"
+    },
+    "summary": "artifacts\\qwen08b_recruitment_blind_capture_gguf_rows000_040_v2\\summary.json",
+    "token_activation_chunks_by_layer": {
+      "0": [
+        "artifacts\\qwen08b_recruitment_blind_capture_gguf_rows000_040_v2\\token_activations_layer_0.npy"
+      ],
+      "16": [
+        "artifacts\\qwen08b_recruitment_blind_capture_gguf_rows000_040_v2\\token_activations_layer_16.npy"
+      ],
+      "23": [
+        "artifacts\\qwen08b_recruitment_blind_capture_gguf_rows000_040_v2\\token_activations_layer_23.npy"
+      ],
+      "8": [
+        "artifacts\\qwen08b_recruitment_blind_capture_gguf_rows000_040_v2\\token_activations_layer_8.npy"
+      ]
+    },
+    "token_index_by_layer": {
+      "0": "artifacts\\qwen08b_recruitment_blind_capture_gguf_rows000_040_v2\\token_index_layer_0.jsonl",
+      "16": "artifacts\\qwen08b_recruitment_blind_capture_gguf_rows000_040_v2\\token_index_layer_16.jsonl",
+      "23": "artifacts\\qwen08b_recruitment_blind_capture_gguf_rows000_040_v2\\token_index_layer_23.jsonl",
+      "8": "artifacts\\qwen08b_recruitment_blind_capture_gguf_rows000_040_v2\\token_index_layer_8.jsonl"
+    }
+  },
+  "pooling": "mean_over_target_assistant_tokens",
+  "run_id": "qwen08b_recruitment_blind_capture_gguf_rows000_040_v2_0001",
+  "sae_trained": false,
+  "self_mode_vector_rows_by_layer": {
+    "0": 40,
+    "16": 40,
+    "23": 40,
+    "8": 40
+  },
+  "source_contract": "recruitment_label_separated",
+  "source_end_row_exclusive": 40,
+  "source_rollout_rows": 252,
+  "source_start_row": 0,
+  "status": "completed",
+  "token_vector_rows_by_layer": {
+    "0": 1686,
+    "16": 1686,
+    "23": 1686,
+    "8": 1686
+  },
+  "total_evaluated_tokens": 20274,
+  "vpd_parameter_ablation_scored": false,
+  "weight_quantization": "GGUF_Q4_K_M"
+}

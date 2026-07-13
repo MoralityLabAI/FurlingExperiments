@@ -1,0 +1,2 @@
+{"data": "artifacts\\qwen08b_recruitment_blind_capture_handoff\\capture_rollouts.jsonl", "event": "start", "model": "D:\\Research_Engine\\models\\Qwen3.5\\Qwen3.5-0.8B\\Qwen3.5-0.8B-Q4_K_M.gguf", "n_gpu_layers": 0, "run_id": "qwen08b_llama_gguf_value_probe_0002", "ts": "2026-07-13T02:45:49.470415+00:00"}
+{"event": "complete", "tensor_name_count": 1315, "ts": "2026-07-13T02:45:57.598025+00:00"}

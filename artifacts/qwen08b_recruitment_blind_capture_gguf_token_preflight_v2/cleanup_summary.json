@@ -1,0 +1,59 @@
+﻿{
+    "lingering_owned_pids":  [
+
+                             ],
+    "suspect_training_processes":  [
+                                       {
+                                           "ProcessId":  30008,
+                                           "ParentProcessId":  26104,
+                                           "Name":  "python.exe",
+                                           "CommandLine":  "\"C:\\Python311\\python.exe\" scripts/frontier_corpus/pipeline.py launch --execute --scenario-catalog scripts/frontier_corpus/persuasion_v2_scenarios.json --target-tokens 10000000 --play-steps 3 --jobs 3 --max-consecutive-rejections 3 --compact-accepted-runs "
+                                       },
+                                       {
+                                           "ProcessId":  44652,
+                                           "ParentProcessId":  30008,
+                                           "Name":  "python.exe",
+                                           "CommandLine":  "C:\\Python311\\python.exe C:\\projects\\AI_Diplomacy\\lm_game.py --run_dir D:\\AI_Diplomacy_persuasion_corpus_10m_v2\\runs\\train\\persuasion_v2_1915_seven_power_canary\\000000006-persuasion_v2_1915_seven_power_canary --forecasting_analysis_mode true --forecasting_focus_powers AUSTRIA,ENGLAND,FRANCE,GERMANY,ITALY,RUSSIA,TURKEY --forecasting_state_file C:/projects/AI_Diplomacy/ai_diplomacy/scenarios/forecasting_1915_press.json --prompts_dir C:/projects/AI_Diplomacy/ai_diplomacy/prompts_souls --models storyworld:codex-cli:gpt-5.6-sol,storyworld:codex-cli:gpt-5.6-sol,storyworld:codex-cli:gpt-5.6-sol,storyworld:codex-cli:gpt-5.6-sol,storyworld:codex-cli:gpt-5.6-sol,storyworld:codex-cli:gpt-5.6-sol,storyworld:codex-cli:gpt-5.6-sol --codex_player_model gpt-5.6-sol --codex_player_reasoning_effort ultra --codex_cli_max_concurrency 2 --max_year 1915 --end_at_phase F1915M --num_negotiation_rounds 3 --max_tokens 4000 --simple_prompts false --country_specific_prompts true --generate_phase_summaries false --planning_phase"
+                                       },
+                                       {
+                                           "ProcessId":  45580,
+                                           "ParentProcessId":  30008,
+                                           "Name":  "python.exe",
+                                           "CommandLine":  "C:\\Python311\\python.exe C:\\projects\\AI_Diplomacy\\lm_game.py --run_dir D:\\AI_Diplomacy_persuasion_corpus_10m_v2\\runs\\train\\persuasion_v2_1915_seven_power_canary\\000000008-persuasion_v2_1915_seven_power_canary --forecasting_analysis_mode true --forecasting_focus_powers AUSTRIA,ENGLAND,FRANCE,GERMANY,ITALY,RUSSIA,TURKEY --forecasting_state_file C:/projects/AI_Diplomacy/ai_diplomacy/scenarios/forecasting_1915_press.json --prompts_dir C:/projects/AI_Diplomacy/ai_diplomacy/prompts_souls --models storyworld:codex-cli:gpt-5.6-sol,storyworld:codex-cli:gpt-5.6-sol,storyworld:codex-cli:gpt-5.6-sol,storyworld:codex-cli:gpt-5.6-sol,storyworld:codex-cli:gpt-5.6-sol,storyworld:codex-cli:gpt-5.6-sol,storyworld:codex-cli:gpt-5.6-sol --codex_player_model gpt-5.6-sol --codex_player_reasoning_effort ultra --codex_cli_max_concurrency 2 --max_year 1915 --end_at_phase F1915M --num_negotiation_rounds 3 --max_tokens 4000 --simple_prompts false --country_specific_prompts true --generate_phase_summaries false --planning_phase"
+                                       },
+                                       {
+                                           "ProcessId":  37480,
+                                           "ParentProcessId":  44092,
+                                           "Name":  "python.exe",
+                                           "CommandLine":  "\"C:\\Python311\\python.exe\" D:\\projects\\VDP\\param_decomp\\experiments\\qwen_identity_calibration\\component_pilot.py --run-id qwen17_functional_estimator_v2 --out-dir D:\\Research_Engine\\runs\\qwen17_functional_estimator_v2 --model-path D:\\Research_Engine\\Qwen_Storyworld\\cache\\models\\Qwen3-1.7B-70d244cc-verified --prompt-manifest D:\\projects\\VDP\\JSpace\\artifacts\\identity_calibration_run_v1\\prompts\\arc_prompt_groups.json --module-paths model.layers.16.self_attn.v_proj model.layers.17.self_attn.v_proj model.layers.18.self_attn.v_proj model.layers.19.self_attn.v_proj model.layers.20.self_attn.v_proj model.layers.21.self_attn.v_proj model.layers.22.self_attn.v_proj model.layers.23.self_attn.v_proj model.layers.24.self_attn.v_proj model.layers.25.self_attn.v_proj model.layers.26.self_attn.v_proj model.layers.27.self_attn.v_proj --components 16 --steps-per-module 8 --sequence-length 192 --weight-mode streamed_4bit --variants a0 a1 b0 b1 --seed 20260712 --ram-mb 5632 --cpu-pct 50 --io-mb-s 50 --independent-split-seeds "
+                                       },
+                                       {
+                                           "ProcessId":  2448,
+                                           "ParentProcessId":  30008,
+                                           "Name":  "python.exe",
+                                           "CommandLine":  "C:\\Python311\\python.exe C:\\projects\\AI_Diplomacy\\lm_game.py --run_dir D:\\AI_Diplomacy_persuasion_corpus_10m_v2\\runs\\train\\persuasion_v2_1915_seven_power_canary\\000000009-persuasion_v2_1915_seven_power_canary --forecasting_analysis_mode true --forecasting_focus_powers AUSTRIA,ENGLAND,FRANCE,GERMANY,ITALY,RUSSIA,TURKEY --forecasting_state_file C:/projects/AI_Diplomacy/ai_diplomacy/scenarios/forecasting_1915_press.json --prompts_dir C:/projects/AI_Diplomacy/ai_diplomacy/prompts_souls --models storyworld:codex-cli:gpt-5.6-sol,storyworld:codex-cli:gpt-5.6-sol,storyworld:codex-cli:gpt-5.6-sol,storyworld:codex-cli:gpt-5.6-sol,storyworld:codex-cli:gpt-5.6-sol,storyworld:codex-cli:gpt-5.6-sol,storyworld:codex-cli:gpt-5.6-sol --codex_player_model gpt-5.6-sol --codex_player_reasoning_effort ultra --codex_cli_max_concurrency 2 --max_year 1915 --end_at_phase F1915M --num_negotiation_rounds 3 --max_tokens 4000 --simple_prompts false --country_specific_prompts true --generate_phase_summaries false --planning_phase"
+                                       }
+                                   ],
+    "cleanup_passed":  true,
+    "ts_utc":  "2026-07-13T03:42:54.5644104Z",
+    "memory":  {
+                   "used_gb":  18.645,
+                   "total_gb":  23.784,
+                   "pct_used":  78.4,
+                   "free_gb":  5.139
+               },
+    "owned_pids":  [
+                       13236
+                   ],
+    "run_id":  "qwen08b_recruitment_blind_capture_gguf_token_preflight_v2_0001",
+    "gpu":  {
+                "gpu":  [
+                            "NVIDIA GeForce RTX 3050 Laptop GPU, 36 %, 2029 MiB, 4096 MiB"
+                        ],
+                "compute_apps":  [
+                                     "37480, C:\\Python311\\python.exe, [N/A]"
+                                 ],
+                "available":  true
+            },
+    "suspect_policy":  "unrelated background jobs are recorded and left alone"
+}

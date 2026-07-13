@@ -443,6 +443,26 @@ $summary = @{
 Write-Summary $summary
 Write-Event @{ event = "wrapper_complete"; status = $status; abort_reason = $abortReason; elapsed_seconds = $summary.elapsed_seconds }
 
+$recordedOwnedPids = @()
+if (Test-Path -LiteralPath $PidFile) {
+  try {
+    $recordedOwnedPids = @((Get-Content -Raw -LiteralPath $PidFile | ConvertFrom-Json).owned_pids)
+  } catch {
+    Write-Event @{ event = "owned_process_cleanup_warning"; error = $_.Exception.Message }
+  }
+}
+$stoppedOwnedPids = @()
+foreach ($ownedPid in @($recordedOwnedPids | Sort-Object -Descending)) {
+  if (Get-Process -Id $ownedPid -ErrorAction SilentlyContinue) {
+    Stop-Process -Id $ownedPid -Force -ErrorAction SilentlyContinue
+    $stoppedOwnedPids += [int]$ownedPid
+  }
+}
+if ($stoppedOwnedPids.Count -gt 0) {
+  Start-Sleep -Seconds 2
+}
+Write-Event @{ event = "owned_process_cleanup"; stopped_pids = $stoppedOwnedPids }
+
 & (Join-Path $RepoRoot "scripts\write_cleanup_audit.ps1") -RunId $RunId -OutDir $OutDir -PidFile $PidFile
 Remove-Item -LiteralPath $BootstrapGate, $BootstrapConfig -Force -ErrorAction SilentlyContinue
 

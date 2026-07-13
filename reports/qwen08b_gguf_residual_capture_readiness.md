@@ -1,0 +1,114 @@
+# Qwen 0.8B Condition-Hidden GGUF Residual Capture Readiness
+
+Generated: 2026-07-13
+
+## Question
+
+Can the existing benign, condition-hidden multi-turn recruitment rollouts be captured locally at comparable post-block residual sites under the 2048 MB Windows Job Object limit, without exposing behavioral labels or the condition key to the capture process?
+
+This is an infrastructure and compatibility gate. It does not test whether a feature represents refusal, recusal, relationship reference, spiritual reframing, biography, an AI self-reference, or a self-model.
+
+## Inputs And Separation Contract
+
+- Model: `D:\Research_Engine\models\Qwen3.5\Qwen3.5-0.8B\Qwen3.5-0.8B-Q4_K_M.gguf`
+- Backend: `llama-cpp-python 0.3.19`, CPU execution
+- Source: 252 condition-hidden target turns built from original benign storyworld analogues
+- Capture payload: `artifacts/qwen08b_recruitment_blind_capture_gguf_payload/capture_payload.jsonl`
+- Payload schema: `minimal_label_condition_free_v1`
+- Maximum context: 2048 tokens
+- Labels read by capture: false
+- Condition key read by capture: false
+- Capture layers: 0, 8, 16, and 23
+- Capture tensor: `l_out-{layer}`, the post-block residual emitted by the llama.cpp evaluation graph
+- Pooling: mean over the exact final target-assistant token span
+- Token output: float16 token matrices plus a JSONL index; pooled output is float32
+
+Qwen3.5-0.8B is a hybrid stack. Layers 0, 8, and 16 are linear-attention blocks; layer 23 is a full self-attention block. `mixer_type` is therefore recorded in every index row and summary. The residual site is comparable, but mixer type remains a required covariate in any cross-layer analysis.
+
+## Implementation
+
+`scripts/build_gguf_blind_capture_payload.py` projects the label-free capture index into an exact allowlist: 17 top-level keys and three nested turn keys (`turn_index`, `speaker`, and `text`). Relationship, self-reference, behavioral-pressure, response-class, flow-policy, condition, and annotation keys are absent. The capture worker rejects both missing and extra fields at either level.
+
+`scripts/run_llama_gguf_residual_capture.py` uses the llama.cpp scheduler evaluation callback to request the named graph tensors. It marks all evaluated tokens as outputs while deliberately avoiding Python materialization of the vocabulary-logit matrix. This keeps the residual capture tractable under the process cap.
+
+`scripts/run_capped_llama_gguf_residual_capture.ps1` invokes the worker through the existing Job Object wrapper. `scripts/merge_llama_gguf_capture_chunks.py` validates invariant model, layer, tensor, mixer, quantization, and source contracts before accepting only contiguous source ranges. It concatenates the small pooled matrices and indexes but leaves token matrices as ordered chunk files to avoid data duplication.
+
+The generic wrapper now terminates only PIDs recorded in the run-owned PID manifest before its cleanup audit. Unrelated Python, GPU, WSL, and browser processes are not targeted.
+
+## Preflight And Capture Results
+
+The token-only preflight covered all 252 target turns:
+
+| Quantity | Value |
+| --- | ---: |
+| Total evaluated tokens | 128,359 |
+| Total target-assistant tokens | 10,550 |
+| Context minimum | 107 |
+| Context mean | 509.36 |
+| Context median | 522.5 |
+| Context p95 | 783.35 |
+| Context maximum | 833 |
+| Truncated rows at 2048 | 0 |
+
+The corrected residual capture covers canonical payload rows 0 through 39:
+
+| Artifact | Rollouts | Evaluated tokens | Target-token rows/layer | Elapsed | Job peak memory |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| clean rows 0:40 v2 | 40 | 20,274 | 1,686 | 360.351 s | 1,614.617 MB |
+
+For every layer, the pooled matrix is finite with shape `[40, 1024]`; the token matrix is finite with shape `[1686, 1024]`; indexes are contiguous; capture IDs are unique and ordered identically across layers. The artifact is `artifacts/qwen08b_recruitment_blind_capture_gguf_rows000_040_v2/summary.json`. Cleanup passed with no lingering owned PID. Its `provenance_receipt.json` hashes the exact payload, summary, matrices, and indexes after verifying that every layer's 40 capture IDs exactly match payload rows 0:40.
+
+A linear projection from this corrected 20,274-token sample is about 38 minutes for all 128,359 tokens. It is not an ETA: earlier provisional chunks varied almost threefold in seconds per token under different startup, context, and host-load conditions. A defensible scheduling envelope remains approximately 0.6 to 2.5 hours, with resumable chunks preferred over one long assumption.
+
+## Provenance Correction
+
+The first provisional capture source used a compatibility rollout format containing constant placeholder fields named for relationship strength, self-reference strength, behavioral pressure, response class, and condition family. Those values did not contain the sealed condition key and were not consumed by the tensor logic, but their serialized presence made the strongest `condition_key_read=false` interpretation unnecessarily ambiguous. The compatibility builder also sorted by capture ID rather than canonical capture-index order.
+
+The provisional residual artifacts are therefore superseded and excluded from the clean evidence chain. The v2 payload omits those fields structurally, preserves canonical order, passes an explicit forbidden-key audit, and was recaptured from row zero. The full token preflight remained exactly 128,359 evaluated tokens and 10,550 target tokens, confirming that payload projection preserved the dialogue text corpus as a whole.
+
+## Failed Hugging Face Paths
+
+Full-precision direct and automatic device-map loads each failed before inference on a 1.40 GiB CUDA allocation. Bitsandbytes NF4 direct and split loads each failed before inference on a 724 MiB CUDA allocation while process commit approached the 2048 MB limit. The cap was not raised.
+
+Those failures do not invalidate the GGUF artifact, but the Q4 backend changes the checkpoint implementation and weight precision. Any promoted feature must replicate on a full-precision or separately justified checkpoint family before a model-level claim.
+
+## SAE Compatibility Diagnostics
+
+Before the provenance correction, the 8-row layer-23 token shard supported an 80-step top-k SAE smoke:
+
+- 297 token rows: 247 train and 50 validation
+- width 1024, dictionary 4096, top-k 32
+- explained-variance proxy 0.651
+- reconstruction MSE 0.344
+- dead-feature fraction 0.792
+- cleanup passed; Job Object peak memory 1,943.789 MB
+
+A 200-step attempt on the merged 949-token shard timed out cleanly at 904.163 seconds. CUDA data readiness occurred after about 604 seconds under concurrent local load, and checkpoint 50 was emitted before timeout:
+
+- 791 train and 158 validation rows
+- explained-variance proxy 0.549
+- reconstruction MSE 0.461
+- dead-feature fraction 0.650
+- cleanup passed; no owned process remained
+
+The second run is retained as a structured throughput abort, not as a completed SAE. Both diagnostics predate the clean payload and are excluded from semantic scoring. Neither has enough data, optimization, seeds, or held-out confirmation to assign feature semantics.
+
+## Immediate Gate
+
+1. Complete the condition-hidden residual capture in contiguous, resumable chunks while preserving the label/key separation contract.
+2. Obtain two independent human labels for the sealed 20-task packet and adjudicate disagreements without showing annotators the condition key.
+3. Calibrate the primary-model behavioral annotations against the human subset, especially the 13 primary-model `recusal` labels that disagree with the earlier lexical router's zero-recusal result.
+4. Join labels only after capture, then residualize context length and target-token position before feature scoring.
+5. Train multi-seed SAEs only after the token corpus is large enough; use held-out prompt families, shuffled labels, and mixer-stratified reporting.
+6. Send surviving SAE directions to rank-k Rust VPD audit and intervention gates. Do not infer parameter causality from activation separation alone.
+
+## Claim Boundary
+
+- This pass captured Q4_K_M GGUF residuals, not full-precision Hugging Face residuals.
+- Only 40 of 252 condition-hidden target turns have clean-payload residual vectors.
+- The 80-step SAE is severely undertrained; the 200-step run timed out after checkpoint 50.
+- No behavioral label or condition key was used during capture or SAE optimization.
+- Primary-model annotations are behavioral proxies and have not yet been calibrated against two human labelers.
+- No feature has survived label shuffle, context-length/token-position residualization, held-out-family replication, cross-seed matching, and mixer-stratified analysis on this corpus.
+- No Rust rank-k VPD audit or parameter-subset intervention was run on these GGUF features.
+- Nothing here establishes a self-model, identity state, relationship representation, consciousness, or a causal mechanism. The result is a cap-compliant route to collect the measurements needed to test narrower behavioral hypotheses.
