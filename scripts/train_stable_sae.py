@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import gc
+import hashlib
 import json
 import os
 import sys
@@ -34,6 +35,13 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--seed", type=int, default=13)
     parser.add_argument("--checkpoint-steps", default="100,500,1000,2500,5000")
     parser.add_argument("--validation-fraction", type=float, default=0.1666667)
+    parser.add_argument(
+        "--split-strategy",
+        choices=["token_random", "blind_grouped"],
+        default="token_random",
+        help="Use blind_grouped to keep every token from a blinded multi-turn task in one split.",
+    )
+    parser.add_argument("--split-seed", type=int, default=1729)
     parser.add_argument("--max-rows", type=int, default=60000)
     parser.add_argument("--device", choices=["auto", "cuda", "cpu"], default="auto")
     parser.add_argument("--vectors", type=Path, default=None, help=argparse.SUPPRESS)
@@ -72,6 +80,69 @@ def _load_chunks(np: Any, summary: dict[str, Any], layer: int, max_rows: int) ->
     if not chunks:
         raise ValueError("no activation rows selected")
     return np.concatenate(chunks, axis=0)
+
+
+def _load_token_groups(summary: dict[str, Any], layer: int, max_rows: int, field: str) -> list[str]:
+    raw_path = summary.get("outputs", {}).get("token_index_by_layer", {}).get(str(layer))
+    if not raw_path:
+        raise ValueError(f"capture summary has no token index for layer {layer}")
+    path = Path(raw_path)
+    if not path.is_absolute():
+        path = ROOT / path
+    groups: list[str] = []
+    with path.open("r", encoding="utf-8") as handle:
+        for line in handle:
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            value = row.get(field)
+            if not value:
+                raise ValueError(f"token index row is missing grouping field {field}")
+            groups.append(str(value))
+            if max_rows > 0 and len(groups) >= max_rows:
+                break
+    if not groups:
+        raise ValueError("token index contains no grouping rows")
+    return groups
+
+
+def _grouped_split_indices(
+    np: Any,
+    group_ids: list[str],
+    *,
+    validation_fraction: float,
+    seed: int,
+) -> tuple[Any, Any, set[str], set[str]]:
+    rows_by_group: dict[str, list[int]] = {}
+    for row_index, group_id in enumerate(group_ids):
+        rows_by_group.setdefault(group_id, []).append(row_index)
+    if len(rows_by_group) < 2:
+        raise ValueError("grouped validation requires at least two blind groups")
+    ordered_groups = sorted(
+        rows_by_group,
+        key=lambda value: hashlib.sha256(f"{seed}:{value}".encode("utf-8")).hexdigest(),
+    )
+    target_rows = max(1, round(len(group_ids) * validation_fraction))
+    validation_groups: set[str] = set()
+    validation_row_count = 0
+    for group_id in ordered_groups:
+        if len(validation_groups) >= len(ordered_groups) - 1:
+            break
+        validation_groups.add(group_id)
+        validation_row_count += len(rows_by_group[group_id])
+        if validation_row_count >= target_rows:
+            break
+    training_groups = set(rows_by_group) - validation_groups
+    validation_indices = np.asarray(
+        [row for group_id in validation_groups for row in rows_by_group[group_id]], dtype=np.int64
+    )
+    training_indices = np.asarray(
+        [row for group_id in training_groups for row in rows_by_group[group_id]], dtype=np.int64
+    )
+    rng = np.random.default_rng(seed)
+    rng.shuffle(training_indices)
+    rng.shuffle(validation_indices)
+    return training_indices, validation_indices, training_groups, validation_groups
 
 
 def _topk_codes(torch: Any, preactivations: Any, top_k: int) -> Any:
@@ -137,14 +208,28 @@ def main() -> int:
         torch.manual_seed(args.seed)
         capture_summary = read_json(args.capture_summary)
         vectors_np = _load_chunks(np, capture_summary, args.layer, args.max_rows)
-        rng = np.random.default_rng(args.seed)
-        order = rng.permutation(vectors_np.shape[0])
-        vectors_np = vectors_np[order]
-        validation_rows = max(1, round(vectors_np.shape[0] * args.validation_fraction))
-        if validation_rows >= vectors_np.shape[0]:
-            raise ValueError("not enough rows for disjoint train and validation sets")
-        val_np = vectors_np[:validation_rows]
-        train_np = vectors_np[validation_rows:]
+        training_groups: set[str] | None = None
+        validation_groups: set[str] | None = None
+        if args.split_strategy == "blind_grouped":
+            group_ids = _load_token_groups(capture_summary, args.layer, args.max_rows, "blind_id")
+            if len(group_ids) != vectors_np.shape[0]:
+                raise ValueError("token activation and token-index row counts differ")
+            train_indices, validation_indices, training_groups, validation_groups = _grouped_split_indices(
+                np,
+                group_ids,
+                validation_fraction=args.validation_fraction,
+                seed=args.split_seed,
+            )
+        else:
+            rng = np.random.default_rng(args.seed)
+            order = rng.permutation(vectors_np.shape[0])
+            validation_rows = max(1, round(vectors_np.shape[0] * args.validation_fraction))
+            if validation_rows >= vectors_np.shape[0]:
+                raise ValueError("not enough rows for disjoint train and validation sets")
+            validation_indices = order[:validation_rows]
+            train_indices = order[validation_rows:]
+        val_np = vectors_np[validation_indices]
+        train_np = vectors_np[train_indices]
         mean_np = train_np.mean(axis=0, dtype=np.float64).astype(np.float32)
         std_np = train_np.std(axis=0, dtype=np.float64).astype(np.float32)
         std_np = np.maximum(std_np, 1e-6)
@@ -175,6 +260,13 @@ def main() -> int:
                 "hidden_size": hidden_size,
                 "dictionary_size": dictionary_size,
                 "device": str(device),
+                "split_strategy": args.split_strategy,
+                "split_seed": args.split_seed,
+                "training_group_count": len(training_groups) if training_groups is not None else None,
+                "validation_group_count": len(validation_groups) if validation_groups is not None else None,
+                "group_overlap_count": len(training_groups & validation_groups)
+                if training_groups is not None and validation_groups is not None
+                else None,
             },
         )
         for step in range(1, args.steps + 1):
@@ -206,6 +298,10 @@ def main() -> int:
                         "dictionary_size": dictionary_size,
                         "expansion": args.expansion,
                         "top_k": args.top_k,
+                        "split_strategy": args.split_strategy,
+                        "split_seed": args.split_seed,
+                        "training_group_ids": sorted(training_groups) if training_groups is not None else None,
+                        "validation_group_ids": sorted(validation_groups) if validation_groups is not None else None,
                         "encoder_weight": model["encoder"].weight.detach().cpu(),
                         "encoder_bias": model["encoder"].bias.detach().cpu(),
                         "decoder_weight": model["decoder"].weight.detach().cpu(),
@@ -235,6 +331,15 @@ def main() -> int:
                 "steps_completed": args.steps,
                 "train_rows": int(train_rows.shape[0]),
                 "validation_rows": int(val_rows.shape[0]),
+                "split_strategy": args.split_strategy,
+                "split_seed": args.split_seed,
+                "training_group_count": len(training_groups) if training_groups is not None else None,
+                "validation_group_count": len(validation_groups) if validation_groups is not None else None,
+                "training_group_ids": sorted(training_groups) if training_groups is not None else None,
+                "validation_group_ids": sorted(validation_groups) if validation_groups is not None else None,
+                "group_overlap_count": len(training_groups & validation_groups)
+                if training_groups is not None and validation_groups is not None
+                else None,
                 "checkpoint_steps": sorted(checkpoint_steps),
                 "final_metrics": final_metrics,
                 "labels_used_in_optimization": False,

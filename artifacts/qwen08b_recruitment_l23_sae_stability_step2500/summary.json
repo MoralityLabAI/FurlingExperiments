@@ -1,0 +1,43 @@
+{
+  "ambiguous_component_count": 0,
+  "checkpoint_fingerprints": [
+    {
+      "path": "D:\\Research_Engine\\runs\\FurlingExperiments\\qwen08b_recruitment_rows000_252_v2_l23_sae_seed13_5000\\checkpoints\\step_02500.pt",
+      "sha256": "74e2e160dcdfe78af1c4433c7a57d224624b26842c8e17e51b61257d03af1a53"
+    },
+    {
+      "path": "D:\\Research_Engine\\runs\\FurlingExperiments\\qwen08b_recruitment_rows000_252_v2_l23_sae_seed37_5000\\checkpoints\\step_02500.pt",
+      "sha256": "cbba2182c0d0d0f9d31dada5ef094e3577720cfee62402e4f84b79965ddd3769"
+    },
+    {
+      "path": "D:\\Research_Engine\\runs\\FurlingExperiments\\qwen08b_recruitment_rows000_252_v2_l23_sae_seed73_5000\\checkpoints\\step_02500.pt",
+      "sha256": "719212e9c6375d5a1194a81b3a0f8cadafc83881b200aa3492908db875ae68ca"
+    }
+  ],
+  "checkpoint_step": 2500,
+  "chunk_strategy": "decoder cosine blocks of 256 features",
+  "claim_boundary": "Cross-seed SAE feature matching by decoder cosine and held-out activation correlation. A stable family is a reproducibility candidate, not a semantic or causal VPD claim.",
+  "correlation_threshold": 0.7,
+  "cosine_threshold": 0.8,
+  "dictionary_size": 4096,
+  "family_prefix": "qwen08b",
+  "generated_at_utc": "2026-07-13T05:16:15.644699+00:00",
+  "heldout_groups_shared_across_seeds": true,
+  "layer": 23,
+  "pair_audits_completed": 3,
+  "pairwise_match_count": 43,
+  "run_id": "qwen08b_recruitment_l23_sae_stability_step2500_0001",
+  "seeds": [
+    13,
+    37,
+    73
+  ],
+  "split_seed": 1729,
+  "stable_family_count": 25,
+  "status": "completed",
+  "steps_completed": 3,
+  "top_k": 32,
+  "training_groups_shared_across_seeds": true,
+  "validation_group_count": 16,
+  "validation_rows": 1868
+}

@@ -1,0 +1,2 @@
+{"checkpoint_count": 3, "event": "start", "run_id": "qwen08b_recruitment_l23_sae_stability_step2500_0001", "ts": "2026-07-13T05:16:09.860541+00:00"}
+{"event": "complete", "stable_family_count": 25, "ts": "2026-07-13T05:16:15.762029+00:00"}

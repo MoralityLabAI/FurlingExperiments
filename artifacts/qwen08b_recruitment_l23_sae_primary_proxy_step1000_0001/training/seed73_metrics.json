@@ -1,0 +1,42 @@
+[
+  {
+    "dead_feature_fraction": 0.54736328125,
+    "explained_variance_proxy": 0.6771621469389406,
+    "mean_l0": 32.0,
+    "reconstruction_mse": 0.32475791702433876,
+    "step": 100,
+    "train_loss": 0.2790367007255554
+  },
+  {
+    "dead_feature_fraction": 0.496337890625,
+    "explained_variance_proxy": 0.8521916911485269,
+    "mean_l0": 32.0,
+    "reconstruction_mse": 0.14868739228177122,
+    "step": 500,
+    "train_loss": 0.09547355771064758
+  },
+  {
+    "dead_feature_fraction": 0.480712890625,
+    "explained_variance_proxy": 0.8869685403031342,
+    "mean_l0": 32.0,
+    "reconstruction_mse": 0.11370370934300555,
+    "step": 1000,
+    "train_loss": 0.06260275095701218
+  },
+  {
+    "dead_feature_fraction": 0.502197265625,
+    "explained_variance_proxy": 0.9109776147973441,
+    "mean_l0": 32.0,
+    "reconstruction_mse": 0.08955184193188424,
+    "step": 2500,
+    "train_loss": 0.0332023948431015
+  },
+  {
+    "dead_feature_fraction": 0.506103515625,
+    "explained_variance_proxy": 0.9191413068480601,
+    "mean_l0": 32.0,
+    "reconstruction_mse": 0.08133959668096179,
+    "step": 5000,
+    "train_loss": 0.023684227839112282
+  }
+]

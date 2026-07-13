@@ -42,9 +42,18 @@
     "promotion_status": {
       "enum": [
         "rejected_discovery_or_controls", "blocked_no_validation", "rejected_validation",
+        "validation_candidate_confirmation_sealed", "rejected_confirmation", "vpd_audit_candidate",
+        "exploratory_primary_proxy_only"
+      ]
+    },
+    "pre_proxy_seal_promotion_status": {
+      "enum": [
+        "rejected_discovery_or_controls", "blocked_no_validation", "rejected_validation",
         "validation_candidate_confirmation_sealed", "rejected_confirmation", "vpd_audit_candidate"
       ]
     },
+    "human_calibration_required": {"type": "boolean"},
+    "vpd_export_permitted": {"type": "boolean"},
     "claim_boundary": {"type": "string", "minLength": 80}
   },
   "$defs": {

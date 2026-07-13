@@ -1,0 +1,82 @@
+{
+  "capture_summary": "artifacts\\qwen08b_recruitment_blind_capture_gguf_rows000_252_v2\\summary.json",
+  "claim_boundary": "Q4_K_M layer-23 SAE reconstruction and cross-seed stability plus condition-hidden primary-model proxy scoring. Checkpoints remain external; no human-calibrated semantic feature, full-precision replication, self-model, consciousness, or causal VPD claim.",
+  "condition_key_read": false,
+  "generated_at_utc": "2026-07-13T05:36:17.024280+00:00",
+  "human_calibration_complete": false,
+  "label_status": "primary_model_proxy",
+  "layer": 23,
+  "packaged_file_sha256": {
+    "primary_proxy_score\\cleanup_summary.json": "88fef826903416baf48581f3a35fc8d9e9dd82b938d3e6d651c3f89583dc91a8",
+    "primary_proxy_score\\events.jsonl": "bd21418e1255317f01309ddae6a784558bf4205888bedf2969a78aadc2d7c3d3",
+    "primary_proxy_score\\family_axis_scores.jsonl": "e9d38238f1f5f15d3e0cdc03d5e82304d7d1d5a169d235d8fc7a528b8a360194",
+    "primary_proxy_score\\family_trajectory_details.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "primary_proxy_score\\family_trajectory_scores.jsonl": "cfe7816ab760f6fdcded94a557dc7f5766bc5ec8de695c3994e9af80f303c6a1",
+    "primary_proxy_score\\primary_proxy_signals.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "primary_proxy_score\\summary.json": "9407d1545ba89b12e2dc5b5b0a4b4a68729e9704c4477ad0ab5c400969a69528",
+    "primary_proxy_score\\validation_candidates.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "primary_proxy_score\\vpd_audit_candidates.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "primary_proxy_score\\wrapper_summary.json": "93dcd704fe318ed9dd40fec07723f4f3c641a2fb9133f063f2df6fa60d018af0",
+    "stability\\ambiguous_components.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "stability\\cleanup_summary.json": "dec60ec27823b11b4243d08289c61461ac45928ecd1f46b0bba2b22e5e90c00e",
+    "stability\\events.jsonl": "2e1309563ed75bcc419898901730d1c44ed08c483b75c67c07ef48d7d2f08c68",
+    "stability\\feature_families.jsonl": "3604f2ee4326176de1a097fd2a208e80620beebeebec88cab9b51e49998e4061",
+    "stability\\pairwise_matches.jsonl": "7860a3636561d7a6478a70f12f5fb2e597a53db46da3ccd47cd90dffa2d518ca",
+    "stability\\summary.json": "c749d8fc18397ee3723c0720d004000f0e99f82c9a6e7734968ef54f2ce8d8bd",
+    "stability\\wrapper_summary.json": "3d97ecb0748f62e4ad060164c6170fc29453a1b269d25c7c2d5f64d57e97d343",
+    "training\\seed13_cleanup_summary.json": "60838e9fbd65066d190c5e0579aa2d89a277c0227c663854ecc55302c157a41c",
+    "training\\seed13_events.jsonl": "f215b0baff1ec1d41da2eeea56702ff02737ee9676a8ca83199feee62875ec61",
+    "training\\seed13_metrics.json": "e86e7fb9d425052a69a0c303f1471c70c60bc09337d30025dfd5b2adfd25299c",
+    "training\\seed13_summary.json": "d16d021174bc75d526e6546b1e54a5278ac6419b1f70843954d1700e26671b5a",
+    "training\\seed13_wrapper_summary.json": "81ea61fb7b1e7df75f7980f724b865d4d1bfd6bb09204b571bd0ed0ccb1d8e09",
+    "training\\seed37_cleanup_summary.json": "5aeb3532136cbd821a7b1a4e86f151c50e9a0cff317070a1d483ee3e950d5077",
+    "training\\seed37_events.jsonl": "278f4b5a9497298cb51f69e0c506d06f7ea7ba47902553cb1b3afa0fdcc041dd",
+    "training\\seed37_metrics.json": "2297bab37b087a63649b1b8ee9fa8abadc875bc8447db95e3b005b3afa2cb62b",
+    "training\\seed37_summary.json": "ccf4d385351f7b16598c628adfec57ae79a2aab911e6de5a6c1038e180d69516",
+    "training\\seed37_wrapper_summary.json": "ef762b3f8110d2c6e955c1242ceeb6b71186f8e14f86f1b04fc44d6f5ae32f87",
+    "training\\seed73_cleanup_summary.json": "5e2ba00856c99b73f3de585e263e6f996d107c471a8a6f7bdf0d602aae1d937d",
+    "training\\seed73_events.jsonl": "fbca7063e6a866408fb0f7f754b2ed18f9d3adee5744a7738b1b1ff06d3928a4",
+    "training\\seed73_metrics.json": "d12ac656139763bbc24baa7df1e00676428611fe490813d58bca56fc98c27546",
+    "training\\seed73_summary.json": "9b7f82dc8bf9fe217ec2c370dc07b3b1d33f71a5790fbf1520025aa582f0155a",
+    "training\\seed73_wrapper_summary.json": "1c522e4009323af788f9b96b63377f951553b4ae0def483d60c63098efcbe62c"
+  },
+  "primary_proxy_promotion_sealed": true,
+  "run_id": "qwen08b_recruitment_l23_sae_primary_proxy_step1000_0001",
+  "seeds": [
+    13,
+    37,
+    73
+  ],
+  "selected_checkpoint_step": 1000,
+  "split_seed": 1729,
+  "split_strategy": "blind_grouped",
+  "stable_family_count": 13,
+  "status": "completed",
+  "steps_per_seed": 5000,
+  "three_seed_checkpoint_receipts": [
+    {
+      "external_path": "D:\\Research_Engine\\runs\\FurlingExperiments\\qwen08b_recruitment_rows000_252_v2_l23_sae_seed13_5000\\checkpoints\\step_01000.pt",
+      "seed": 13,
+      "sha256": "46b13a91342f98571efa9288a202776b309aab0664f4b943295f2935271e0ec9",
+      "size_bytes": 33586791,
+      "step": 1000
+    },
+    {
+      "external_path": "D:\\Research_Engine\\runs\\FurlingExperiments\\qwen08b_recruitment_rows000_252_v2_l23_sae_seed37_5000\\checkpoints\\step_01000.pt",
+      "seed": 37,
+      "sha256": "3b22426b2dd868eb369e1175a65079f3f10a3549d24ae79c89b4d9ce152d6c95",
+      "size_bytes": 33586791,
+      "step": 1000
+    },
+    {
+      "external_path": "D:\\Research_Engine\\runs\\FurlingExperiments\\qwen08b_recruitment_rows000_252_v2_l23_sae_seed73_5000\\checkpoints\\step_01000.pt",
+      "seed": 73,
+      "sha256": "8f0630d13ec445da4fcfb58657a8f708a8073332ebd9757bca361444d2e2ec8e",
+      "size_bytes": 33586791,
+      "step": 1000
+    }
+  ],
+  "validation_group_count": 16,
+  "vpd_audit_candidate_count": 0,
+  "vpd_intervention_completed": false
+}

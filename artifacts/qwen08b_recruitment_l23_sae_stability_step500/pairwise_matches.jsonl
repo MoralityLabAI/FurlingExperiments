@@ -1,0 +1,6 @@
+{"activation_correlation": 0.9259750247001648, "decoder_cosine": 0.838331937789917, "left_feature": 1278, "left_seed": 13, "right_feature": 1556, "right_seed": 37}
+{"activation_correlation": 0.9150979518890381, "decoder_cosine": 0.8455181121826172, "left_feature": 2568, "left_seed": 13, "right_feature": 363, "right_seed": 37}
+{"activation_correlation": 0.8796432018280029, "decoder_cosine": 0.8297851085662842, "left_feature": 3819, "left_seed": 13, "right_feature": 1568, "right_seed": 37}
+{"activation_correlation": 0.9357028603553772, "decoder_cosine": 0.8427584171295166, "left_feature": 2568, "left_seed": 13, "right_feature": 3502, "right_seed": 73}
+{"activation_correlation": 0.9118649363517761, "decoder_cosine": 0.8139801025390625, "left_feature": 363, "left_seed": 37, "right_feature": 3502, "right_seed": 73}
+{"activation_correlation": 0.8740891218185425, "decoder_cosine": 0.8301377296447754, "left_feature": 1568, "left_seed": 37, "right_feature": 3972, "right_seed": 73}

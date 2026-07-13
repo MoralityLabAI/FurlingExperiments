@@ -1,0 +1,71 @@
+{
+  "anchor_family_count": 13,
+  "anchor_step": 1000,
+  "anchor_three_seed_family_count": 5,
+  "claim_boundary": "Label-free SAE horizon sensitivity over cross-seed feature matches. Persistence is a reconstruction and reproducibility property, not feature semantics, behavioral causality, a VPD result, selfhood, or consciousness evidence.",
+  "forward_exact_all_horizons_count": 8,
+  "forward_persistent_two_thirds_count": 11,
+  "forward_steps": [
+    1000,
+    2500,
+    5000
+  ],
+  "generated_at_utc": "2026-07-13T05:19:19.304806+00:00",
+  "horizons": [
+    {
+      "ambiguous_component_count": 0,
+      "pairwise_match_count": 0,
+      "stable_family_count": 0,
+      "step": 100,
+      "three_seed_family_count": 0,
+      "two_seed_family_count": 0
+    },
+    {
+      "ambiguous_component_count": 0,
+      "pairwise_match_count": 6,
+      "stable_family_count": 3,
+      "step": 500,
+      "three_seed_family_count": 2,
+      "two_seed_family_count": 1
+    },
+    {
+      "ambiguous_component_count": 0,
+      "pairwise_match_count": 21,
+      "stable_family_count": 13,
+      "step": 1000,
+      "three_seed_family_count": 5,
+      "two_seed_family_count": 8
+    },
+    {
+      "ambiguous_component_count": 0,
+      "pairwise_match_count": 43,
+      "stable_family_count": 25,
+      "step": 2500,
+      "three_seed_family_count": 11,
+      "two_seed_family_count": 14
+    },
+    {
+      "ambiguous_component_count": 0,
+      "pairwise_match_count": 47,
+      "stable_family_count": 27,
+      "step": 5000,
+      "three_seed_family_count": 12,
+      "two_seed_family_count": 15
+    }
+  ],
+  "outputs": {
+    "anchor_family_trajectories": "artifacts\\qwen08b_recruitment_l23_sae_horizon_analysis\\anchor_family_trajectories.jsonl",
+    "summary": "artifacts\\qwen08b_recruitment_l23_sae_horizon_analysis\\summary.json"
+  },
+  "pairwise_matches_present_at_anchor_and_all_later_horizons": 17,
+  "run_id": "qwen08b_recruitment_l23_sae_horizon_analysis_0001",
+  "selection_policy": "Step 1000 remains the primary label-free horizon selected before semantic scoring; later horizons are sensitivity analyses and cannot replace it based on downstream effect size.",
+  "status": "completed",
+  "steps": [
+    100,
+    500,
+    1000,
+    2500,
+    5000
+  ]
+}

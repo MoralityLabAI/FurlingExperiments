@@ -14,6 +14,9 @@ param(
   [int]$Seed = 13,
   [string]$CheckpointSteps = "100,500,1000,2500,5000",
   [int]$MaxRows = 60000,
+  [ValidateSet("token_random", "blind_grouped")]
+  [string]$SplitStrategy = "blind_grouped",
+  [int]$SplitSeed = 1729,
   [string]$Device = "auto"
 )
 
@@ -33,6 +36,8 @@ $ExtraArgs = @(
   "--seed", [string]$Seed,
   "--checkpoint-steps", $CheckpointSteps,
   "--max-rows", [string]$MaxRows,
+  "--split-strategy", $SplitStrategy,
+  "--split-seed", [string]$SplitSeed,
   "--device", $Device
 )
 

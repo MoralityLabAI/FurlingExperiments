@@ -45,12 +45,30 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--discovery-effect-threshold", type=float, default=0.20)
     parser.add_argument("--heldout-effect-threshold", type=float, default=0.10)
     parser.add_argument("--auc-threshold", type=float, default=0.70)
+    parser.add_argument(
+        "--label-status",
+        choices=["final_human_calibrated", "primary_model_proxy"],
+        default="final_human_calibrated",
+    )
+    parser.add_argument("--model", type=Path, default=None, help=argparse.SUPPRESS)
+    parser.add_argument("--data", type=Path, default=None, help=argparse.SUPPRESS)
+    parser.add_argument("--layer", type=int, default=0, help=argparse.SUPPRESS)
+    parser.add_argument("--max-length", type=int, default=0, help=argparse.SUPPRESS)
+    parser.add_argument("--limit-rows", type=int, default=0, help=argparse.SUPPRESS)
     return parser.parse_args()
 
 
 def _resolve(path_text: str) -> Path:
     path = Path(path_text)
     return path if path.is_absolute() else ROOT / path
+
+
+def seal_primary_proxy_promotions(rows: list[dict[str, Any]]) -> None:
+    for row in rows:
+        row["pre_proxy_seal_promotion_status"] = row.get("promotion_status")
+        row["promotion_status"] = "exploratory_primary_proxy_only"
+        row["human_calibration_required"] = True
+        row["vpd_export_permitted"] = False
 
 
 def main() -> int:
@@ -72,6 +90,13 @@ def main() -> int:
         if capture_summary.get("source_contract") != "recruitment_label_separated":
             raise ValueError("activation capture did not use the recruitment label-separated contract")
         labels = read_jsonl(args.label_sidecar)
+        if args.label_status == "primary_model_proxy":
+            if any(row.get("label_status") != "primary_model_proxy" for row in labels):
+                raise ValueError("primary proxy scoring requires explicit proxy status on every label row")
+            if any(row.get("human_calibration_complete") is not False for row in labels):
+                raise ValueError("primary proxy labels must explicitly state that human calibration is incomplete")
+            if any(row.get("condition_key_read") is not False for row in labels):
+                raise ValueError("primary proxy labels must not read the sealed condition key")
         checkpoints = [torch.load(path, map_location="cpu", weights_only=False) for path in args.checkpoint]
         checkpoint_by_layer_seed = {(int(cp["layer"]), int(cp["seed"])): cp for cp in checkpoints}
         if len(checkpoint_by_layer_seed) != len(checkpoints):
@@ -189,18 +214,28 @@ def main() -> int:
             heldout_effect_threshold=args.heldout_effect_threshold,
             auc_threshold=args.auc_threshold,
         )
+        if args.label_status == "primary_model_proxy":
+            seal_primary_proxy_promotions(score_rows)
         trajectory_q = bh_q_values([float(row["within_trajectory_permutation_p"]) for row in trajectory_rows])
         for row, q_value in zip(trajectory_rows, trajectory_q, strict=True):
             row["within_trajectory_permutation_q"] = float(q_value)
         score_rows.sort(key=lambda row: (row["promotion_status"], row["layer"], row["axis"], -abs(float(row["discovery"]["effect"]))))
+        primary_proxy_signals = [
+            row for row in score_rows
+            if args.label_status == "primary_model_proxy"
+            and row.get("pre_proxy_seal_promotion_status")
+            in {"validation_candidate_confirmation_sealed", "vpd_audit_candidate"}
+        ]
         validation_candidates = [row for row in score_rows if row["promotion_status"] in {"validation_candidate_confirmation_sealed", "vpd_audit_candidate"}]
         vpd_candidates = [vpd_candidate_row(row) for row in score_rows if row["promotion_status"] == "vpd_audit_candidate"]
         scores_path = args.out_dir / "family_axis_scores.jsonl"
+        primary_proxy_path = args.out_dir / "primary_proxy_signals.jsonl"
         validation_path = args.out_dir / "validation_candidates.jsonl"
         vpd_path = args.out_dir / "vpd_audit_candidates.jsonl"
         trajectory_path = args.out_dir / "family_trajectory_scores.jsonl"
         trajectory_detail_path = args.out_dir / "family_trajectory_details.jsonl"
         write_jsonl(scores_path, score_rows)
+        write_jsonl(primary_proxy_path, primary_proxy_signals)
         write_jsonl(validation_path, validation_candidates)
         write_jsonl(vpd_path, vpd_candidates)
         write_jsonl(trajectory_path, trajectory_rows)
@@ -218,6 +253,7 @@ def main() -> int:
                 "family_axis_score_count": len(score_rows),
                 "validation_candidate_count": len(validation_candidates),
                 "vpd_audit_candidate_count": len(vpd_candidates),
+                "primary_proxy_signal_count": len(primary_proxy_signals),
                 "family_trajectory_score_count": len(trajectory_rows),
                 "trajectory_detail_count": len(trajectory_details),
                 "promotion_status_counts": dict(sorted(Counter(row["promotion_status"] for row in score_rows).items())),
@@ -228,6 +264,10 @@ def main() -> int:
                 "heldout_effect_threshold": args.heldout_effect_threshold,
                 "auc_threshold": args.auc_threshold,
                 "labels_used_in_sae_training": False,
+                "label_status": args.label_status,
+                "human_calibration_complete": args.label_status == "final_human_calibrated",
+                "condition_key_read": args.label_status == "final_human_calibrated",
+                "primary_proxy_promotion_sealed": args.label_status == "primary_model_proxy",
                 "requires_cross_seed_stable_family": True,
                 "requires_validation_and_confirmation_for_vpd_export": True,
                 "requires_nonterminal_control": True,
@@ -244,6 +284,7 @@ def main() -> int:
                 "claim_boundary": CLAIM_BOUNDARY,
                 "outputs": {
                     "family_axis_scores": str(scores_path),
+                    "primary_proxy_signals": str(primary_proxy_path),
                     "validation_candidates": str(validation_path),
                     "vpd_audit_candidates": str(vpd_path),
                     "family_trajectory_scores": str(trajectory_path),

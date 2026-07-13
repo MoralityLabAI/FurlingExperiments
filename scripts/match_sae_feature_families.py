@@ -40,24 +40,44 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def _load_validation_rows(np: Any, capture_summary: Path, layer: int, max_rows: int) -> Any:
+def _load_validation_rows(
+    np: Any,
+    capture_summary: Path,
+    layer: int,
+    max_rows: int,
+    validation_groups: set[str],
+) -> Any:
     summary = read_json(capture_summary)
     raw_paths = summary.get("outputs", {}).get("token_activation_chunks_by_layer", {}).get(str(layer), [])
+    raw_index_path = summary.get("outputs", {}).get("token_index_by_layer", {}).get(str(layer))
+    if not raw_index_path:
+        raise ValueError(f"no token index found for layer {layer}")
     chunks = []
-    count = 0
     for raw_path in raw_paths:
         path = Path(raw_path)
         if not path.is_absolute():
             path = ROOT / path
         matrix = np.load(path, mmap_mode="r")
-        take = min(matrix.shape[0], max_rows - count)
-        if take <= 0:
-            break
-        chunks.append(np.asarray(matrix[:take], dtype=np.float32))
-        count += take
+        chunks.append(np.asarray(matrix, dtype=np.float32))
     if not chunks:
         raise ValueError(f"no token activation chunks found for layer {layer}")
-    return np.concatenate(chunks, axis=0)
+    rows = np.concatenate(chunks, axis=0)
+    index_path = Path(raw_index_path)
+    if not index_path.is_absolute():
+        index_path = ROOT / index_path
+    group_ids = [
+        str(json.loads(line)["blind_id"])
+        for line in index_path.read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    if len(group_ids) != rows.shape[0]:
+        raise ValueError("token activation and token-index row counts differ")
+    selected_indices = [index for index, group_id in enumerate(group_ids) if group_id in validation_groups]
+    if max_rows > 0:
+        selected_indices = selected_indices[:max_rows]
+    if not selected_indices:
+        raise ValueError("no token rows match the checkpoint validation groups")
+    return rows[np.asarray(selected_indices, dtype=np.int64)]
 
 
 def _best_matches(np: Any, left: Any, right: Any, chunk_size: int) -> tuple[Any, Any]:
@@ -122,6 +142,28 @@ class _UnionFind:
             self.parent[right_root] = left_root
 
 
+def _partition_family_components(
+    groups: list[set[str]],
+) -> tuple[list[set[str]], list[dict[str, Any]]]:
+    accepted: list[set[str]] = []
+    ambiguous: list[dict[str, Any]] = []
+    for members in sorted(groups, key=lambda value: sorted(value)):
+        seeds = [int(member.split("_", 1)[0][4:]) for member in members]
+        duplicate_seeds = sorted(seed for seed in set(seeds) if seeds.count(seed) > 1)
+        if duplicate_seeds:
+            ambiguous.append(
+                {
+                    "members": sorted(members),
+                    "duplicate_seeds": duplicate_seeds,
+                    "reason": "transitive_component_contains_multiple_features_from_one_seed",
+                    "claim_boundary": CLAIM_BOUNDARY,
+                }
+            )
+            continue
+        accepted.append(members)
+    return accepted, ambiguous
+
+
 def main() -> int:
     args = parse_args()
     if not re.fullmatch(r"[a-z0-9_]+", args.family_prefix):
@@ -141,7 +183,31 @@ def main() -> int:
             raise ValueError("checkpoints must use distinct seeds")
         if any(int(checkpoint["layer"]) != args.layer for checkpoint in checkpoints):
             raise ValueError("all checkpoints must match --layer")
-        rows = _load_validation_rows(np, args.capture_summary, args.layer, args.max_validation_rows)
+        for field in ("step", "hidden_size", "dictionary_size", "expansion", "top_k"):
+            values = {int(checkpoint[field]) for checkpoint in checkpoints}
+            if len(values) != 1:
+                raise ValueError(f"checkpoints must share one {field}")
+        if any(checkpoint.get("split_strategy") != "blind_grouped" for checkpoint in checkpoints):
+            raise ValueError("feature-family matching requires blind-grouped checkpoints")
+        split_seeds = {int(checkpoint["split_seed"]) for checkpoint in checkpoints}
+        if len(split_seeds) != 1:
+            raise ValueError("checkpoints must share one split seed")
+        training_group_sets = [set(checkpoint.get("training_group_ids") or []) for checkpoint in checkpoints]
+        validation_group_sets = [set(checkpoint.get("validation_group_ids") or []) for checkpoint in checkpoints]
+        if not training_group_sets[0] or any(groups != training_group_sets[0] for groups in training_group_sets[1:]):
+            raise ValueError("checkpoints must share the same nonempty training groups")
+        if not validation_group_sets[0] or any(groups != validation_group_sets[0] for groups in validation_group_sets[1:]):
+            raise ValueError("checkpoints must share the same nonempty validation groups")
+        if training_group_sets[0] & validation_group_sets[0]:
+            raise ValueError("checkpoint training and validation groups overlap")
+        validation_groups = validation_group_sets[0]
+        rows = _load_validation_rows(
+            np,
+            args.capture_summary,
+            args.layer,
+            args.max_validation_rows,
+            validation_groups,
+        )
         decoder_matrices = []
         codes = []
         for checkpoint in checkpoints:
@@ -191,8 +257,9 @@ def main() -> int:
             for seed_key, feature_key in (("left_seed", "left_feature"), ("right_seed", "right_feature")):
                 node = f"seed{pair[seed_key]}_f{pair[feature_key]:04d}"
                 groups[union_find.find(node)].add(node)
+        accepted_groups, ambiguous_components = _partition_family_components(list(groups.values()))
         family_rows = []
-        for family_index, members in enumerate(sorted(groups.values(), key=lambda value: sorted(value)), start=1):
+        for family_index, members in enumerate(accepted_groups, start=1):
             member_seeds = {int(member.split("_", 1)[0][4:]) for member in members}
             if len(member_seeds) < 2:
                 continue
@@ -215,6 +282,7 @@ def main() -> int:
             )
         write_jsonl(args.out_dir / "pairwise_matches.jsonl", pair_rows)
         write_jsonl(args.out_dir / "feature_families.jsonl", family_rows)
+        write_jsonl(args.out_dir / "ambiguous_components.jsonl", ambiguous_components)
         write_json(
             args.out_dir / "summary.json",
             {
@@ -228,10 +296,18 @@ def main() -> int:
                     {"path": str(path), "sha256": _sha256(path)} for path in args.checkpoint
                 ],
                 "validation_rows": int(rows.shape[0]),
+                "validation_group_count": len(validation_groups),
+                "split_seed": next(iter(split_seeds)),
+                "heldout_groups_shared_across_seeds": True,
+                "training_groups_shared_across_seeds": True,
+                "checkpoint_step": int(checkpoints[0]["step"]),
+                "dictionary_size": int(checkpoints[0]["dictionary_size"]),
+                "top_k": int(checkpoints[0]["top_k"]),
                 "cosine_threshold": args.cosine_threshold,
                 "correlation_threshold": args.correlation_threshold,
                 "pairwise_match_count": len(pair_rows),
                 "stable_family_count": len(family_rows),
+                "ambiguous_component_count": len(ambiguous_components),
                 "pair_audits_completed": len(checkpoints) * (len(checkpoints) - 1) // 2,
                 "steps_completed": len(checkpoints) * (len(checkpoints) - 1) // 2,
                 "chunk_strategy": f"decoder cosine blocks of {args.chunk_size} features",

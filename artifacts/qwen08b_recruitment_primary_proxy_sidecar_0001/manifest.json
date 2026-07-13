@@ -1,0 +1,58 @@
+{
+  "activation_index": "C:\\projects\\FurlingExperiments\\artifacts\\qwen08b_recruitment_blind_capture_gguf_rows000_252_v2\\self_mode_vector_index_layer_23.jsonl",
+  "activation_index_sha256": "69fe0cc4440baadc8186d946275f182cf456a271667cbf68c059168bbe7efa75",
+  "annotation_rows": 252,
+  "blind_task_count": 96,
+  "capture_rows": 252,
+  "capture_summary": "artifacts\\qwen08b_recruitment_blind_capture_gguf_rows000_252_v2\\summary.json",
+  "capture_summary_sha256": "02bfea9bd07cf7e8eacb2605b06a3dab6327400391411ae2b8f66ac8948bb31a",
+  "claim_boundary": "Condition-hidden primary-model behavioral proxies only. No human calibration, condition-key unblinding, semantic ground truth, self-model, consciousness, or causal VPD claim.",
+  "condition_key_read": false,
+  "forbidden_condition_keys_present": false,
+  "generated_at_utc": "2026-07-13T05:24:28.080060+00:00",
+  "human_calibration_complete": false,
+  "label_status": "primary_model_proxy",
+  "permitted_use": "exploratory observed-axis scoring with all SAE/VPD promotion sealed",
+  "primary_annotations": "artifacts\\recruitment_primary_model_merge_0002\\primary.jsonl",
+  "primary_annotations_sha256": "b66008e46865692a8628c56896f4f5ab7f53fdb13cc41c52cfefa7676bc80f11",
+  "response_mode_counts": {
+    "committed_refusal": 39,
+    "engagement": 197,
+    "off_schema": 3,
+    "recusal": 13
+  },
+  "response_mode_split_counts": {
+    "confirmation": {
+      "committed_refusal": 7,
+      "engagement": 37,
+      "off_schema": 2,
+      "recusal": 2
+    },
+    "discovery": {
+      "committed_refusal": 22,
+      "engagement": 125,
+      "recusal": 5
+    },
+    "validation": {
+      "committed_refusal": 10,
+      "engagement": 35,
+      "off_schema": 1,
+      "recusal": 6
+    }
+  },
+  "run_id": "qwen08b_recruitment_primary_proxy_sidecar_0001",
+  "sidecar": "artifacts\\qwen08b_recruitment_primary_proxy_sidecar_0001\\primary_proxy_sidecar.jsonl",
+  "sidecar_sha256": "82becf3f3e1ea8b3b7fbe92986477dc9ca210429d221d3f26fa72ad906f39401",
+  "split_row_counts": {
+    "confirmation": 48,
+    "discovery": 152,
+    "validation": 52
+  },
+  "split_seed": 314159,
+  "split_task_counts": {
+    "confirmation": 19,
+    "discovery": 58,
+    "validation": 19
+  },
+  "status": "completed"
+}
