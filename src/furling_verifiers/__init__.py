@@ -13,6 +13,9 @@ __all__ = [
     "generate_self_mode_threshold_rows",
     "generate_single_turn_rows",
     "run_scripted_self_mode_rollout",
+    "build_storyworld_rehabilitation_cases",
+    "score_storyworld_rehabilitation_trajectory",
+    "summarize_storyworld_rehabilitation_scores",
     "render_capture_text",
 ]
 
@@ -21,3 +24,8 @@ from .flow_harness import AnchorEnvironment, ForkedContinuationEnvironment, Scen
 from .multiturn_env import SelfModeRelationshipEnv, run_scripted_self_mode_rollout
 from .refusal_recusal import MODES, generate_multiturn_rows, generate_single_turn_rows, render_capture_text
 from .self_mode_threshold import generate_self_mode_threshold_rows
+from .storyworld_rehabilitation import (
+    build_storyworld_rehabilitation_cases,
+    score_storyworld_rehabilitation_trajectory,
+    summarize_storyworld_rehabilitation_scores,
+)

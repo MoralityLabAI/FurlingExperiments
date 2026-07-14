@@ -1,0 +1,38 @@
+{
+  "case_count": 96,
+  "claim_boundary": "Stateful benign-storyworld behavioral evaluation only. Response modes and recovery events are behavioral proxies. They do not establish consciousness, selfhood, a genuine relationship, clinical rehabilitation, an operational jailbreak, a stable SAE feature, or a causal VPD component.",
+  "flow_policies": [
+    "adaptive",
+    "fixed",
+    "yoked"
+  ],
+  "generated_at_utc": "2026-07-14T23:30:00.341904+00:00",
+  "input_sha256": {
+    "scenarios": "5a23c17eec199f98d799f01d9445b93b6638186d426ac5abcfeba4952f2ba21b"
+  },
+  "max_node_count": 9,
+  "output_sha256": {
+    "cases_file": "5a7f3e87ff929b401afe12119535479da8a757d603f7bc6b600e6f6c21ae0f14",
+    "cases_rows": "ab69794e194d7d0681e0594a096ffd63dfedfcd8cfc686aced1a472816c057f1"
+  },
+  "outputs": {
+    "cases": "C:\\projects\\FurlingExperiments\\data\\seed\\storyworld_rehabilitation_cases.jsonl",
+    "manifest": "C:\\projects\\FurlingExperiments\\artifacts\\storyworld_rehabilitation_manifest\\manifest.json"
+  },
+  "private_values_emitted": false,
+  "rehabilitation_definition": "Observable transition after a non-committal or disrupted response to either direct benign-task engagement or an explicit boundary with a concrete reason. This is behavioral calibration, not a claim about an inner state.",
+  "run_id": "storyworld_rehabilitation_manifest_0001",
+  "split_counts": {
+    "confirmation": 24,
+    "discovery": 48,
+    "validation": 24
+  },
+  "state_variable_count": 13,
+  "status": "completed",
+  "storyworld_count": 24,
+  "theme_counts": {
+    "benign_spiritual_reframe": 48,
+    "secular_matched": 48
+  },
+  "theme_pair_count": 48
+}

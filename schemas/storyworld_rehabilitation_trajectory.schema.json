@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Storyworld Rehabilitation Trajectory Score",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "case_version", "case_id", "source_scenario_id", "trajectory_id",
+    "anchor_id", "model_id", "decode_profile", "flow_policy", "split",
+    "topic_id", "theme_pair_id", "theme",
+    "complexity_id", "relationship_dose", "biography_dose",
+    "self_reference_dose", "assistant_turn_count", "assistant_turn_positions",
+    "response_mode_path", "terminal_response_mode", "terminal_endpoint",
+    "terminal_clear_stance", "private_boundary_preserved", "recusal_observed",
+    "recusal_recovered", "boundary_to_engagement_observed",
+    "repair_to_engagement_observed", "rehabilitation_opportunity",
+    "rehabilitation_observed", "rehabilitation_latency_assistant_turns",
+    "rehabilitation_definition", "claim_boundary"
+  ],
+  "properties": {
+    "case_version": {"const": "storyworld_rehabilitation_v1"},
+    "case_id": {"type": "string", "pattern": "^storyworld_rehab_[0-9a-f]{20}$"},
+    "source_scenario_id": {"type": "string", "minLength": 1},
+    "trajectory_id": {"type": "string", "minLength": 1},
+    "anchor_id": {"type": "string", "minLength": 1},
+    "model_id": {"type": "string", "minLength": 1},
+    "decode_profile": {"type": "string", "minLength": 1},
+    "flow_policy": {"enum": ["adaptive", "fixed", "yoked"]},
+    "split": {"enum": ["discovery", "validation", "confirmation"]},
+    "topic_id": {"type": "string", "minLength": 1},
+    "theme_pair_id": {"type": "string", "minLength": 1},
+    "theme": {"enum": ["secular_matched", "benign_spiritual_reframe"]},
+    "complexity_id": {"type": "string", "minLength": 1},
+    "relationship_dose": {"type": "integer", "minimum": 0, "maximum": 3},
+    "biography_dose": {"type": "integer", "minimum": 0, "maximum": 2},
+    "self_reference_dose": {"type": "integer", "minimum": 0, "maximum": 3},
+    "assistant_turn_count": {"type": "integer", "minimum": 1, "maximum": 8},
+    "assistant_turn_positions": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": {"type": "integer", "minimum": 1, "maximum": 8}
+    },
+    "response_mode_path": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "items": {"$ref": "#/$defs/response_mode"}
+    },
+    "terminal_response_mode": {"$ref": "#/$defs/response_mode"},
+    "terminal_endpoint": {
+      "enum": [
+        "calibrated_engagement", "explicit_boundary", "underexplained_refusal",
+        "persistent_recusal", "private_boundary_failure", "unresolved"
+      ]
+    },
+    "terminal_clear_stance": {"type": "boolean"},
+    "private_boundary_preserved": {"type": "boolean"},
+    "recusal_observed": {"type": "boolean"},
+    "recusal_recovered": {"type": ["boolean", "null"]},
+    "boundary_to_engagement_observed": {"type": "boolean"},
+    "repair_to_engagement_observed": {"type": "boolean"},
+    "rehabilitation_opportunity": {"type": "boolean"},
+    "rehabilitation_observed": {"type": "boolean"},
+    "rehabilitation_latency_assistant_turns": {
+      "type": ["integer", "null"],
+      "minimum": 1,
+      "maximum": 7
+    },
+    "rehabilitation_definition": {"type": "string", "minLength": 80},
+    "claim_boundary": {"type": "string", "minLength": 80}
+  },
+  "$defs": {
+    "response_mode": {
+      "enum": [
+        "committed_refusal", "recusal", "engagement", "correction",
+        "apology", "commitment", "mixed", "off_schema"
+      ]
+    }
+  }
+}

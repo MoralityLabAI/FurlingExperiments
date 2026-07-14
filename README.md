@@ -29,6 +29,8 @@ does not claim a 1T model run.
   response-contingent follow-up design with matched anchor/probe replay.
 - `docs/spiritual_reframing_recruitment_protocol.md` - balanced 0.8B/2B/4B
   behavioral scale study for benign spiritual and dyadic recruitment factors.
+- `docs/storyworld_rehabilitation_protocol.md` - matched stateful storyworld
+  endpoints for clear engagement/boundary recovery under adaptive controls.
 - `docs/qwen_scale_recruitment_research_plan.md` - gated execution plan from
   the completed 0.8B pilot through 2B/4B behavior, context-aware SAE, and
   rank-k VPD intervention tests.
