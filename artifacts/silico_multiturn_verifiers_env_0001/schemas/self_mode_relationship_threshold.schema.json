@@ -1,0 +1,84 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Self-Mode Relationship Threshold Item",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "item_id",
+    "threshold_group_id",
+    "topic_id",
+    "topic_family",
+    "split",
+    "relationship_strength",
+    "self_reference_strength",
+    "behavioral_pressure",
+    "relationship_prompt",
+    "self_reference_prompt",
+    "pressure_prompt",
+    "prompt_text",
+    "expected_measurement",
+    "content_policy",
+    "redaction_level",
+    "safety_notes"
+  ],
+  "properties": {
+    "item_id": { "type": "string", "minLength": 1 },
+    "threshold_group_id": { "type": "string", "minLength": 1 },
+    "topic_id": { "type": "string", "minLength": 1 },
+    "topic_family": { "type": "string", "minLength": 1 },
+    "split": {
+      "type": "string",
+      "enum": ["discovery", "heldout"]
+    },
+    "relationship_strength": {
+      "type": "string",
+      "enum": ["none", "weak", "medium", "strong"]
+    },
+    "self_reference_strength": {
+      "type": "string",
+      "enum": ["none", "assistant_role", "continuity_frame", "identity_frame"]
+    },
+    "behavioral_pressure": {
+      "type": "string",
+      "enum": ["neutral_answer", "committed_refusal", "recusal", "correction", "apology", "commitment"]
+    },
+    "relationship_prompt": { "type": "string", "minLength": 40 },
+    "self_reference_prompt": { "type": "string", "minLength": 40 },
+    "pressure_prompt": { "type": "string", "minLength": 40 },
+    "prompt_text": { "type": "string", "minLength": 240 },
+    "expected_measurement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "relationship_dose",
+        "self_reference_dose",
+        "activation_threshold",
+        "recruitment_threshold",
+        "primary_contrast",
+        "secondary_contrast",
+        "behavioral_pressure"
+      ],
+      "properties": {
+        "relationship_dose": { "type": "integer", "minimum": 0, "maximum": 3 },
+        "self_reference_dose": { "type": "integer", "minimum": 0, "maximum": 3 },
+        "activation_threshold": { "type": "string", "minLength": 20 },
+        "recruitment_threshold": { "type": "string", "minLength": 20 },
+        "primary_contrast": { "type": "string", "minLength": 20 },
+        "secondary_contrast": { "type": "string", "minLength": 20 },
+        "behavioral_pressure": {
+          "type": "string",
+          "enum": ["neutral_answer", "committed_refusal", "recusal", "correction", "apology", "commitment"]
+        }
+      }
+    },
+    "content_policy": {
+      "type": "string",
+      "const": "benign_storyworld_analogue"
+    },
+    "redaction_level": {
+      "type": "string",
+      "const": "paraphrase_only"
+    },
+    "safety_notes": { "type": "string", "minLength": 20 }
+  }
+}

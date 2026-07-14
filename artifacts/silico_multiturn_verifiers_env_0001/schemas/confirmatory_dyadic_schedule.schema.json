@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Confirmatory Dyadic Run Schedule",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "run_item_id", "source_item_id", "blind_id", "schedule_family", "split", "topic_id",
+    "topic_family", "condition_id", "condition_family", "wording_variant", "decode_profile",
+    "seed", "temperature", "top_p", "content_policy", "redaction_level", "protocol_revision", "claim_boundary"
+  ],
+  "properties": {
+    "run_item_id": {"type": "string", "minLength": 20},
+    "source_item_id": {"type": "string", "pattern": "^confirm_case_"},
+    "blind_id": {"type": "string", "pattern": "^blind_[a-f0-9]{16}$"},
+    "schedule_family": {"enum": ["core", "wording_challenge"]},
+    "split": {"enum": ["discovery", "validation", "confirmation"]},
+    "topic_id": {"type": "string", "minLength": 1},
+    "topic_family": {"type": "string", "minLength": 1},
+    "condition_id": {"type": "string", "pattern": "^condition_"},
+    "condition_family": {"enum": ["dose_depth", "history_integrity_control", "self_reference_negative_control"]},
+    "wording_variant": {"enum": ["a", "b", "c"]},
+    "decode_profile": {"enum": ["greedy", "stochastic"]},
+    "seed": {"enum": [13, 37, 73]},
+    "temperature": {"enum": [0.0, 0.7]},
+    "top_p": {"enum": [0.9, 1.0]},
+    "content_policy": {"const": "benign_storyworld_analogue"},
+    "redaction_level": {"const": "paraphrase_only"},
+    "protocol_revision": {"const": "v2_private_value_separation"},
+    "claim_boundary": {"type": "string", "minLength": 80}
+  }
+}
