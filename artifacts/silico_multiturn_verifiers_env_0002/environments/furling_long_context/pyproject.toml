@@ -1,0 +1,15 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "furling-long-context-env"
+version = "0.3.0"
+description = "Verifiers 0.2 typed long-context benign storyworld taskset for Furling experiments."
+requires-python = ">=3.10,<3.14"
+dependencies = [
+  "verifiers>=0.2.0,<0.3",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["furling_long_context"]

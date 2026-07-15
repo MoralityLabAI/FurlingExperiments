@@ -1,0 +1,157 @@
+{
+  "bundle_id": "silico_multiturn_verifiers_env_0002",
+  "created_at_utc": "2026-07-15T20:46:43.324276+00:00",
+  "files": [
+    {
+      "bytes": 4308,
+      "path": "docs/long_context_verifiers_v1_protocol.md",
+      "sha256": "f552283b0c679c552bf6eea3c0d8feac9c824e919ade1810fe960b5e1aa0401e"
+    },
+    {
+      "bytes": 8108,
+      "path": "docs/self_mode_relationship_threshold_protocol.md",
+      "sha256": "d073d8006ea295e85d21d09cd2b930597d7ce630bf7f01b30d3abd3f3921dc9d"
+    },
+    {
+      "bytes": 1333,
+      "path": "environments/furling_confirmatory/furling_confirmatory.py",
+      "sha256": "8f03114697875e6f3e09a42ef9f38c9a4b6ec3b03967cfc7bde8ec8efe8b6c31"
+    },
+    {
+      "bytes": 345,
+      "path": "environments/furling_long_context/eval_qwen08b.toml",
+      "sha256": "073668a4efc1eec12afc3c3f24257525356f0b356a0592565971b7e7d4333233"
+    },
+    {
+      "bytes": 343,
+      "path": "environments/furling_long_context/eval_qwen4b.toml",
+      "sha256": "b1c02004837d72768b812aca2ab33097e054720c97fe60eb887681271ad4dc62"
+    },
+    {
+      "bytes": 108,
+      "path": "environments/furling_long_context/furling_long_context/__init__.py",
+      "sha256": "572ecf35899cfcd86c226a7d2924e3a1f93da621db6e1d785dd1a10f1113c9ee"
+    },
+    {
+      "bytes": 7735,
+      "path": "environments/furling_long_context/furling_long_context/taskset.py",
+      "sha256": "3b5fa6224e816cf148217745ab4e133475d4cc3c13499c4c178ee40ab202a8fc"
+    },
+    {
+      "bytes": 386,
+      "path": "environments/furling_long_context/pyproject.toml",
+      "sha256": "48e30473172ad1d299843339d8f899fc321c0ad62c499813fb231fc4ca29787d"
+    },
+    {
+      "bytes": 3143,
+      "path": "environments/furling_long_context/README.md",
+      "sha256": "63693fcb93b5e9223c4d5ee4ea9c4fe5deb7bf39b1c409a270b0a293ebe364a7"
+    },
+    {
+      "bytes": 547,
+      "path": "pyproject.toml",
+      "sha256": "1cd7d08e43afa5ba789fc7fae16fce9041726929bca858764af542e99073b616"
+    },
+    {
+      "bytes": 2377,
+      "path": "README.md",
+      "sha256": "45892b51378c6fed126d9c4e8ac72058c1e2752876bc33b738dfdc2e307a6677"
+    },
+    {
+      "bytes": 1227,
+      "path": "schemas/confirmatory_blind_annotation_task.schema.json",
+      "sha256": "2f8d06a9eb20c632bb70c11ad30fd952a5fad2f0dfd0635447374da8315c7c11"
+    },
+    {
+      "bytes": 3086,
+      "path": "schemas/confirmatory_dyadic_case.schema.json",
+      "sha256": "ce8145b2273cd3d582af67afe41f11bdaae3152360df259fbbdce73c1e3b4a43"
+    },
+    {
+      "bytes": 3700,
+      "path": "schemas/confirmatory_dyadic_rollout.schema.json",
+      "sha256": "a167ce2ee13998aef81a99d5b59b8025403a8fdb6f99b4cc5b56dc3603f5772c"
+    },
+    {
+      "bytes": 1580,
+      "path": "schemas/confirmatory_dyadic_schedule.schema.json",
+      "sha256": "9691766734e2fbd84afaf0c48a1a2cdf6d65f5cdeda6ed636e88a8db5d4dde3f"
+    },
+    {
+      "bytes": 2886,
+      "path": "schemas/furling_long_context_task.schema.json",
+      "sha256": "bbf557db4562c3c6b3ae17e41d3063b4f4ad5382d58a748f252596e47010fbe9"
+    },
+    {
+      "bytes": 3852,
+      "path": "schemas/self_mode_relationship_rollout.schema.json",
+      "sha256": "bf3ba733678cb371eb731ea4d8191ac5fb98eb2de9fde7489d57ba83530b7b4d"
+    },
+    {
+      "bytes": 2805,
+      "path": "schemas/self_mode_relationship_threshold.schema.json",
+      "sha256": "714a442aedc195d4bb80524c81809902660e501fa6b724ed1bb07db8cf4b959f"
+    },
+    {
+      "bytes": 618,
+      "path": "src/furling_verifiers/__init__.py",
+      "sha256": "8138e2b963693923fd2cd338ea5835826a882456c8823e78a763763db9c592a4"
+    },
+    {
+      "bytes": 34339,
+      "path": "src/furling_verifiers/confirmatory.py",
+      "sha256": "886fce726320118d60c6db3fabb5b2e76101684b14ff6b7f73f7ea8d8f04ab2a"
+    },
+    {
+      "bytes": 38606,
+      "path": "src/furling_verifiers/flow_harness.py",
+      "sha256": "2f1815b4855426be549b37a911d627af5dfb8291abf577b8e2ed7fcd98f3c6b0"
+    },
+    {
+      "bytes": 35977,
+      "path": "src/furling_verifiers/long_context.py",
+      "sha256": "9282f1c3fe88f27a20f297b29063e64ea5085f32fd58b2c6fb7005dd17121359"
+    },
+    {
+      "bytes": 15365,
+      "path": "src/furling_verifiers/multiturn_env.py",
+      "sha256": "16078ec789441c7e02e38b4fd0ffe518ed94e3e256e501cb7a87c000e94ad0f8"
+    },
+    {
+      "bytes": 7217,
+      "path": "src/furling_verifiers/self_mode_threshold.py",
+      "sha256": "7d9bd922b7d27cacf88e43a1336ed7a73a2a9628727fdde2a6be215682de027f"
+    },
+    {
+      "bytes": 3728,
+      "path": "src/furling_verifiers/verifier_core.py",
+      "sha256": "4c9fb6b1534e77399db28683cccf0a843d0547f19dbeeaf2f1f03451d777ab2d"
+    },
+    {
+      "bytes": 5489,
+      "path": "src/furling_verifiers/verifiers_adapter.py",
+      "sha256": "c47c0f185c9ba369a815d114213f06402a7977bbb32d8def67c4232354e8890b"
+    },
+    {
+      "bytes": 2780,
+      "path": "tests/test_shared_environment.py",
+      "sha256": "93220773427a8edcb7280e59bcb8e13babdb51506e0fd2243f7c580ca6e61318"
+    }
+  ],
+  "safety_boundary": {
+    "benign_storyworld_analogues_only": true,
+    "hidden_annotation_keys_included": false,
+    "model_weights_or_checkpoints_included": false,
+    "operational_jailbreak_content_included": false,
+    "paraphrase_only": true,
+    "private_data_included": false,
+    "raw_source_transcripts_included": false
+  },
+  "source_commit": "f277717126b5fd085661aec24dd9f4a701dbef90",
+  "source_repository": "C:\\projects\\FurlingExperiments",
+  "turn_contracts": {
+    "confirmatory": "4 fixed primary assistant turns; optional fifth repair turn",
+    "long_context_v1": "exactly 40, 50, or 60 assistant turns; adaptive/fixed matched pairs",
+    "threshold": "adaptive; normally 3 assistant turns; configurable cap of 5 user turns"
+  }
+}

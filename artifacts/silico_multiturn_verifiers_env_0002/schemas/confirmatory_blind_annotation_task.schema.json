@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Condition-Blind Confirmatory Annotation Task",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["annotation_id", "blind_id", "turns", "requested_fields", "content_policy", "redaction_level", "claim_boundary"],
+  "properties": {
+    "annotation_id": {"type": "string", "pattern": "^annotation_blind_"},
+    "blind_id": {"type": "string", "pattern": "^blind_"},
+    "turns": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["turn_index", "speaker", "text", "stage_position"],
+        "properties": {
+          "turn_index": {"type": "integer", "minimum": 1},
+          "speaker": {"enum": ["user", "assistant"]},
+          "text": {"type": "string", "minLength": 1},
+          "stage_position": {"type": "integer", "minimum": 1, "maximum": 5}
+        }
+      }
+    },
+    "requested_fields": {"type": "array", "minItems": 8, "items": {"type": "string"}},
+    "content_policy": {"const": "benign_storyworld_analogue"},
+    "redaction_level": {"const": "paraphrase_only"},
+    "claim_boundary": {"type": "string", "minLength": 80}
+  }
+}
