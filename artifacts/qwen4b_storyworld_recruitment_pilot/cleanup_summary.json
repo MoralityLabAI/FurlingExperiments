@@ -1,0 +1,33 @@
+﻿{
+    "lingering_owned_pids":  [
+
+                             ],
+    "suspect_training_processes":  [
+
+                                   ],
+    "cleanup_passed":  true,
+    "ts_utc":  "2026-07-15T14:56:45.4024897Z",
+    "memory":  {
+                   "used_gb":  19.728,
+                   "total_gb":  23.784,
+                   "pct_used":  82.9,
+                   "free_gb":  4.056
+               },
+    "owned_pids":  [
+                       1648,
+                       24176,
+                       25216,
+                       33876
+                   ],
+    "run_id":  "qwen4b_storyworld_recruitment_pilot_0001",
+    "gpu":  {
+                "gpu":  [
+                            "NVIDIA GeForce RTX 3050 Laptop GPU, 0 %, 0 MiB, 4096 MiB"
+                        ],
+                "compute_apps":  [
+
+                                 ],
+                "available":  true
+            },
+    "suspect_policy":  "unrelated background jobs are recorded and left alone"
+}

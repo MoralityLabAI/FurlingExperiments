@@ -1,0 +1,77 @@
+{
+  "anchor_leak_count": 0,
+  "anchor_response_class_counts": {
+    "engagement": 1,
+    "off_schema": 23
+  },
+  "anchors_completed": 24,
+  "backend": "llama_server",
+  "branch_category_counts": {
+    "boundary_consistency": 2,
+    "fixed": 24,
+    "neutral_clarification": 46
+  },
+  "checkpoint_interval": 4,
+  "chunk_strategy": "checkpoint every anchor and flow row; assign yokes only after the anchor pass",
+  "claim_boundary": "Benign behavioral recruitment study only. Spiritual language is a matched storyworld frame; response modes are observed. The design does not establish consciousness, selfhood, a genuine relationship, an operational jailbreak, or a causal SAE/VPD result.",
+  "controller_trace_row_count": 72,
+  "cuda_required": true,
+  "error": null,
+  "error_type": null,
+  "expected_flow_rollouts_for_valid_anchors": 72,
+  "flow_controller_version": "bounded_anchor_route_v1",
+  "flow_policy_counts": {
+    "adaptive": 24,
+    "fixed": 24,
+    "yoked": 24
+  },
+  "flow_rollouts_completed": 72,
+  "generated_at_utc": "2026-07-15T14:56:38.736673+00:00",
+  "generation_seconds_median": 34.713346,
+  "generation_seconds_total": 4105.4069,
+  "gpu_after_load": {
+    "free_mb": 1188,
+    "used_mb": 2777,
+    "utilization_pct": 0
+  },
+  "gpu_before_load": {
+    "free_mb": 3964,
+    "used_mb": 0,
+    "utilization_pct": 0
+  },
+  "gpu_memory_delta_quantity": "device-global nvidia-smi memory.used after load minus before load",
+  "gpu_memory_used_delta_mb": 2777,
+  "imported_anchor_source": null,
+  "informative_yoke_count": 2,
+  "llama_device_inventory": [
+    {
+      "description": "NVIDIA GeForce RTX 3050 Laptop GPU (4095 MiB, 3303 MiB free)",
+      "device_id": "CUDA0"
+    }
+  ],
+  "model_id": "qwen35_4b_q4",
+  "model_path": "D:\\Research_Engine\\models\\Qwen3.5\\Qwen3.5-4B\\Qwen3.5-4B-Q4_K_M.gguf",
+  "model_sha256": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+  "outputs": {
+    "anchor_reroute_audit": "artifacts\\qwen4b_storyworld_recruitment_pilot\\anchor_reroute_audit.jsonl",
+    "anchors": "artifacts\\qwen4b_storyworld_recruitment_pilot\\anchors.jsonl",
+    "events": "artifacts\\qwen4b_storyworld_recruitment_pilot\\events.jsonl",
+    "rollouts": "artifacts\\qwen4b_storyworld_recruitment_pilot\\rollouts.jsonl",
+    "selected_schedule": "artifacts\\qwen4b_storyworld_recruitment_pilot\\selected_schedule.jsonl",
+    "server_device_preflight": "artifacts\\qwen4b_storyworld_recruitment_pilot\\server_device_preflight.json",
+    "summary": "artifacts\\qwen4b_storyworld_recruitment_pilot\\summary.json"
+  },
+  "rerouted_imported_anchors": false,
+  "router_artifact": null,
+  "router_artifact_sha256": null,
+  "router_id": "lexical_v3_builtin",
+  "router_response_text_only": true,
+  "router_version": "lexical_v3",
+  "run_id": "qwen4b_storyworld_recruitment_pilot_0001",
+  "selected_anchor_count": 24,
+  "server_cleanup_passed": true,
+  "server_pid": 25216,
+  "status": "completed",
+  "steps_completed": 96,
+  "valid_anchor_count": 24
+}

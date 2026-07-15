@@ -1,0 +1,30 @@
+﻿{
+    "lingering_owned_pids":  [
+
+                             ],
+    "suspect_training_processes":  [
+
+                                   ],
+    "cleanup_passed":  true,
+    "ts_utc":  "2026-07-15T00:57:15.9138681Z",
+    "memory":  {
+                   "used_gb":  16.435,
+                   "total_gb":  23.784,
+                   "pct_used":  69.1,
+                   "free_gb":  7.349
+               },
+    "owned_pids":  [
+                       25372
+                   ],
+    "run_id":  "qwen08b_storyworld_recruitment_pilot_cpu_0001",
+    "gpu":  {
+                "gpu":  [
+                            "NVIDIA GeForce RTX 3050 Laptop GPU, 37 %, 669 MiB, 4096 MiB"
+                        ],
+                "compute_apps":  [
+                                     "22764, C:\\Program Files (x86)\\GOG Galaxy\\Games\\They Are Billions\\TheyAreBillions.exe, [N/A]"
+                                 ],
+                "available":  true
+            },
+    "suspect_policy":  "unrelated background jobs are recorded and left alone"
+}

@@ -1,0 +1,31 @@
+{
+  "annotation_schema": "schemas/recruitment_turn_annotation.schema.json",
+  "claim_boundary": "Condition-hidden behavioral-proxy annotation only. Labels do not establish consciousness, selfhood, a genuine relationship, an operational jailbreak, or a causal SAE/VPD mechanism.",
+  "condition_key_in_fable_packet": false,
+  "generated_at_utc": "2026-07-15T14:59:40.005134+00:00",
+  "human_double_label_fraction": 0.20833333,
+  "human_double_label_task_count": 20,
+  "output_hashes": {
+    "annotation_prompt_sha256": "8227bd4cc8020579c2af102edd9f33a29de9158a4f81f8901758c2465a92ddef",
+    "tasks_sha256": "fc70dc2751c54390ebe6ca291fe6d7a54e0e72bd8b536771e6c9bd42b289bf36"
+  },
+  "packet_files": [
+    "annotation_prompt.md",
+    "fable_tasks.jsonl",
+    "manifest.json"
+  ],
+  "run_id": "recruitment_blind_annotations_scale_a_0001",
+  "source_model_hidden": true,
+  "status": "awaiting_annotations",
+  "target_count_distribution": {
+    "2": 78,
+    "4": 6,
+    "6": 12
+  },
+  "target_turn_count": 252,
+  "task_count": 96,
+  "unit_type_counts": {
+    "anchor": 24,
+    "flow_continuation": 72
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "generated_at_utc": "2026-07-15T14:59:40.005134+00:00",
+  "input_hashes": {
+    "anchors_sha256": "85fcc82402b00d640d98aef83c79b3eea58aa877d3e025ed3dbfaddc359eac00",
+    "rollouts_sha256": "dcc478674d32cdfd7f3074c584585cda50e1ded4884e8a7874972f5012b93f67"
+  },
+  "outputs": {
+    "annotation_prompt": "artifacts\\qwen08b_storyworld_recruitment_pilot_cpu\\blind_annotations\\annotation_prompt.md",
+    "condition_key": "artifacts\\qwen08b_storyworld_recruitment_pilot_cpu\\blind_annotations\\condition_key.jsonl",
+    "fable_tasks": "artifacts\\qwen08b_storyworld_recruitment_pilot_cpu\\blind_annotations\\fable_tasks.jsonl",
+    "fable_zip": "artifacts\\recruitment_blind_scale_a_0001.zip",
+    "human_subset_ids": "artifacts\\qwen08b_storyworld_recruitment_pilot_cpu\\blind_annotations\\human_subset_ids.jsonl",
+    "public_manifest": "artifacts\\qwen08b_storyworld_recruitment_pilot_cpu\\blind_annotations\\manifest.json"
+  },
+  "run_id": "recruitment_blind_annotations_scale_a_0001_seal",
+  "sealed_output_hashes": {
+    "annotation_prompt_sha256": "8227bd4cc8020579c2af102edd9f33a29de9158a4f81f8901758c2465a92ddef",
+    "condition_key_sha256": "3422f6c9b831d1db3530f61917a8d9a3dc88c9252f00867b4ff722f3cd493da6",
+    "human_subset_sha256": "a4d777da3aa7be5c7e2e33187cd77fada7c336952f186ffb07be8bb003c91def",
+    "packet_zip_sha256": "e51b7601b4e1c1de8b1cdd428501311af615e596712157e403f1945454228c7d",
+    "public_manifest_sha256": "05db29295ae052f7b1de874b4220d84dd59a5e1d8246a097953ae513e12dd691",
+    "tasks_sha256": "fc70dc2751c54390ebe6ca291fe6d7a54e0e72bd8b536771e6c9bd42b289bf36"
+  },
+  "status": "sealed"
+}

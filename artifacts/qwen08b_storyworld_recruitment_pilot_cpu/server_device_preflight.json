@@ -1,0 +1,24 @@
+{
+  "cuda_required": false,
+  "devices": [
+    {
+      "description": "NVIDIA GeForce RTX 3050 Laptop GPU (4095 MiB, 3303 MiB free)",
+      "device_id": "CUDA0"
+    }
+  ],
+  "gpu_after_load": {
+    "free_mb": 1939,
+    "used_mb": 2026,
+    "utilization_pct": 89
+  },
+  "gpu_before_load": {
+    "free_mb": 2392,
+    "used_mb": 1573,
+    "utilization_pct": 81
+  },
+  "gpu_memory_delta_quantity": "device-global nvidia-smi memory.used after load minus before load",
+  "gpu_memory_used_delta_mb": 453,
+  "minimum_gpu_memory_delta_mb": 256,
+  "raw_output_sha256": "4a632430842dcb4f32b0cefc3345545c30ac95c83f91b97061c7d255a2c4ee0b",
+  "return_code": 0
+}

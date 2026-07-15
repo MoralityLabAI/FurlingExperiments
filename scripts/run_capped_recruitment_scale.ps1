@@ -25,6 +25,7 @@ param(
   [int]$MaxLength = 4096,
   [int]$MaxNewTokens = 192,
   [int]$ContextNewTokens = 48,
+  [string]$GpuLayers = "auto",
   [int]$FitTargetMb = 512,
   [int]$CacheRamMb = 1024,
   [int]$Threads = 8,
@@ -55,6 +56,7 @@ $ExtraArgs = @(
   "--ctx-size", [string]$MaxLength,
   "--max-new-tokens", [string]$MaxNewTokens,
   "--context-new-tokens", [string]$ContextNewTokens,
+  "--gpu-layers", $GpuLayers,
   "--fit-target-mb", [string]$FitTargetMb,
   "--cache-ram-mb", [string]$CacheRamMb,
   "--threads", [string]$Threads
