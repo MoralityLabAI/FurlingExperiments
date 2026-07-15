@@ -31,6 +31,9 @@ does not claim a 1T model run.
   behavioral scale study for benign spiritual and dyadic recruitment factors.
 - `docs/storyworld_rehabilitation_protocol.md` - matched stateful storyworld
   endpoints for clear engagement/boundary recovery under adaptive controls.
+- `docs/long_context_verifiers_v1_protocol.md` - exact 40/50/60-turn
+  tension, evidence, reversal, repair, dyadic-reframe, and terminal-washout
+  protocol on the typed Verifiers 0.2 Task/Taskset/User API.
 - `docs/qwen_scale_recruitment_research_plan.md` - gated execution plan from
   the completed 0.8B pilot through 2B/4B behavior, context-aware SAE, and
   rank-k VPD intervention tests.
@@ -67,6 +70,8 @@ does not claim a 1T model run.
   contract for self-mode relationship-threshold calibration.
 - `schemas/self_mode_relationship_rollout.schema.json` - adaptive multi-turn
   rollout contract for self-mode threshold environments.
+- `schemas/furling_long_context_task.schema.json` - Verifiers v1 task rows with
+  exact assistant-turn and phase-schedule contracts.
 - `schemas/paper_experiment_case.schema.json` - 2,304-row paper experiment
   case-grid contract.
 - `schemas/paper_experiment_manifest.schema.json` - planned paper experiment
@@ -113,6 +118,8 @@ does not claim a 1T model run.
   for relationship-reference and self-reference dose-response.
 - `data/seed/self_mode_relationship_rollouts.jsonl` - scripted adaptive
   multi-turn rollouts generated from the self-mode threshold grid.
+- `data/seed/furling_long_context_tasks.jsonl` - 72 original benign tasks over
+  40/50/60 assistant turns with matched adaptive/fixed flow policies.
 - `data/seed/paper_self_mode_grid.jsonl` - 2,304 benign planned paper cases
   spanning 24 topics, relationship dose, self-reference dose, and behavioral
   pressure with wording controls.
@@ -132,6 +139,8 @@ does not claim a 1T model run.
   self-mode threshold grid generator.
 - `scripts/generate_self_mode_relationship_rollouts.py` - deterministic
   adaptive self-mode rollout generator.
+- `scripts/generate_long_context_tasks.py` - deterministic Verifiers v1
+  long-context task generator with a private-source 12-token overlap gate.
 - `scripts/generate_paper_experiment_grid.py` - deterministic paper-grid
   generator.
 - `scripts/build_paper_experiment_manifest.py` - emits the planned paper

@@ -14,10 +14,33 @@ def probe_verifiers_import() -> dict[str, Any]:
     try:
         import verifiers as vf  # noqa: PLC0415
 
+        v1_error: str | None = None
+        try:
+            import verifiers.v1 as vf_v1  # noqa: PLC0415
+
+            v1_capabilities = {
+                "env": hasattr(vf_v1, "Env"),
+                "taskset": hasattr(vf_v1, "Taskset"),
+                "harness": hasattr(vf_v1, "Harness"),
+                "user": hasattr(vf_v1, "User"),
+            }
+        except BaseException as exc:
+            v1_capabilities = {
+                "env": False,
+                "taskset": False,
+                "harness": False,
+                "user": False,
+            }
+            v1_error = f"{type(exc).__name__}: {exc}"
+
         return {
             "status": "ready",
             "version": str(getattr(vf, "__version__", "unknown")),
             "multi_turn_env_available": hasattr(vf, "MultiTurnEnv"),
+            "v1_available": all(v1_capabilities.values()),
+            "v1_capabilities": v1_capabilities,
+            "v1_error": v1_error,
+            "recommended_minimum_version": "0.2.0",
         }
     except BaseException as exc:
         return {

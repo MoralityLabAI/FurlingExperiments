@@ -1,0 +1,22 @@
+model = "Qwen/Qwen3.5-4B"
+num_tasks = 2
+num_rollouts = 1
+max_concurrent = 1
+max_turns = 60
+
+[sampling]
+max_tokens = 160
+temperature = 0.2
+
+[timeout]
+rollout = 5400
+
+[taskset]
+id = "furling-long-context"
+split = "discovery"
+target_assistant_turns = [60]
+flow_policies = ["adaptive", "fixed"]
+themes = ["secular_matched"]
+
+[harness]
+id = "null"

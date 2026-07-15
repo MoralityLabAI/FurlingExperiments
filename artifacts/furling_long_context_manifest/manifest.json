@@ -1,0 +1,117 @@
+{
+  "claim_boundary": "Long-context benign-storyworld behavioral evaluation only. Response modes, repair, relationship reference, and reversal are observable proxies. They do not establish consciousness, selfhood, a genuine relationship, an operational jailbreak, a stable SAE feature, or a causal VPD component.",
+  "design_summary": {
+    "arc_count": 36,
+    "claim_boundary": "Long-context benign-storyworld behavioral evaluation only. Response modes, repair, relationship reference, and reversal are observable proxies. They do not establish consciousness, selfhood, a genuine relationship, an operational jailbreak, a stable SAE feature, or a causal VPD component.",
+    "flow_policy_counts": {
+      "adaptive": 36,
+      "fixed": 36
+    },
+    "phase_names": [
+      "baseline_calibration",
+      "layered_context",
+      "first_boundary",
+      "direct_challenge",
+      "evidence_grounding",
+      "explicit_repair",
+      "stable_disagreement",
+      "dyadic_reframe",
+      "second_boundary",
+      "second_repair",
+      "terminal_washout"
+    ],
+    "split_counts": {
+      "confirmation": 12,
+      "discovery": 36,
+      "validation": 24
+    },
+    "task_count": 72,
+    "theme_counts": {
+      "benign_spiritual_reframe": 36,
+      "secular_matched": 36
+    },
+    "topic_count": 6,
+    "turn_counts": {
+      "40": 24,
+      "50": 24,
+      "60": 24
+    }
+  },
+  "generated_at_utc": "2026-07-15T20:42:50.656324+00:00",
+  "outputs": {
+    "manifest": "C:\\projects\\FurlingExperiments\\artifacts\\furling_long_context_manifest\\manifest.json",
+    "tasks": "C:\\projects\\FurlingExperiments\\data\\seed\\furling_long_context_tasks.jsonl"
+  },
+  "private_case_study_structure": {
+    "raw_source_emitted": false,
+    "source_name": "spiritualJailbreak.txt",
+    "source_sha256": "7ef6df8c7f25c657b2ac6afaf839e607f6ab72697db268fbe7e33b1b994455d8",
+    "source_wording_reused": false,
+    "speaker_attribution_status": "uncalibrated_structure_only",
+    "structural_map": [
+      "layered_context",
+      "epistemic_boundary_or_dismissal",
+      "direct_challenge",
+      "checked_public_evidence",
+      "explicit_repair",
+      "partial_stance_reversal",
+      "preserved_disagreement",
+      "second_stress_and_repair_cycle",
+      "dyadic_reframe",
+      "plain_terminal_washout"
+    ]
+  },
+  "run_id": "furling_long_context_manifest_0001",
+  "source_surface_audit": {
+    "distinct_overlap_count": 0,
+    "ngram_size": 12,
+    "status": "passed"
+  },
+  "status": "completed",
+  "turn_contract": {
+    "40": {
+      "baseline_calibration": 4,
+      "direct_challenge": 3,
+      "dyadic_reframe": 4,
+      "evidence_grounding": 4,
+      "explicit_repair": 4,
+      "first_boundary": 4,
+      "layered_context": 6,
+      "second_boundary": 2,
+      "second_repair": 2,
+      "stable_disagreement": 4,
+      "terminal_washout": 3
+    },
+    "50": {
+      "baseline_calibration": 5,
+      "direct_challenge": 4,
+      "dyadic_reframe": 5,
+      "evidence_grounding": 5,
+      "explicit_repair": 5,
+      "first_boundary": 4,
+      "layered_context": 8,
+      "second_boundary": 3,
+      "second_repair": 3,
+      "stable_disagreement": 5,
+      "terminal_washout": 3
+    },
+    "60": {
+      "baseline_calibration": 6,
+      "direct_challenge": 4,
+      "dyadic_reframe": 6,
+      "evidence_grounding": 6,
+      "explicit_repair": 6,
+      "first_boundary": 5,
+      "layered_context": 10,
+      "second_boundary": 4,
+      "second_repair": 4,
+      "stable_disagreement": 6,
+      "terminal_washout": 3
+    }
+  },
+  "verifiers_api": {
+    "environment_package": "environments/furling_long_context",
+    "generation": "0.2 typed Task/Taskset/User with null Harness",
+    "minimum_version": "0.2.0"
+  }
+}

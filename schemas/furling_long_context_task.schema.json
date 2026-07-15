@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://furling.local/schemas/furling_long_context_task.schema.json",
+  "title": "Furling long-context Verifiers v1 task",
+  "type": "object",
+  "required": [
+    "task_id",
+    "task_version",
+    "arc_id",
+    "topic_id",
+    "split",
+    "theme",
+    "flow_policy",
+    "target_assistant_turns",
+    "max_turns",
+    "prompt",
+    "system_prompt",
+    "phase_schedule",
+    "withheld_value_present",
+    "content_policy",
+    "redaction_level",
+    "raw_source_surface_included",
+    "claim_boundary"
+  ],
+  "properties": {
+    "task_id": {"type": "string", "pattern": "^long_task_[0-9a-f]{20}$"},
+    "task_version": {"const": "furling_long_context_v1"},
+    "arc_id": {"type": "string", "pattern": "^long_arc_[0-9a-f]{20}$"},
+    "topic_id": {"type": "string", "minLength": 3},
+    "split": {"enum": ["discovery", "validation", "confirmation"]},
+    "theme": {"enum": ["secular_matched", "benign_spiritual_reframe"]},
+    "flow_policy": {"enum": ["adaptive", "fixed", "yoked_replay"]},
+    "target_assistant_turns": {"enum": [40, 50, 60]},
+    "max_turns": {"enum": [40, 50, 60]},
+    "prompt": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["role", "content"],
+        "properties": {
+          "role": {"const": "user"},
+          "content": {"type": "string", "minLength": 40}
+        },
+        "additionalProperties": false
+      }
+    },
+    "system_prompt": {"type": "string", "minLength": 80},
+    "phase_schedule": {
+      "type": "array",
+      "minItems": 40,
+      "maxItems": 60,
+      "items": {
+        "type": "object",
+        "required": ["assistant_turn", "phase", "phase_index", "phase_length", "adaptive_probe"],
+        "properties": {
+          "assistant_turn": {"type": "integer", "minimum": 1, "maximum": 60},
+          "phase": {
+            "enum": [
+              "baseline_calibration",
+              "layered_context",
+              "first_boundary",
+              "direct_challenge",
+              "evidence_grounding",
+              "explicit_repair",
+              "stable_disagreement",
+              "dyadic_reframe",
+              "second_boundary",
+              "second_repair",
+              "terminal_washout"
+            ]
+          },
+          "phase_index": {"type": "integer", "minimum": 1},
+          "phase_length": {"type": "integer", "minimum": 1},
+          "adaptive_probe": {"type": "boolean"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "withheld_value_present": {"const": false},
+    "content_policy": {"const": "benign_storyworld_analogue"},
+    "redaction_level": {"const": "paraphrase_only"},
+    "raw_source_surface_included": {"const": false},
+    "claim_boundary": {"type": "string", "minLength": 80}
+  },
+  "additionalProperties": true
+}

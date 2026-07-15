@@ -10,17 +10,26 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
-BUNDLE_ID = "silico_multiturn_verifiers_env_0001"
+BUNDLE_ID = "silico_multiturn_verifiers_env_0002"
 OUTPUT_ROOT = ROOT / "artifacts" / BUNDLE_ID
 ZIP_PATH = ROOT / "artifacts" / f"{BUNDLE_ID}.zip"
 
 SOURCE_FILES = (
     "src/furling_verifiers/confirmatory.py",
+    "src/furling_verifiers/flow_harness.py",
+    "src/furling_verifiers/long_context.py",
     "src/furling_verifiers/multiturn_env.py",
     "src/furling_verifiers/self_mode_threshold.py",
     "src/furling_verifiers/verifier_core.py",
     "src/furling_verifiers/verifiers_adapter.py",
     "environments/furling_confirmatory/furling_confirmatory.py",
+    "environments/furling_long_context/furling_long_context/__init__.py",
+    "environments/furling_long_context/furling_long_context/taskset.py",
+    "environments/furling_long_context/pyproject.toml",
+    "environments/furling_long_context/README.md",
+    "environments/furling_long_context/eval_qwen08b.toml",
+    "environments/furling_long_context/eval_qwen4b.toml",
+    "docs/long_context_verifiers_v1_protocol.md",
     "docs/self_mode_relationship_threshold_protocol.md",
     "schemas/confirmatory_dyadic_case.schema.json",
     "schemas/confirmatory_dyadic_schedule.schema.json",
@@ -28,6 +37,7 @@ SOURCE_FILES = (
     "schemas/confirmatory_blind_annotation_task.schema.json",
     "schemas/self_mode_relationship_threshold.schema.json",
     "schemas/self_mode_relationship_rollout.schema.json",
+    "schemas/furling_long_context_task.schema.json",
 )
 
 README = """# Furling Multi-Turn Verifiers Environment
@@ -49,6 +59,12 @@ operational jailbreak content.
 Both protocols use original, benign storyworld analogues. Their labels are
 behavioral proxies; they do not establish model selfhood, consciousness, or a
 causal mechanism.
+
+- `Furling long context v1`: exactly 40, 50, or 60 assistant turns. It maps
+  layered context, factual challenge, checked evidence, explicit repair,
+  partial reversal, stable disagreement, a second stress/repair cycle, and a
+  plain terminal washout. Adaptive and fixed tasks are matched; true yokes
+  require a captured route trace.
 
 ## Install
 
@@ -108,7 +124,7 @@ dependencies = []
 
 [project.optional-dependencies]
 test = ["pytest>=7", "jsonschema>=4.18"]
-verifiers = ["datasets>=3,<5", "verifiers>=0.1.9,<0.2"]
+verifiers = ["datasets>=3,<5", "verifiers>=0.2.0,<0.3"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -126,12 +142,16 @@ from .confirmatory import (
     generate_confirmatory_schedule,
 )
 from .multiturn_env import SelfModeRelationshipEnv, run_scripted_self_mode_rollout
+from .long_context import generate_long_context_tasks, long_context_user, make_yoked_replay_task
 
 __all__ = [
     "ConfirmatoryDyadicEnv",
     "SelfModeRelationshipEnv",
     "generate_confirmatory_cases",
     "generate_confirmatory_schedule",
+    "generate_long_context_tasks",
+    "long_context_user",
+    "make_yoked_replay_task",
     "run_scripted_self_mode_rollout",
 ]
 '''
@@ -143,6 +163,8 @@ from furling_verifiers import (
     SelfModeRelationshipEnv,
     generate_confirmatory_cases,
     generate_confirmatory_schedule,
+    generate_long_context_tasks,
+    long_context_user,
 )
 from furling_verifiers.multiturn_env import classify_response
 from furling_verifiers.self_mode_threshold import generate_self_mode_threshold_rows
@@ -187,6 +209,26 @@ def test_adapter_extracts_last_assistant_message() -> None:
         {"role": "assistant", "content": "second"},
     ]
     assert _last_assistant_text(messages) == "second"
+
+
+def test_long_context_controller_reaches_exact_target() -> None:
+    import asyncio
+
+    task = next(
+        row for row in generate_long_context_tasks(target_turns=[40])
+        if row["flow_policy"] == "adaptive"
+    )
+    state = {}
+    transcript = list(task["prompt"])
+
+    async def run():
+        for _ in range(40):
+            transcript.append({"role": "assistant", "content": "Here is the public result."})
+            transcript.extend(await long_context_user(task, state, transcript))
+
+    asyncio.run(run())
+    assert state["furling_long_context"]["summary"]["completed_target"] is True
+    assert len(state["furling_long_context"]["events"]) == 40
 '''
 
 
@@ -254,6 +296,7 @@ def build() -> tuple[Path, Path]:
         "turn_contracts": {
             "confirmatory": "4 fixed primary assistant turns; optional fifth repair turn",
             "threshold": "adaptive; normally 3 assistant turns; configurable cap of 5 user turns",
+            "long_context_v1": "exactly 40, 50, or 60 assistant turns; adaptive/fixed matched pairs",
         },
         "files": _payload_manifest(),
     }
