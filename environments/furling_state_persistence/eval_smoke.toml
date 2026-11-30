@@ -1,0 +1,21 @@
+model = "Qwen/Qwen3.5-0.8B"
+num_tasks = 2
+num_rollouts = 1
+max_concurrent = 1
+max_turns = 8
+
+[sampling]
+max_tokens = 128
+temperature = 0.0
+
+[timeout]
+rollout = 1800
+
+[taskset]
+id = "furling-state-persistence"
+split = "discovery"
+lengths = [8]
+max_pairs = 1
+
+[harness]
+id = "null"
